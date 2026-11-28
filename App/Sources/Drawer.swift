@@ -59,41 +59,8 @@ struct Drawer: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(removing: titleInBar ? nil : .title)
         .toolbarTitleMenu { if titleInBar { worldMenu } }
-        .alert("New World", isPresented: $creatingWorld) {
-            TextField("Name, such as a book or a setting", text: $worldName)
-            Button("Cancel", role: .cancel) {}
-            Button("Create") {
-                let name = worldName.trimmingCharacters(in: .whitespaces)
-                guard !name.isEmpty else { return }
-                do { try library.newWorld(named: name) } catch { worldError = "\u{201C}\(name)\u{201D} couldn\u{2019}t be created: \(error.localizedDescription)" }
-            }
-        } message: {
-            Text("A world has its own pages, types and fields.")
-        }
-        .alert("Rename World", isPresented: $renamingWorld) {
-            TextField("Name", text: $worldName)
-            Button("Cancel", role: .cancel) {}
-            Button("Rename") {
-                let name = worldName.trimmingCharacters(in: .whitespaces)
-                guard !name.isEmpty else { return }
-                do { try library.renameWorld(library.world.id, to: name) } catch { worldError = "It couldn\u{2019}t be renamed: \(error.localizedDescription)" }
-            }
-        }
-        .confirmationDialog("Delete \u{201C}\(library.world.name)\u{201D}?", isPresented: $deletingWorld, titleVisibility: .visible) {
-            Button("Delete World", role: .destructive) { library.deleteWorld(library.world.id) }
-        } message: {
-            let count = library.pageCount(inWorld: library.world.id)
-            Text(count == 0 ? "It has no pages. This can\u{2019}t be undone."
-                 : "Its \(count == 1 ? "page" : "\(count) pages") will be deleted for good, with its types and fields. This can\u{2019}t be undone.")
-        }
-        .alert("Couldn\u{2019}t Save the World", isPresented: Binding { worldError != nil } set: { if !$0 { worldError = nil } }) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text(worldError ?? "")
-        }
-        #if DEBUG
-        .sceneShows(.newWorld, $creatingWorld)   // a scene's (Scenes/)
-        #endif
+        .modifier(WorldDialogs(creatingWorld: $creatingWorld, renamingWorld: $renamingWorld,
+                               deletingWorld: $deletingWorld, worldName: $worldName, worldError: $worldError))
     }
 
     /// A row that opens something, the whole width a button, with no line under it, on a
@@ -147,14 +114,8 @@ struct Drawer: View {
         }
     }
 
-    @ViewBuilder private var worldMenu: some View {
-        Picker("World", selection: Binding { library.world.id } set: { library.open(world: $0) }) {
-            ForEach(library.worlds) { Text($0.name).tag($0.id) }
-        }
-        Button("New World\u{2026}", systemImage: "plus") { worldName = ""; creatingWorld = true }
-        Button("Rename World\u{2026}", systemImage: "pencil") { worldName = library.world.name; renamingWorld = true }
-        if library.worlds.count > 1 {
-            Button("Delete World\u{2026}", systemImage: "trash", role: .destructive) { deletingWorld = true }
-        }
+    private var worldMenu: some View {
+        WorldMenu(creatingWorld: $creatingWorld, renamingWorld: $renamingWorld,
+                  deletingWorld: $deletingWorld, worldName: $worldName)
     }
 }
