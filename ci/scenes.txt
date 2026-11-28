@@ -13,7 +13,11 @@
 #             its own sheet, alert or keyboard after launch, and makes Documents/scene-ready in
 #             the app's container when its screen is final, which is when the shot is taken,
 #             with Documents/scene-metrics.json beside it: the page's type, measured.
-#   tap       a control's label to tap before the shot, for an open menu (optional)
+#   tap       a control's label to tap before the shot, for an open menu (optional); or
+#             `fold:<n>`: the device folded and unfolded n times under the screen first
+#
+# Tier `probe`: a test screen for the Duo (App/Sources/Scenes/Probes.swift, `-probe <name>`),
+# rendered only when a commit names it ("Screenshots: probe-tabs probe-pane").
 
 talk                 | core | closed open | default large contrast | -scene talk
 talk-empty           | full | closed open | default                | -scene talk-empty
@@ -61,3 +65,19 @@ sheet-field          | full | closed open | default                | -scene shee
 sheet-field-timeline | full | closed open | default                | -scene sheet-field-timeline
 
 alert-new-world      | full | closed open | default                | -scene alert-new-world
+
+probe-tabs                  | probe | closed open | default | -probe tabs
+probe-tabs-typing           | probe | closed open | default | -probe tabs-typing
+probe-tabs-typing-automatic | probe | closed open | default | -probe tabs-typing-automatic
+probe-overflow              | probe | closed open | default | -probe tabs | More
+probe-pane                  | probe | closed open | default | -probe pane
+probe-pane-typing           | probe | closed open | default | -probe pane-typing
+probe-insets                | probe | closed open | default large | -probe insets
+probe-titles-large          | probe | closed open | default | -probe titles-large
+probe-titles-inline         | probe | closed open | default | -probe titles-inline
+probe-first-pop             | probe | closed open | default | -probe first-pop
+probe-focus                 | probe | closed open | default | -probe focus
+probe-sheet                 | probe | closed open | default | -probe sheet
+probe-search                | probe | closed open | default | -probe search
+probe-search-tab            | probe | closed open | default | -probe search-tab
+probe-fold                  | probe | open        | default | -probe fold | fold:20

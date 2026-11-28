@@ -59,6 +59,7 @@ if [ "$POSE" = open ]; then
   [ -n "$INNER" ] && [ "$INNER" != "$OUTER" ] || { echo "no inner display on $NAME"; exit 1; }
   hinge -d "$UDID" open 2>&1 | sed 's/^/   hinge: /'
   sleep 3
+  hinge --help 2>&1 | head -40 | sed 's/^/   hinge help: /' || true   # what it can do, for the log
   DISPLAY_ID="$INNER"
 fi
 
@@ -163,7 +164,18 @@ shoot() {
     || { sleep 3; limit 60 xcrun simctl launch --terminate-running-process "$UDID" "$BUNDLE" "$@" >/dev/null; } \
     || { echo "   $name: didn't launch"; return 1; }
   if ! settle "$shot"; then echo "   $name: never settled (see $name.settle)"; fi
-  if [ -n "$tap" ]; then
+  if [[ "$tap" == fold:* ]]; then
+    # The device folded and unfolded under the screen, as a hand does it: what the screen
+    # keeps (its place, its text, the keyboard) is in the measurements it goes on writing.
+    local folds="${tap#fold:}" fold
+    for ((fold = 1; fold <= folds; fold++)); do
+      limit 30 hinge -d "$UDID" close >/dev/null 2>&1 || echo "   $name: fold $fold didn't close"
+      sleep 1.5
+      limit 30 hinge -d "$UDID" open >/dev/null 2>&1 || echo "   $name: fold $fold didn't open"
+      sleep 1.5
+    done
+    sleep 2   # its last measurements, written once a second
+  elif [ -n "$tap" ]; then
     local tries=0
     until axe tap --label "$tap" --udid "$UDID" >/dev/null 2>&1; do
       (( ++tries < 4 )) || { echo "   $name: couldn't tap “$tap”"; break; }
@@ -193,7 +205,8 @@ shoot() {
 }
 
 wanted() {   # scene tier
-  if [ -n "$ONLY" ]; then [[ " $ONLY " == *" $1 "* ]]; else [ "$TIER" = full ] || [ "$2" = core ]; fi
+  # A probe (a test screen, not the app's) is rendered only when named.
+  if [ -n "$ONLY" ]; then [[ " $ONLY " == *" $1 "* ]]; else [ "$2" != probe ] && { [ "$TIER" = full ] || [ "$2" = core ]; }; fi
 }
 
 trim() { sed -E 's/^[[:space:]]+|[[:space:]]+$//g' <<<"$1"; }

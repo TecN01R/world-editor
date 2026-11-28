@@ -23,16 +23,28 @@ struct WorldEditorApp: App {
         }
     }
 
+    private var root: some View {
+        RootView()
+            #if DEBUG
+            .sceneDirector()   // a scene's set-up after launch (Scenes/), inside the environment it reads
+            #endif
+            .environment(library)
+            .environment(companion)
+            .tint(.primary)   // every control white (`Look`)
+            .onAppear(perform: Self.applyLook)
+    }
+
     var body: some Scene {
         WindowGroup {
-            RootView()
-                #if DEBUG
-                .sceneDirector()   // a scene's set-up after launch (Scenes/)
-                #endif
-                .environment(library)
-                .environment(companion)
-                .tint(.primary)   // every control white (`Look`)
-                .onAppear(perform: Self.applyLook)
+            #if DEBUG
+            if let probe = Probe.current {
+                ProbeRoot(probe: probe)   // a test screen for the Duo in the app's place (Scenes/Probes.swift)
+            } else {
+                root
+            }
+            #else
+            root
+            #endif
         }
         .onChange(of: phase) { _, phase in
             if phase != .active { library.flushAll() }   // never lose the last edits

@@ -27,6 +27,8 @@ a scene without those measurements is left out of them. Rule 13 also reads the s
 (<trees>/../<pose>/<scene>.jpg, with ImageMagick), where both are there: what the app says of
 its own layout isn't proof of what it drew.
 
+A test screen for the Duo (a scene named probe-…) isn't the app's and isn't checked.
+
 What iOS draws itself is left out: its bars' buttons (38 pt in the Duo's side column), the
 keyboard, scroll bars, and the size of a stock switch or date picker (their rows are held
 to 44 pt instead). A link inside a sentence is as tall as its line. A control inside a
@@ -53,6 +55,8 @@ STOCK_SIZED = {"CheckBox", "Switch", "Link"}
 STOCK_SIZED_LABELS = {"Date Picker"}
 # Scenes whose content is a canvas that pans both ways: what's off its sides is only out of view.
 PANNING = ("connections",)
+# Test screens for the Duo (App/Sources/Scenes/Probes.swift): not the app's, so not checked.
+PROBE = "probe-"
 
 
 def flatten(node, ancestors=(), out=None):
@@ -347,7 +351,8 @@ def check_pairs(measured):
 def main(root):
     trees = pathlib.Path(root)
     total = scenes = 0
-    for path in sorted(p for p in trees.glob("*/*.json") if not p.name.endswith(".metrics.json")):
+    for path in sorted(p for p in trees.glob("*/*.json")
+                       if not p.name.endswith(".metrics.json") and not p.name.startswith(PROBE)):
         scenes += 1
         try:
             found = check(json.loads(path.read_text()), pans=path.stem.startswith(PANNING), pose=path.parent.name)
@@ -358,7 +363,7 @@ def main(root):
         total += len(found)
     for pose in sorted(p for p in trees.iterdir() if p.is_dir()):
         measured = {}
-        for path in sorted(pose.glob("*.metrics.json")):
+        for path in sorted(p for p in pose.glob("*.metrics.json") if not p.name.startswith(PROBE)):
             stem = path.name[:-len(".metrics.json")]
             try:
                 measured[stem] = json.loads(path.read_text())
@@ -382,7 +387,7 @@ def main(root):
         total += len(pairs)
     # A screen that was photographed but whose elements couldn't be read wasn't checked at all.
     unchecked = sorted(f"{picture.parent.name}/{picture.stem}" for picture in trees.parent.glob("*/*.jpg")
-                       if (trees / picture.parent.name).is_dir()
+                       if (trees / picture.parent.name).is_dir() and not picture.name.startswith(PROBE)
                        and not (trees / picture.parent.name / f"{picture.stem}.json").exists())
     for screen in unchecked:
         print(f"{screen}: not checked: its elements couldn't be read")
