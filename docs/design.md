@@ -20,7 +20,8 @@ Kevin doesn't choose between design options. Decisions here come from Apple's gu
 |---|---|
 | Lint and its baseline | built |
 | Tokens, text roles, reading type | built for the page, read and edited (`Ink`, `Role`, `ReadingType`, `PageTitleView`); other screens install 2 |
-| Scenes and the render checks | built: 39 scenes (`ci/scenes.txt`), measured by `ci/check_ui.py` |
+| Scenes and the render checks | built: 40 scenes (`ci/scenes.txt`), measured by `ci/check_ui.py` |
+| What iOS does on the Duo | measured 2026-11-28 with test screens (`App/Sources/Scenes/Probes.swift`, to go once install 2 is built): see Measured on the Duo |
 | Talk and World tabs, navigation, bars, shared parts on every screen | install 2 |
 | World's front page (new, only mentioned), search | install 3 |
 
@@ -34,24 +35,24 @@ Kevin doesn't choose between design options. Decisions here come from Apple's gu
 
 ## Places and movement (install 2)
 
-- **Two tabs, Talk and World,** in a stock `TabView` with no style set. Folded, iOS puts them at the bottom of the side column; unfolded in portrait, in its tab bar. Each tab keeps its own place.
+- **Two tabs, Talk and World,** in a stock `TabView` with no style set. iOS puts them at the foot of the side column, folded and unfolded. Each tab keeps its own place.
 - **Talk:** the list of conversations, newest first, then a conversation. The app opens in the last conversation, at its latest message.
 - **World:** the world's front page (its name, with the menu of worlds; Connections; pages by kind), then a page. A name tapped in a page pushes that page; Back retraces the trail.
 - **Real navigation only:** a `NavigationStack` per tab with typed routes. No split view and no inspector (every fold and rotation crash in this repo's history was inside iOS's split view).
 - **Where he left off:** the tab and both trails are saved per world and restored before the first frame. Edit, Focus and a peeked page are not restored.
-- **A page from the conversation:** tapping a page's name under a reply shows the page without leaving: a sheet at half height when folded, beside the conversation when unfolded, where it follows the page his words last went to. (Apple: "Show an additional level of hierarchy on the larger inner display"; "Avoid extreme layout changes as people fold the device".)
+- **A page from the conversation:** tapping a page's name under a reply shows the page without leaving: a sheet at half height when folded, beside the conversation when unfolded (the two meeting at the fold), where it follows the page his words last went to. (Apple: "Show an additional level of hierarchy on the larger inner display"; "Avoid extreme layout changes as people fold the device".)
 - **Read and Edit are the same page.** Edit turns typing on; nothing moves.
 
 ## Bars and buttons
 
-The Duo's bar is a column at the right edge when folded and when unfolded in landscape: Back or Close first, then the pinned action, then the rest, with the tabs at the bottom. Unfolded in portrait it is a normal bar. The same items are declared for every pose; iOS places them.
+The Duo's bar is a column at the right edge, folded and unfolded: Back or Close first, then the pinned action, then the rest with iOS's overflow menu, and the tabs at its foot. (Unfolded and turned upright hasn't been rendered.) The same items are declared for every pose; iOS places them.
 
 - Every item is `Button(title, systemImage:)`: an item needs a symbol to stand in the column and a title for VoiceOver.
 - **Back** is iOS's own. Never hidden, never hand-made.
 - **One pinned action** per screen (`topBarPinnedTrailing`), the thing most often wanted there.
 - **Everything else** goes in iOS's own overflow (`ToolbarOverflowMenu`). The ellipsis is iOS's; no hand-made ⋯ menu.
-- No title in a pushed screen's bar (the page's title is its own first line); the title is still set, for Back's label and VoiceOver.
-- While typing, the column has room for Back and two buttons: the conversation and the page ask iOS to keep the buttons before the tabs (`toolbarVerticalCompressionBehavior(.prefersToolbarItems)`).
+- No title in a pushed screen's bar (the page's title is its own first line); the title is still set, for Back's label and VoiceOver, shown inline and removed from the bar: a large title can't be removed, and keeps its 82 pt band.
+- While typing, the folded column has room for Back and two buttons above the keyboard; a fourth is cut by it, and the tabs are under it. So a screen that is typed in declares two at most. (Asking iOS to keep the buttons before the tabs, `toolbarVerticalCompressionBehavior(.prefersToolbarItems)`, changed nothing in the renders, so it isn't set.)
 - Bars and titles are set only by the two scaffolds, `.screen(…)` and `.sheetScaffold(…)`.
 
 | Screen | Pinned | Other | In iOS's ••• |
@@ -64,6 +65,25 @@ The Duo's bar is a column at the right edge when folded and when unfolded in lan
 | Page, typing | | Focus Mode, Done | |
 | Focus | | Exit Focus, Done | (tabs hidden) |
 | Page peeked from the conversation | Edit | Close | |
+
+### Measured on the Duo
+
+What iOS itself does, from test screens rendered on the simulator (iOS 27.2, 2026-11-28). The screens above are built on these, not on guesses.
+
+- **The displays:** folded 466 by 678 pt, compact across; unfolded 951 by 669 pt, regular across. In both, the side column takes 84 pt at the trailing edge and the bottom 34 pt is kept clear. The content area is 382 pt across folded and 867 unfolded.
+- **Tabs** stand in a capsule at the foot of the side column in both poses, each 44 by 58 pt. A tab with the search role joins them as a third; `.searchable` on a list shows nothing by itself.
+- **A stack's buttons** run down the column from under the clock: Back, the pinned button, then the others with the overflow menu (its label is More) in one capsule; each 38 by 38 pt, 60 pt apart. The overflow menu takes a toggle (shown as a ticked item) and Share.
+- **The keyboard, folded,** covers the column from 374 pt down with its row of predictions: three buttons clear it, a fourth doesn't. Unfolded, four clear it.
+- **Titles:** a large title sits at the top left of the content in a band 82 pt high, in both poses, and asking for it to be removed leaves it there. An inline title removed from the bar leaves a band of 24 pt and nothing in it.
+- **Margins:** iOS's own are 20 pt at the leading edge and the column at the trailing one; a stock list's card runs from 20 pt to 20 pt short of the column. The reading column (342 pt folded) sits where a stock card does.
+- **Hiding the bars** (Focus mode) takes the band away with them, and the content moves up by it: 24 pt on a screen without a title, 82 with a large one. Focus mode has to give that room back, or be a cover.
+- **A page beside the conversation** (`ArrangementView`, split across): unfolded, the two share the content area, half each unless told otherwise; folded, only the first shows, so the page is a sheet there. Three things found:
+  - With its second place empty the split still gives the first half the width. The conversation has the whole width when its share is set to all of it (`splitArrangementLayoutRatio(1)`), and when the page arrives and the share is set, the conversation keeps its text, its place and the keyboard: it is the same view.
+  - Putting the split there only once there's a page makes the conversation again: the keyboard goes and its place is lost. The split is always there.
+  - A share of half the display over the content area (475.5 of 867) puts the division on the fold.
+- **A sheet at half height** is a card across the foot of the folded display, over the column's tabs, and a centred card about 480 pt wide unfolded; with the vertical bar turned off it has its own bar across its top.
+- **The first Back** to a list that wasn't yet on screen moves none of its rows.
+- **Folding:** two tabs with stacks two deep and the keyboard up, folded and unfolded twenty times and turned on its side and back four: no crash, the screens were kept and not made again, and the text, the trail, the focus and the keyboard were all still there.
 
 **Sheets:** Close when changes apply at once; Cancel and Done when there's something to save. A sheet with one or two controls keeps its bar across the top. Browsing sheets open at half height and pull up; editing sheets are full height.
 
