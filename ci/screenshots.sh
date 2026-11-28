@@ -157,7 +157,10 @@ shoot() {
   data=$(container)
   # The last scene's marker and measurements (the app removes them too, but CI may look first).
   [ -z "$data" ] || rm -f "$data/Documents/scene-ready" "$data/Documents/scene-metrics.json"
-  limit 60 xcrun simctl launch --terminate-running-process "$UDID" "$BUNDLE" "$@" >/dev/null || { echo "   $name: didn't launch"; return 1; }
+  # (Once in a hundred the simulator refuses a launch; the second try has always gone through.)
+  limit 60 xcrun simctl launch --terminate-running-process "$UDID" "$BUNDLE" "$@" >/dev/null \
+    || { sleep 3; limit 60 xcrun simctl launch --terminate-running-process "$UDID" "$BUNDLE" "$@" >/dev/null; } \
+    || { echo "   $name: didn't launch"; return 1; }
   if ! settle "$shot"; then echo "   $name: never settled (see $name.settle)"; fi
   if [ -n "$tap" ]; then
     local tries=0
@@ -168,7 +171,9 @@ shoot() {
     sleep 1   # the menu's animation
   fi
   sleep 0.7   # the last animation (the keyboard, a push)
-  limit 30 xcrun simctl io "$UDID" screenshot --display="$DISPLAY_ID" "$shot.png" >/dev/null 2>&1 || echo "   $name: no screenshot"
+  limit 30 xcrun simctl io "$UDID" screenshot --display="$DISPLAY_ID" "$shot.png" >/dev/null 2>&1 \
+    || { sleep 2; limit 30 xcrun simctl io "$UDID" screenshot --display="$DISPLAY_ID" "$shot.png" >/dev/null 2>&1; } \
+    || echo "   $name: no screenshot"
   # The tree is asked for whatever the first probe found: axe fails some of the time folded.
   tree "$shot.json" 3 || echo "   $name: no tree"
   # The page's measurements, written with the marker (what ci/check_ui.py checks of the type).

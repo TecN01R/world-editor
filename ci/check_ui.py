@@ -129,7 +129,8 @@ def check(tree, pans=False):
         showing = y < height and y + h > 0
         if showing and not pans and (x < -1 or x + w > width + 1):
             found.append(f"rule 3: {kind} “{name(e)}” runs off the side of the screen, {where(e)} (screen {width:.0f}×{height:.0f})")
-        elif showing and not pans and kind in TEXT and x < MARGIN - 0.5:
+        elif showing and not pans and kind in TEXT and x < MARGIN - 0.5 and w < 0.8 * width:
+            # (A list's row is one element as wide as the list, its text inset within it.)
             found.append(f"rule 3: {kind} “{name(e)}” starts {x:.0f} pt from the edge, inside the {MARGIN} pt margin")
 
         # Rule 10: a label, on the control or on something drawn exactly over it.
