@@ -47,6 +47,10 @@ xcrun simctl install "$UDID" "$APP"
 # Skip the one-time "slide to type" keyboard tip.
 xcrun simctl spawn "$UDID" defaults write com.apple.keyboard.preferences DidShowContinuousPathIntroduction -bool true || true
 
+# Runs a command for at most so many seconds (macOS has no `timeout`): one `axe` or `simctl`
+# call that never returned held a whole job to its 40 minutes (2026-11-28).
+limit() { perl -e 'alarm shift; exec @ARGV or exit 127' "$@"; }
+
 # Displays: the Duo has an outer (lowest id) and an inner (highest id) one. Asking for one
 # screenshot of a device with two fails, listing them.
 DISPLAYS=$( (xcrun simctl io "$UDID" screenshot "$OUT/probe.png" 2>&1 || true) | sed -nE 's/.*--display=([0-9]+).*/\1/p' | sort -n)
@@ -57,15 +61,11 @@ if [ "$POSE" = open ]; then
   # `hinge` (installed by the workflow) unfolds the simulator; simctl has no fold command.
   command -v hinge >/dev/null || { echo "no hinge: can't unfold"; exit 1; }
   [ -n "$INNER" ] && [ "$INNER" != "$OUTER" ] || { echo "no inner display on $NAME"; exit 1; }
-  hinge -d "$UDID" open 2>&1 | sed 's/^/   hinge: /'
+  limit 60 hinge -d "$UDID" open 2>&1 | sed 's/^/   hinge: /'   # (an unfold that fails ends the job: there'd be nothing to render)
   sleep 3
   hinge --help 2>&1 | head -40 | sed 's/^/   hinge help: /' || true   # what it can do, for the log
   DISPLAY_ID="$INNER"
 fi
-
-# Runs a command for at most so many seconds (macOS has no `timeout`): one `axe` or `simctl`
-# call that never returned held a whole job to its 40 minutes (2026-11-28).
-limit() { perl -e 'alarm shift; exec @ARGV or exit 127' "$@"; }
 
 # The screen's accessibility tree, as JSON with its keys in order: axe writes them in no
 # fixed order, so two dumps of the same screen differed byte for byte. Folded, axe can
@@ -88,6 +88,23 @@ tree() {
 # Whether axe can read this pose's tree at all (it couldn't when folded, 2026-11-27): if
 # not, a shot settles by its picture instead, and has no tree to check.
 TREES=unknown
+
+# Unfolded, axe once read no tree in a whole shard, 31 scenes, saying "inconsistent screen
+# layout" each time (2026-11-28): the unfold hadn't taken, as axe saw it. So the unfolded
+# screen is read once before the first scene and, if it can't be, folded and unfolded again,
+# twice at most. A fold that fails or hangs is noted, and the scenes go on.
+if [ "$POSE" = open ]; then
+  for again in 1 2 3; do
+    tree "$OUT/unfolded.tmp" 4 && break
+    [ "$again" -lt 3 ] || { echo "   (the unfolded screen still can't be read: see axe-errors-$SHARD.txt)"; break; }
+    echo "   (the unfolded screen can't be read: folding and unfolding again)"
+    limit 30 hinge -d "$UDID" close 2>&1 | sed 's/^/   hinge: /' || echo "   (hinge didn't close)"
+    sleep 2
+    limit 30 hinge -d "$UDID" open 2>&1 | sed 's/^/   hinge: /' || echo "   (hinge didn't open)"
+    sleep 3
+  done
+  rm -f "$OUT/unfolded.tmp"
+fi
 
 # The app's data container, where its scene-ready marker is made (empty if it can't be found).
 container() { xcrun simctl get_app_container "$UDID" "$BUNDLE" data 2>/dev/null || true; }
@@ -194,8 +211,9 @@ shoot() {
   done
   [ -s "$shot.png" ] || echo "   $name: no screenshot"
   # The tree is asked for whatever the first probe found: axe fails some of the time folded.
-  # Without it the screen isn't checked, so two last, slower tries follow the usual three.
-  tree "$shot.json" 3 || { sleep 5; TREE_SECONDS=45 tree "$shot.json" 2; } || echo "   $name: no tree"
+  # Without it the screen isn't checked, so two last, slower tries follow the usual three,
+  # where trees can be read at all (where they can't, they'd only add a minute and a half a scene).
+  tree "$shot.json" 3 || { [ "$TREES" != no ] && sleep 5 && TREE_SECONDS=45 tree "$shot.json" 2; } || echo "   $name: no tree"
   # The page's measurements, written with the marker (what ci/check_ui.py checks of the type).
   data=${data:-$(container)}
   if [ -n "$data" ] && [ -s "$data/Documents/scene-metrics.json" ]; then
