@@ -46,12 +46,6 @@ public enum Reading {
         return displayScale > 0 ? (height * displayScale).rounded() / displayScale : height
     }
 
-    /// How far to raise the text so it sits in the middle of a line taller than the font's own,
-    /// since TextKit puts all the extra room above it.
-    public static func baselineOffset(lineHeight: Double, fontLineHeight: Double) -> Double {
-        (lineHeight - fontLineHeight) / 2
-    }
-
     /// The space between paragraphs of the writing, in em: half a line of type.
     public static let paragraphSpacing = 0.5
 

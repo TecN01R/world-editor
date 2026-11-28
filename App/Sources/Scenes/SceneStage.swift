@@ -131,7 +131,11 @@ private struct SceneDirector: ViewModifier {
             field.selectedRange = caret
         }
         field.scrollRangeToVisible(caret)
-        if let words { field.insertText(words) }
+        // A line break is typed as Return types it, on its own, before the words after it.
+        for (i, line) in (words ?? "").split(separator: "\n", omittingEmptySubsequences: false).enumerated() {
+            if i > 0 { field.insertText("\n") }
+            if !line.isEmpty { field.insertText(String(line)) }
+        }
     }
 
     private static func firstEditable(in view: UIView) -> UITextView? {

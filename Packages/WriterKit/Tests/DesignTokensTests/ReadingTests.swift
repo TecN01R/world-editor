@@ -82,11 +82,6 @@ final class ReadingTests: XCTestCase {
         XCTAssertEqual(Reading.hyphenation(measureEm: measure), 0.9)
     }
 
-    func testTheBaselineOffsetCentresTheTextInItsLine() {
-        XCTAssertEqual(Reading.baselineOffset(lineHeight: 28, fontLineHeight: 23), 2.5)
-        XCTAssertEqual(Reading.baselineOffset(lineHeight: 22, fontLineHeight: 22), 0)
-    }
-
     func testListItemsSitCloserThanParagraphs() {
         XCTAssertEqual(Reading.paragraphSpacing, 0.5)
         XCTAssertEqual(Reading.listItemSpacing, 0.25)

@@ -179,7 +179,6 @@ struct PageEditor: UIViewRepresentable {
             guard let tv = textView else { return }
             let selection = tv.selectedRange
             guard tv.reading.restyle(tv.textStorage, trailingKind: library.document.paragraphs.last?.kind) else { return }
-            tv.layOutTextAgain()
             if tv.selectedRange != selection { tv.selectedRange = selection }
         }
 
@@ -710,9 +709,9 @@ final class PageTextView: PlainPasteTextView {
 
         // The format bar floats over the bottom of the page (which stops at the
         // keyboard, though any part still under it counts); keep everything
-        // scrollable above them.
-        // A line more than the bar's own height while it shows: iOS softens what sits just
-        // above a floating bar, and the line being typed came out half blurred under it.
+        // scrollable above them, with a line more while the bar shows: iOS softens
+        // what sits just above a floating bar, and the line being typed came out
+        // half blurred under it.
         let covered = max(0, bounds.maxY - keyboardLayoutGuide.layoutFrame.minY) + barHeight
             + (barHeight > 0 ? reading.lineHeight : 0)
         if contentInset.bottom != covered {

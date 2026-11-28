@@ -81,17 +81,15 @@ enum Role {
     }
 
     /// Text in the role as UIKit sets it: its font and colour and, for a role with a line height
-    /// of its own, lines exactly that far apart with the text in the middle of each (TextKit
-    /// puts a taller line's extra room above the text otherwise).
+    /// of its own, lines exactly that far apart (a taller line's extra room above its text, where
+    /// TextKit puts it: see `ReadingType` on why it isn't raised into the middle).
     func attributes(displayScale: CGFloat) -> [NSAttributedString.Key: Any] {
-        let font = font
         var attributes: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: color]
         if let lineHeight = lineHeight(displayScale: displayScale) {
             let paragraph = NSMutableParagraphStyle()
             paragraph.minimumLineHeight = lineHeight
             paragraph.maximumLineHeight = lineHeight
             attributes[.paragraphStyle] = paragraph
-            attributes[.baselineOffset] = Reading.baselineOffset(lineHeight: lineHeight, fontLineHeight: font.lineHeight)
         }
         return attributes
     }

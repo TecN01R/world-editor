@@ -4,9 +4,14 @@ import WriterCore
 
 /// How the author's writing is set to be read at length (docs/design.md, Reading), in one column
 /// on one screen at one text size: New York at the body size in `ink`; lines exactly the height
-/// their length calls for, the text in the middle of each; hyphenated more freely the shorter the
-/// lines; ragged right, a lone last word pushed out; half a line between paragraphs, a quarter
-/// between a list's items. The rules and their numbers are `Reading`'s, tested in `DesignTokens`.
+/// their length calls for; hyphenated more freely the shorter the lines; ragged right, a lone
+/// last word pushed out; half a line between paragraphs, a quarter between a list's items. The
+/// rules and their numbers are `Reading`'s, tested in `DesignTokens`.
+///
+/// A line's extra room sits above its text, where TextKit puts it. The text isn't raised into
+/// the middle with a baseline offset: TextKit 2 takes the offset off the line's height, and the
+/// lines came out 24.67 pt apart under a style that set 26.67 (found by a reviewer measuring the
+/// renders, 2026-11-28; `ci/check_ui.py` now measures the picture).
 ///
 /// The page sets its writing by this read and edited, so the two can't drift. A text view keeps
 /// the one its text was last set by, and when its column, its screen or the text size gives
@@ -38,19 +43,12 @@ struct ReadingType: Equatable {
             && a.font.pointSize == b.font.pointSize && a.font.fontName == b.font.fontName
     }
 
-    /// How far the text is raised to sit in the middle of its line, with the caret and the
-    /// selection: TextKit puts all of a taller line's extra room above the text otherwise.
-    private var baselineOffset: CGFloat {
-        Reading.baselineOffset(lineHeight: lineHeight, fontLineHeight: font.lineHeight)
-    }
-
     // MARK: A paragraph
 
     /// A paragraph of the writing as the page sets it. Its `kind` and the kind of the paragraph
     /// after it (`next`, nil for the last) decide its list marker and the room under it.
     @MainActor func attributes(kind: ParagraphKind, before next: ParagraphKind?) -> [NSAttributedString.Key: Any] {
-        [.font: font, .foregroundColor: Ink.ink, .paragraphStyle: paragraphStyle(kind: kind, before: next),
-         .baselineOffset: baselineOffset]
+        [.font: font, .foregroundColor: Ink.ink, .paragraphStyle: paragraphStyle(kind: kind, before: next)]
     }
 
     /// What's typed next in such a paragraph: its attributes, in the bold or italic (`style`)
@@ -150,23 +148,7 @@ struct ReadingType: Equatable {
             let old = value as? UIFont
             if old?.pointSize != font.pointSize { set(.font, RichText.font(font, RichText.style(of: old)), in: range) }
         }
-        text.enumerateAttribute(.baselineOffset, in: all) { value, range, _ in
-            if value as? CGFloat != baselineOffset { set(.baselineOffset, baselineOffset, in: range) }
-        }
         if changed { text.endEditing() }
         return changed
-    }
-}
-
-extension UITextView {
-    /// Lays the text out again after its attributes were changed in place (`ReadingType.restyle`).
-    /// TextKit 2 keeps the lines it has already laid out when only attributes change in the
-    /// storage: the first renders showed lines 24.7 pt apart, the height set before the column's
-    /// width was known, under a paragraph style that said 26.67 (2026-11-28).
-    func layOutTextAgain() {
-        guard let layout = textLayoutManager else { return }
-        layout.invalidateLayout(for: layout.documentRange)
-        setNeedsLayout()
-        setNeedsDisplay()
     }
 }

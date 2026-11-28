@@ -13,11 +13,12 @@ import UIKit
 ///
 /// Frames are in the window's points, as the page sits before it's scrolled (the editor opens
 /// at its caret, the read view at the top: where each has scrolled to isn't what's compared).
-/// Of the writing: its font's size, the line height its paragraph style sets and the
-/// one its laid-out lines are drawn at (`pitch`: they differed once), in points, the column's width, how many lines it's laid out in, how many of those are full (not
-/// a paragraph's last), the median and the most characters on a full line, and the character
-/// offset each line starts at, from TextKit 2's line fragments. What the screen doesn't show is
-/// left out.
+/// Of the writing: its font's size; its line height in points, both as its paragraph style sets
+/// it (`line`) and as its laid-out lines are drawn (`pitch`, the median from one line to the
+/// next: the two differed once); the column's width; how many lines it's laid out in and how
+/// many of those are full (not a paragraph's last); the median and the most characters on a full
+/// line; and the character offset each line starts at, from TextKit 2's line fragments. What the
+/// screen doesn't show is left out.
 @MainActor
 enum SceneMetrics {
     enum Part { case title, writing }

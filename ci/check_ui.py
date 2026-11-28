@@ -12,14 +12,17 @@ any. The rule numbers are docs/design-review.md's:
      3  text starts at the side margin and nothing is drawn off the screen
      9  every control is at least 44 pt in both directions
     10  every control has a VoiceOver label
-    13  the writing's line height is what its measure calls for (docs/design.md, Reading)
+    13  the writing's line height is what its measure calls for (docs/design.md, Reading),
+        in the picture too: the step between its lines' baselines, measured in the pixels
     14  the writing's lines hold 68 characters or fewer (the median of its full lines; one line
         of narrow letters may run longer); at the default text size 36 to 40 in a
         folded column, 60 to 66 in the full 570 pt one
     17  read and edited, a page's title and kind sit within 1 pt, and its lines break alike
 
 Rules 13, 14 and 17 read what the app measured of the page (App/Sources/Scenes/SceneMetrics.swift);
-a scene without those measurements is left out of them.
+a scene without those measurements is left out of them. Rule 13 also reads the screenshot
+(<trees>/../<pose>/<scene>.jpg, with ImageMagick), where both are there: what the app says of
+its own layout isn't proof of what it drew.
 
 What iOS draws itself is left out: its bars' buttons (38 pt in the Duo's side column), the
 keyboard, scroll bars, and the size of a stock switch or date picker (their rows are held
@@ -28,6 +31,8 @@ labelled control (a menu's own button) is that control.
 """
 import json
 import pathlib
+import shutil
+import subprocess
 import sys
 
 APP = "World Editor"   # the root element's label while the app is in front
@@ -187,15 +192,16 @@ def check_writing(stem, metrics):
     # What counts is the line height as drawn (`pitch`, from the laid-out lines); what the
     # paragraph style sets (`line`) only matters when the two disagree: the first renders drew
     # 24.7 pt lines under a style that said 26.67, and a check of the setting alone passed them.
-    drawn = writing.get("pitch", 0) or line
+    pitch = writing.get("pitch", 0)
+    drawn = pitch or line
     if font > 0 and column > 0:
         em, ratio = column / font, drawn / font
         want = leading(em)
         if abs(ratio - want) > LEADING_TOLERANCE:
             found.append(f"rule 13: the writing's lines are drawn {drawn:g} pt apart, {ratio:.2f} times its {font:g} pt type, "
                          f"not {want:.2f} for its {em:.1f} em measure")
-        if writing.get("pitch") and abs(writing["pitch"] - line) > 0.5:
-            found.append(f"rule 13: the writing's lines are drawn {writing['pitch']:g} pt apart but its style sets {line:g}")
+        if pitch and abs(pitch - line) > 0.5:
+            found.append(f"rule 13: the writing's lines are drawn {pitch:g} pt apart but its style sets {line:g}")
     longest, chars, full = writing.get("longest", 0), writing.get("chars", 0), writing.get("full", 0)
     if chars > MOST_CHARS:
         found.append(f"rule 14: the writing's full lines have {chars} characters (median; the longest {longest}), over {MOST_CHARS}")
@@ -211,6 +217,79 @@ def check_writing(stem, metrics):
             found.append(f"rule 14: the writing's full lines have {chars} characters (median), not {wanted[0]} to "
                          f"{wanted[1]}, in its {column:g} pt column")
     return found
+
+
+# The Duo's two displays, in points across, as a screenshot shows them.
+POINTS_ACROSS = {"closed": 466, "open": 951}
+LIGHT = "47%"   # text is light on the dark page: a pixel lighter than this is ink
+# What may lie between two lines besides the line height, in em (docs/design.md, Reading):
+# nothing, a list's items' spacing, a paragraph's. A page of one-line items shows only those.
+SPACINGS = (0, 0.25, 0.5)
+
+
+def ink_rows(image, left, right, down):
+    """How many light pixels each of the `down` rows of `image` has between the columns `left`
+    and `right`."""
+    wide = right - left
+    raw = subprocess.run(["convert", str(image), "-crop", f"{wide}x{down}+{left}+0", "+repage", "-colorspace", "Gray",
+                          "-threshold", LIGHT, "-depth", "8", "gray:-"], capture_output=True, check=True).stdout
+    return [raw[y * wide:(y + 1) * wide].count(255) for y in range(len(raw) // wide)]
+
+
+def baselines(ink, type_px):
+    """The rows lines of text sit on: each run of rows with ink about as tall as the type, and
+    in it the lowest row with half as much ink as its fullest (below that are the descenders)."""
+    found, top = [], None
+    for y, light in enumerate(ink + [0]):
+        if light and top is None:
+            top = y
+        elif not light and top is not None:
+            if 0.35 * type_px <= y - top <= 1.7 * type_px:
+                fullest = max(ink[top:y])
+                base = y - 1
+                while base > top and ink[base] < 0.5 * fullest:
+                    base -= 1
+                found.append(base)
+            top = None
+    return found
+
+
+def drawn_pitch(image, pose, writing):
+    """The writing's line height as the picture shows it, in points, and a pixel's size in
+    points: the smallest step between its lines' baselines that at least three pairs of lines
+    share (a paragraph's or a list's spacing only adds to it). None if it can't tell."""
+    font = writing.get("font", 0)
+    if font <= 0 or pose not in POINTS_ACROSS or not shutil.which("convert"):
+        return None
+    size = subprocess.run(["convert", str(image), "-format", "%w %h", "info:"], capture_output=True, text=True, check=True)
+    across, down = map(int, size.stdout.split())
+    scale = across / POINTS_ACROSS[pose]
+    x, width = writing.get("x", 0), writing.get("width", 0)
+    left, right = max(0, int(x * scale)), min(across, int((x + width) * scale))
+    if right <= left:
+        return None
+    type_px = font * scale
+    lines = baselines(ink_rows(image, left, right, down), type_px)
+    steps = sorted(b - a for a, b in zip(lines, lines[1:]) if 1.05 * type_px <= b - a <= 1.8 * type_px)
+    alike = [step for step in steps if step <= steps[0] + 1]
+    if len(alike) < 3:
+        return None
+    return alike[len(alike) // 2] / scale, 1 / scale
+
+
+def check_drawn(pose, metrics, image):
+    """Rule 13 in the picture: the writing's lines are as far apart as its style sets."""
+    writing = metrics.get("writing")
+    if not writing or not image.exists():
+        return []
+    measured = drawn_pitch(image, pose, writing)
+    if measured is None:
+        return []
+    pitch, pixel = measured
+    line, font = writing.get("line", 0), writing.get("font", 0)
+    if all(abs(pitch - (line + spacing * font)) > 1.5 * pixel for spacing in SPACINGS):
+        return [f"rule 13: the picture shows the writing's lines {pitch:.1f} pt apart; its style sets {line:g}"]
+    return []
 
 
 def check_pairs(measured):
@@ -265,6 +344,11 @@ def main(root):
                 found = check_writing(stem, measured[stem])
             except (ValueError, KeyError, TypeError) as error:
                 found = [f"measurements unreadable: {error}"]
+            else:
+                try:   # beside what the measurements said, not instead of it
+                    found += check_drawn(pose.name, measured[stem], pose.parent.parent / pose.name / f"{stem}.jpg")
+                except (OSError, ValueError, subprocess.CalledProcessError) as error:
+                    found.append(f"picture unreadable: {error}")
             for line in found:
                 print(f"{pose.name}/{stem}: {line}")
             total += len(found)

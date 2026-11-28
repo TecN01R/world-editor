@@ -160,6 +160,10 @@ struct LaunchScene: Sendable {
         // A page, in Edit mode
         case "page-edit": page(ID.mara, .edit)
         case "page-edit-typing": page(ID.harbourNotes, .edit); scene.keyboard = true; scene.caretAtEnd = true
+        case "page-edit-return":
+            // A new paragraph typed at the end of a long page: Return, then its words.
+            page(ID.nightTheBellRang, .edit); scene.keyboard = true; scene.caretAtEnd = true
+            scene.typed = "\nThe harbour was quiet for a week after."
         case "page-edit-chapter": page(ID.nightTheBellRang, .edit)
         case "page-edit-long-title": page(ID.chapterTwo, .edit)
         case "page-new":

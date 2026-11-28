@@ -42,6 +42,7 @@ page-read-notes      | core | closed open | default large          | -scene page
 
 page-edit            | core | closed open | default large contrast | -scene page-edit
 page-edit-typing     | core | closed open | default large          | -scene page-edit-typing
+page-edit-return     | core | closed open | default large          | -scene page-edit-return
 page-edit-chapter    | core | closed open | default large          | -scene page-edit-chapter
 page-edit-long-title | core | closed open | default large          | -scene page-edit-long-title
 page-new             | full | closed open | default                | -scene page-new
