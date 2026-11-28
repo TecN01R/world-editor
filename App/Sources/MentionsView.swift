@@ -14,7 +14,7 @@ struct MentionsView: View {
             List(mentions) { page in
                 Button {
                     dismiss()
-                    router.open(page: page.id)
+                    router.follow(to: page.id)
                 } label: {
                     PageRow(page: page)
                 }

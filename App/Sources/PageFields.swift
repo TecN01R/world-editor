@@ -232,7 +232,7 @@ private struct FieldValueView: View {
                     }
                 }
                 if let id = page.wrappedValue {
-                    Button { router.open(page: id) } label: {
+                    Button { router.follow(to: id) } label: {
                         target(Label("Open", systemImage: "arrow.up.right").labelStyle(.iconOnly))
                     }
                 }

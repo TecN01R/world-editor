@@ -1,12 +1,12 @@
 # Files not yet moved onto the design system (App/Sources/Design/): ci/lint_design.sh
 # counts their findings instead of failing on them. A file leaves this list when it has
 # none left; the list only shrinks.
-# On 2026-11-28 RootView.swift and Drawer.swift were split and their findings went with the code.
+# On 2026-11-28 RootView.swift and Drawer.swift were split and their findings went with the code;
+# both are gone since the two leaves took the old shell's place (Design/Leaves.swift).
 App/Sources/AttachedPicture.swift
 App/Sources/ChangesView.swift
 App/Sources/CompanionInstructions.swift
 App/Sources/CompanionPanel.swift
-App/Sources/Drawer.swift
 App/Sources/EditorView.swift
 App/Sources/EntryView.swift
 App/Sources/FocusEditor.swift
@@ -18,7 +18,6 @@ App/Sources/PageFields.swift
 App/Sources/PageList.swift
 App/Sources/PageRow.swift
 App/Sources/RichText.swift
-App/Sources/RootView.swift
 App/Sources/TitleMenu.swift
 App/Sources/Typography.swift
 App/Sources/WorldEditorApp.swift

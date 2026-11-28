@@ -1,0 +1,163 @@
+import CoreSpotlight
+import SwiftUI
+import WidgetKit   // NSUserActivityTypeLiveActivity
+import DesignTokens
+import WriterCore
+
+/// The whole app: two leaves and the box under them (docs/design.md, The two leaves). Talk, the
+/// world's one conversation, on the left; World, his world as it stands, on the right. Folded,
+/// one leaf shows and a sideways swipe turns to the other, as the Home Screen's pages turn;
+/// unfolded, both show, meeting at the fold. There is no bar, tab or drawer: everything he can
+/// press is in the box or is one of his own words (Kevin, 2026-11-27: "I can't know I'm using an
+/// app"; 2026-11-28: "radical, new, zero cognitive load, doesn't feel like an app").
+///
+/// The two leaves are the same two views in both poses, side by side in one row that scrolls
+/// across by pages: folding and unfolding change only how wide a leaf is, so nothing is made
+/// again and the conversation's place, the text being typed and the keyboard all stay.
+struct Leaves: View {
+    @Environment(Library.self) private var library
+    @Environment(Companion.self) private var companion
+    @Environment(Router.self) private var router
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+    /// The leaf the row has scrolled to, where one shows at a time.
+    @State private var shown: Place.Tab?
+
+    /// The least width that shows both leaves: unfolded and turned upright is too narrow for
+    /// two reading columns, and shows one, as folded.
+    static let widthForTwo: CGFloat = 860
+
+    /// In Focus mode everything but the writing hides (the status bar, the home indicator)
+    /// until a tap outside the text brings it back. VoiceOver users keep the controls.
+    private var chromeHidden: Bool { router.focus && !router.focusControls && !voiceOver }
+
+    var body: some View {
+        @Bindable var router = router
+        GeometryReader { display in
+            let two = display.size.width >= Self.widthForTwo
+            ScrollView(.horizontal) {
+                HStack(alignment: .top, spacing: 0) {
+                    talk
+                        .leafWide(two: two)
+                        .id(Place.Tab.talk)
+                    WorldLeaf()
+                        .leafWide(two: two)
+                        .id(Place.Tab.world)
+                }
+                .scrollTargetLayout()
+            }
+            .scrollTargetBehavior(.paging)
+            .scrollPosition(id: $shown)
+            // Where he left off, before the first frame.
+            .defaultScrollAnchor(router.place.tab == .world ? .trailing : .leading)
+            .scrollIndicators(.hidden)
+            .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+            // Both in view: nothing to turn. A page being typed in keeps its leaf.
+            .scrollDisabled(two || router.editing != nil)
+            .safeAreaBar(edge: .bottom) {
+                // While a page's own writing has the keyboard the box steps aside (docs/design.md, The box).
+                if router.editing == nil, !router.focus {
+                    Box(oneLeaf: !two)
+                        .leafWide(two: two)   // under Talk when both show
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+            // The router says which leaf is in front; a swipe says so to the router.
+            .onChange(of: router.place.tab) { _, leaf in
+                if shown != leaf { withAnimation(.smooth(duration: Motion.standard)) { shown = leaf } }
+            }
+            .onChange(of: shown) { _, leaf in
+                if let leaf, leaf != router.place.tab { router.turn(to: leaf) }
+            }
+            // Folded again: the leaf he last acted in is the one in front.
+            .onChange(of: two) { shown = router.place.tab }
+        }
+        .lookBackground()
+        // Focus mode takes the whole display, over both leaves.
+        .overlay {
+            if router.focus { FocusScreen().ignoresSafeArea().transition(.opacity) }
+        }
+        // Each world has its own conversation, and its own place kept (`Router.enter`).
+        .task(id: library.world.id) {
+            companion.loadWorldConversations(in: library)
+            let conversation = library.lastWorldConversation ?? companion.worldConversations.first?.page ?? UUID()
+            router.enter(world: library.world.id, conversation: conversation) { id in
+                library.pages.contains { $0.id == id }
+            }
+        }
+        // The router says which page World shows; the library's `selection` is the page open,
+        // which the editors read and whose leaving discards an empty page. So the one follows the
+        // other: a page the router shows is opened in the library, and a page the library opens
+        // or leaves itself (a new page, the open page deleted, another world opened) is shown or
+        // left by the router. Each side is changed only when it differs from the other.
+        .onChange(of: router.page, initial: true) { _, page in
+            if library.selection != page { library.selection = page }
+        }
+        .onChange(of: library.selection, initial: true) { _, page in
+            if page != router.page {
+                if let page { router.show(page: page) } else { router.back() }
+            }
+            if page != router.editing { router.editing = nil }
+        }
+        // Coming back to the app opens nothing: it's where he left it. Only a tap on the
+        // download's Live Activity shows the download, in the conversation (Kevin, 2026-11-24).
+        .onContinueUserActivity(NSUserActivityTypeLiveActivity) { _ in
+            trialLog("LIVE ACTIVITY tap, download \(companion.download != nil)")   // TRIAL: does iOS send it?
+            guard companion.download != nil, !router.focus else { return }
+            router.turn(to: .talk)
+        }
+        // A page chosen in the system's Spotlight search opens here.
+        .onContinueUserActivity(CSSearchableItemActionType) { activity in
+            if let id = (activity.userInfo?[CSSearchableItemActivityIdentifier] as? String).flatMap(UUID.init) {
+                library.open(page: id)   // switching to its world if need be
+                router.show(page: id)
+            }
+        }
+        // Files this version couldn't read (a newer version's, or damaged): said once, kept as they are.
+        .alert("Some of This World Couldn’t Be Read", isPresented: Binding { !library.unreadable.isEmpty } set: { shown in
+            if !shown { library.unreadable = [] }
+        }) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("World Editor couldn’t read \(library.unreadable.formatted(.list(type: .and))). They may be from a newer version of the app, or damaged. They’re kept exactly as they are and nothing is saved over them, so a version that reads them shows them again.")
+        }
+        .sheet(item: $router.showing) { sheet in
+            switch sheet {
+            case .changes: ChangesView().environment(library).environment(companion)
+            case .instructions: CompanionInstructions().environment(companion)
+            }
+        }
+        .statusBarHidden(chromeHidden)
+        .persistentSystemOverlays(chromeHidden ? .hidden : .automatic)
+        #if DEBUG
+        .sceneShows(.changes) { router.showing = .changes }   // a scene's (Scenes/), as a tap would
+        .sceneShows(.instructions) { router.showing = .instructions }
+        .sceneShows(.focusControls, $router.focusControls)
+        #endif
+        // Entering Focus mode, its controls show and then fade on their usual timer.
+        .onChange(of: router.focus) { _, focus in router.focusControls = focus }
+    }
+
+    /// Talk: the world's one conversation, once it has been found.
+    @ViewBuilder private var talk: some View {
+        if let id = router.conversation {
+            CompanionPanel(worldConversation: id)
+                .task(id: id) {
+                    companion.open(library.worldSubject(id), in: library, aboutWorld: true)
+                    library.lastWorldConversation = id
+                }
+                // The one companion: open while the app is, so it has the model ready before he
+                // sends, and files what he said (`Companion.isOpen`).
+                .onAppear { companion.isOpen = true }
+                .onDisappear { companion.isOpen = false }
+        } else {
+            Color.clear
+        }
+    }
+}
+
+private extension View {
+    /// One leaf's width: the whole display, or half of it when both leaves show.
+    func leafWide(two: Bool) -> some View {
+        containerRelativeFrame(.horizontal, count: two ? 2 : 1, span: 1, spacing: 0)
+    }
+}

@@ -344,7 +344,7 @@ public struct Document: Identifiable, Codable, Hashable, Sendable {
             && type == nil && values.isEmpty
     }
 
-    private var trimmedTitle: String { title.trimmingCharacters(in: .whitespaces) }
+    var trimmedTitle: String { title.trimmingCharacters(in: .whitespaces) }
 
     /// The page's name in the pages list: its title, or its first line until it has one.
     public var heading: String {

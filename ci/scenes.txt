@@ -30,12 +30,11 @@ talk-downloading     | full | closed open | default                | -scene talk
 talk-filing          | core | closed open | default large          | -scene talk-filing
 talk-composing       | full | closed open | default                | -scene talk-composing
 talk-long            | full | closed open | default                | -scene talk-long
+talk-finding         | core | closed open | default large          | -scene talk-finding
 
-drawer               | core | closed open | default large          | -scene drawer
-pages                | core | closed open | default large contrast | -scene pages
-pages-empty          | full | closed open | default                | -scene pages-empty
-pages-deleted        | full | closed open | default                | -scene pages-deleted
-pages-search         | full | closed open | default                | -scene pages-search
+world                | core | closed open | default large contrast | -scene world
+world-empty          | full | closed open | default                | -scene world-empty
+world-deleted        | full | closed open | default                | -scene world-deleted
 connections          | core | closed open | default large          | -scene connections
 connections-empty    | full | closed open | default                | -scene connections-empty
 

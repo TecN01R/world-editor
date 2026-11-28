@@ -25,15 +25,16 @@ struct WorldEditorApp: App {
     }
 
     private var root: some View {
-        RootView()
+        Leaves()
             #if DEBUG
             .sceneDirector()   // a scene's set-up after launch (Scenes/), inside the environment it reads
             #endif
-            // A link to a page (`RichText.url`) in SwiftUI's text (a fact's, where a page is read)
-            // opens its page. The text views' own links ask the router themselves.
+            // A link to a page (`RichText.url`) in SwiftUI's text turns World to it. Within World
+            // a name is followed instead, so Back retraces the way (`WorldLeaf`); the text views'
+            // own links ask the router themselves.
             .environment(\.openURL, OpenURLAction { [router] url in
                 guard let id = RichText.page(url) else { return .systemAction }
-                router.open(page: id)
+                router.show(page: id)
                 return .handled
             })
             .environment(library)
@@ -404,7 +405,7 @@ final class Library {
     /// "1 page", "2 pages".
     private static func count(_ n: Int, _ thing: String) -> String { "\(n) \(thing)\(n == 1 ? "" : "s")" }
 
-    /// Reads a world from disk. No page opens: its conversation is in front (`RootView`).
+    /// Reads a world from disk. No page opens: its conversation is in front (`Leaves`).
     private func load(_ world: World) {
         self.world = world
         unseen = Set((UserDefaults.standard.stringArray(forKey: perWorld("unseen")) ?? []).compactMap(UUID.init))

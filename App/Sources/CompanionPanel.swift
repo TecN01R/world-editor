@@ -1,93 +1,82 @@
-import PhotosUI
 import SwiftUI
 import UIKit
+import DesignTokens
 import WriterCore
 
-/// The companion, in the world's conversation (`RootView`), laid out as ChatGPT and Claude are: the
-/// author's messages on the right in a bubble (New York, their words), the companion's replies on
-/// the left across the reading column (San Francisco), newest at the bottom, and a message field below
-/// (typed, or dictated with the keyboard's microphone) whose Send appears once there's something
-/// to send. iOS has no chat view: the conversation is stock text, arranged by the app.
+/// Talk, the world's one conversation (docs/design.md, Talk; the left leaf in `Leaves`), laid out
+/// as ChatGPT and Claude are: the author's messages on the right in a bubble (New York, their
+/// words), what his words did straight under each (`Landing`), and the companion's replies on the
+/// left across the reading column (San Francisco), newest at the bottom. What he says is typed in
+/// the box under the leaves (`Box`). iOS has no chat view: the conversation is stock text,
+/// arranged by the app.
 struct CompanionPanel: View {
     @Environment(Library.self) private var library
     @Environment(Companion.self) private var companion
     @Environment(Router.self) private var router
     @Environment(\.scenePhase) private var scenePhase
-    @State private var message = ""
-    /// Files chosen to go with the next message (`AttachedFile`), and why one couldn't be read.
-    @State private var attached: [Conversation.Attached] = []
-    @State private var attaching = false
-    @State private var scanning = false
-    /// Pictures for it to see (Kevin, 2026-11-26): from Photos, or the camera; and, until it
-    /// can see them, the offer of what it needs.
-    @State private var choosingPhotos = false
-    @State private var photos: [PhotosPickerItem] = []
-    @State private var takingPhoto = false
-    @State private var offeringEyes = false
-    /// Files being read (a picture of a page takes a moment), by name.
-    @State private var beingRead: [String] = []
-    @State private var unreadable: String?
-    @State private var showingChanges = false
-    @State private var editingInstructions = false
     /// Where the conversation is scrolled: the newest message, as in Messages.
     @State private var position = ScrollPosition(edge: .bottom)
-    /// One height for the whole message bar: the HIG's minimum touch size,
-    /// growing with Dynamic Type.
-    @ScaledMetric(relativeTo: .body) private var barHeight: CGFloat = 44
-    /// The world conversation shown, where the author starts (`RootView`).
+    /// The arrows beside "2 of 3": the HIG's minimum touch size, growing with Dynamic Type.
+    @ScaledMetric(relativeTo: .body) private var arrowSize: CGFloat = 44
+    /// The world's conversation (`Router.conversation`).
     let worldConversation: UUID
-    /// Starts another world conversation.
-    let newConversation: () -> Void
-
-    /// The world's name in the bar, with New Conversation, the screen's one main action, pinned,
-    /// and everything else in More (docs/design.md). Connections is in the drawer.
-    var body: some View {
-        conversation
-            .navigationTitle(library.world.name)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                // Another world conversation, this one kept in the drawer.
-                ToolbarItem(placement: .topBarPinnedTrailing) {
-                    Button("New Conversation", systemImage: "square.and.pencil", action: newConversation)
-                        .disabled(companion.conversation.turns.isEmpty)
-                }
-                if ready {
-                    ToolbarItem(placement: .primaryAction) { more }
-                }
-            }
-    }
 
     /// What the conversation is about: the world as a whole (a stand-in page, `Library.worldSubject`).
     private var subject: WriterCore.Document { library.worldSubject(worldConversation) }
 
-    /// The model is on the phone: until then there's nothing the menu could do.
-    private var ready: Bool { companion.download == nil && companion.state != .downloadPaused && !companion.needsDownload }
+    /// The world's other conversations with anything said in them, oldest first.
+    private var earlier: [Conversation] {
+        companion.worldConversations.filter { $0.page != worldConversation && !$0.turns.isEmpty }.reversed()
+    }
 
-    private var conversation: some View {
+    /// Nothing has been said in this world yet: what the companion is doing shows in the
+    /// middle of the leaf (`empty`) and not at the conversation's end (`status`).
+    private var nothingSaid: Bool { companion.conversation.turns.isEmpty && earlier.isEmpty }
+
+    /// Whether turn `i` of `turns` is the first of its day: the first of all (after `before`,
+    /// the last turn of what stands above), or one begun on a later day than the turn before it.
+    private func beginsDay(_ i: Int, in turns: [Conversation.Turn], after before: Conversation.Turn? = nil) -> Bool {
+        guard let previous = i > 0 ? turns[i - 1] : before else { return true }
+        return !Calendar.current.isDate(previous.asked, inSameDayAs: turns[i].asked)
+    }
+
+    var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 20) {
                 // Until the model is here, only the download shows (over an empty panel).
-                let turns = companion.needsDownload || companion.download != nil ? [] : companion.conversation.turns
+                let waitsForModel = companion.needsDownload || companion.download != nil
+                let turns = waitsForModel ? [] : companion.conversation.turns
+                // The world's earlier conversations, from before it had the one: above it, in
+                // the order they were had, to read back through (docs/design.md, Talk).
+                if !waitsForModel {
+                    ForEach(earlier, id: \.page) { talk in
+                        ForEach(Array(talk.turns.enumerated()), id: \.element.id) { i, turn in
+                            if beginsDay(i, in: talk.turns) { DayLine(day: turn.asked) }
+                            if !turn.question.isEmpty { words(turn.question) }
+                            if let answer = turn.answer { mine(answer, attached: turn.attached ?? []) }
+                        }
+                    }
+                }
                 ForEach(Array(turns.enumerated()), id: \.element.id) { i, turn in
+                    if beginsDay(i, in: turns, after: earlier.last?.turns.last) { DayLine(day: turn.asked) }
                     if let thought = companion.thoughts[turn.question] { reasoning(thought, done: true) }
                     if !turn.question.isEmpty { reply(turn) }   // empty: the author began
-                    // What was filed from the author's message before this reply shows under the
-                    // reply, as the companion's doing, in the order it happens: filing runs after
-                    // the reply (Kevin, 2026-11-24), straight after it since 2026-11-27.
-                    if i > 0 { filing(from: turns[i - 1]) }
-                    if let answer = turn.answer { mine(answer, attached: turn.attached ?? []) }
-                    // No reply after it (being tried again): under the message meanwhile.
-                    if i == turns.count - 1 { filing(from: turn) }
+                    if let answer = turn.answer {
+                        mine(answer, attached: turn.attached ?? [])
+                        // What his words did, straight under them and before the reply: the
+                        // world answers first (docs/design.md, Talk).
+                        filing(from: turn)
+                    }
                 }
                 Live { status }   // as the reply is written, only this redraws, not every message
             }
             .readingColumn()   // a reading line, not across the whole unfolded screen
             .padding(.vertical)
         }
-        .scrollEdgeEffectStyle(.soft, for: [.top, .bottom])   // softened under the bars, as the page is
+        .scrollEdgeEffectStyle(.soft, for: [.top, .bottom])   // softened under the status bar and the box, as the page is
         .defaultScrollAnchor(.bottom)
         .defaultScrollAnchor(.top, for: .alignment)          // a short conversation starts at the top
-        // Sending brings the conversation to the bottom (send()); the reply
+        // Sending brings the conversation to the bottom (`router.sent`, below); the reply
         // then grows below without moving it, so you read at your own pace (Kevin).
         .defaultScrollAnchor(.top, for: .sizeChanges)
         .scrollPosition($position)
@@ -99,15 +88,13 @@ struct CompanionPanel: View {
                     downloading(download)
                 } else if companion.needsDownload {
                     downloadOffer
-                } else if companion.conversation.turns.isEmpty {
+                } else if nothingSaid {
                     empty
                 }
             }
         }
-        .safeAreaBar(edge: .bottom) {
-            // Nothing to say until the model is here.
-            if ready { composer }
-        }
+        // Sent from the box (`Box`): the conversation comes to its end, and the reply grows below.
+        .onChange(of: router.sent) { scrollToEnd() }
         .task { companion.readModelVersion() }
         // Back in the app: a download that dropped picks up where it stopped; otherwise the
         // companion readies itself as on opening, and files what was still waiting to be.
@@ -115,12 +102,6 @@ struct CompanionPanel: View {
             guard phase == .active else { return }
             if companion.state == .downloadPaused { resume() } else { companion.returned() }
         }
-        .sheet(isPresented: $showingChanges) { ChangesView().environment(library).environment(companion) }
-        .sheet(isPresented: $editingInstructions) { CompanionInstructions().environment(companion) }
-        #if DEBUG
-        .sceneShows(.changes, $showingChanges)   // a scene's (Scenes/)
-        .sceneShows(.instructions, $editingInstructions)
-        #endif
     }
 
     /// Content that reads what changes as a reply is written (each word, the reading bar)
@@ -194,7 +175,7 @@ struct CompanionPanel: View {
                 lookedUp(lookup)
             }
             ForEach(Array((turn.instructions?[turn.question] ?? []).enumerated()), id: \.offset) { _, instruction in
-                Button { editingInstructions = true } label: {
+                Button { router.showing = .instructions } label: {
                     Label("Added to Instructions: \u{201C}\(instruction)\u{201D}", systemImage: "text.badge.plus")
                 }
                 .font(.footnote)
@@ -269,134 +250,15 @@ struct CompanionPanel: View {
     /// How far in from the left the author's messages start, leaving the left to the companion.
     private static let authorInset: CGFloat = 48
 
-    /// The files waiting to go with the next message, each with a way to take it off.
-    @ViewBuilder private var waitingFiles: some View {
-        if let download = companion.picturesDownload {
-            // What it needs to see pictures, coming beside the conversation.
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Downloading what the companion needs to see pictures")
-                ProgressView(value: Double(download.done), total: Double(max(download.total, 1)))
-                Text(download.detail).monospacedDigit().foregroundStyle(.secondary)
-            }
-            .font(.footnote)
-        } else if let note = companion.picturesNote {
-            Text(note).font(.footnote).foregroundStyle(.secondary)
-        }
-        if !attached.isEmpty || !beingRead.isEmpty {
-            ScrollView(.horizontal) {
-                HStack(spacing: 8) {
-                    ForEach(Array(beingRead.enumerated()), id: \.offset) { _, name in
-                        HStack(spacing: 4) {
-                            ProgressView().controlSize(.mini)
-                            Text("Reading \u{201C}\(name)\u{201D}\u{2026}").lineLimit(1)
-                        }
-                        .font(.footnote)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 6)
-                        .background(.fill.secondary, in: .capsule)
-                    }
-                    ForEach(Array(attached.enumerated()), id: \.offset) { i, document in
-                        HStack(spacing: 4) {
-                            if let picture = document.picture {
-                                PictureThumbnail(url: companion.pictures?.appendingPathComponent(picture), height: 28)
-                            } else {
-                                Label(document.name, systemImage: "doc.text")
-                                    .lineLimit(1)
-                            }
-                            Button("Remove \(document.name)", systemImage: "xmark.circle.fill") { remove(at: i) }
-                                .labelStyle(.iconOnly)
-                                .foregroundStyle(.secondary)
-                        }
-                        .font(.footnote)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 6)
-                        .background(.fill.secondary, in: .capsule)
-                    }
-                }
-            }
-            .scrollIndicators(.hidden)
-        }
-    }
-
-    /// Takes a waiting file off; a picture's own file goes too, as nothing else has it.
-    private func remove(at i: Int) {
-        if let picture = attached[i].picture, let folder = companion.pictures {
-            try? FileManager.default.removeItem(at: folder.appendingPathComponent(picture))
-        }
-        attached.remove(at: i)
-    }
-
-    /// Photos or the camera, once it can see pictures; until then, the offer of what it needs.
-    private func pickPictures(_ show: Binding<Bool>) {
-        if companion.seesPictures { show.wrappedValue = true } else { offeringEyes = true }
-    }
-
-    /// Pictures chosen in Photos, kept to go with the next message.
-    private func attachPhotos(_ items: [PhotosPickerItem]) {
-        guard !items.isEmpty else { return }
-        photos = []
-        for item in items {
-            read("Photo") {
-                guard let data = try await item.loadTransferable(type: Data.self), let image = UIImage(data: data)
-                else { throw AttachedFile.Unreadable(name: "Photo") }
-                return try keep(image, named: "Photo")
-            }
-        }
-    }
-
-    /// `image` kept as a picture to go with the next message.
-    private func keep(_ image: UIImage, named name: String) throws -> Conversation.Attached {
-        guard let jpeg = AttachedPicture.jpeg(image), let picture = companion.keepPicture(jpeg, named: name)
-        else { throw AttachedFile.Unreadable(name: name) }
-        return picture
-    }
-
-    /// The files the picker returned, read into text; one that can't be read is said why.
-    private func attach(_ result: Result<[URL], Error>) {
-        guard case .success(let urls) = result else { return }
-        for url in urls {
-            read(url.lastPathComponent) { try await AttachedFile.read(url) }
-        }
-    }
-
-    /// Pages from the scanner, read into text as one file.
-    private func attachScan(_ pages: [CGImage]) {
-        guard !pages.isEmpty else { return }
-        let name = "Scanned Document"
-        read(name) { try await AttachedFile.scanned(pages, name: name) }
-    }
-
-    /// Reads `name` with `load`, shown as being read meanwhile; then it waits to go, or is said why it can't.
-    private func read(_ name: String, _ load: @escaping () async throws -> Conversation.Attached) {
-        beingRead.append(name)
-        Task {
-            defer { if let i = beingRead.firstIndex(of: name) { beingRead.remove(at: i) } }
-            do { attached.append(try await load()) } catch {
-                unreadable = (error as? LocalizedError)?.errorDescription ?? "\u{201C}\(name)\u{201D} couldn\u{2019}t be read."
-            }
-        }
-    }
-
     /// An arrow beside "2 of 3", with the HIG's minimum touch size.
     private func versionButton(_ title: LocalizedStringKey, _ symbol: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Label(title, systemImage: symbol)
                 .labelStyle(.iconOnly)
-                .frame(minWidth: barHeight, minHeight: barHeight)
+                .frame(minWidth: arrowSize, minHeight: arrowSize)
                 .contentShape(.rect)
         }
         .buttonStyle(.borderless)
-    }
-
-    /// What the companion added to the pages from this conversation, with Undo.
-    private var changesButton: some View {
-        Button("Changes", systemImage: "clock.arrow.circlepath") { showingChanges = true }
-            .disabled(filedTurns.isEmpty)
-    }
-
-    /// The turns something is still filed from.
-    private var filedTurns: [Conversation.Turn] {
-        companion.conversation.turns.filter { !($0.filed?.isEmpty ?? true) }
     }
 
     /// Undo goes newest first: what a later message changed waits until that's undone (Kevin, 2026-11-24).
@@ -404,83 +266,66 @@ struct CompanionPanel: View {
         let waits = companion.conversation.changedLater(line.action, in: turn, elsewhere: companion.others)
         return UndoButton { companion.undoFiling(line.action, from: turn, in: library) }
             .disabled(waits)
-            .accessibilityLabel(Text("Undo: \(filed(line))"))
+            .accessibilityLabel(Text("Undo: \(spoken(line))"))
             .accessibilityHint(waits ? Text("Something filed since changed this. Undo that first.") : Text(""))
     }
 
-    /// A filed line, saying so when a later message changed it.
-    private func filed(_ line: FilingLine, from turn: UUID) -> Text {
-        companion.conversation.changedLater(line.action, in: turn, elsewhere: companion.others)
-            ? Text("\(filed(line)) · changed since") : filed(line)
-    }
-
-    /// What became of the author's message, under the companion's reply to it: what was filed
-    /// from it (`filed`), or, while filing is on its way to it or the model is reading it, one
-    /// quiet line saying so.
+    /// What became of what he said, straight under it and before the reply (docs/design.md,
+    /// Talk): what his words did (`filed`), or, while they're on their way to being read or
+    /// the model is reading them, one quiet line saying so.
     @ViewBuilder private func filing(from turn: Conversation.Turn) -> some View {
         switch companion.filingStatus(of: turn.id) {
         case .filed: if let record = turn.filed { filed(record, from: turn.id) }
-        case .waiting, .reading: pagesNote("Adding to your pages\u{2026}") { EmptyView() }
+        case .waiting, .reading:
+            Text("Adding to your pages\u{2026}")
+                .role(.note)
+                .frame(maxWidth: .infinity, alignment: .leading)
         case .none, .nothing: EmptyView()
         }
     }
 
-    /// A note about the author's pages under a reply, left-aligned with it: what it says,
-    /// then its lines.
-    private func pagesNote<Lines: View>(_ title: LocalizedStringKey, @ViewBuilder lines: () -> Lines) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Label(title, systemImage: "square.stack.3d.up")
-            lines()
-        }
-        .font(.footnote)
-        .foregroundStyle(.secondary)
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    /// What was filed from the author's message, under the companion's reply to it,
-    /// left-aligned with the reply: each page made, type given and field filled, in
-    /// their words, with its own Undo.
+    /// What his words did, a page at a time (`Landing`): the page's name, then each fact
+    /// filled or corrected and each sentence placed there, in his words, each with its own
+    /// Undo. The name turns World to the page: what was just added, where it now lives.
     private func filed(_ record: FilingRecord, from turn: UUID) -> some View {
-        pagesNote("Added to Your Pages") {
-            ForEach(library.describe(record), id: \.self) { line in
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    // A line opens its page: what was just added, where it now lives (Kevin,
-                    // 2026-11-27, of watching the world grow).
-                    if let id = line.action.page, library.pages.contains(where: { $0.id == id }) {
-                        Button { router.open(page: id) } label: { filed(line, from: turn) }
-                            .buttonStyle(.plain)
-                            .accessibilityHint("Opens \(line.page)")
-                    } else {
-                        filed(line, from: turn)
+        let lines = library.describe(record)
+        // In the order his words reached them.
+        let pages = lines.reduce(into: [String]()) { names, line in if !names.contains(line.page) { names.append(line.page) } }
+        return VStack(alignment: .leading, spacing: Spacing.row) {
+            ForEach(pages, id: \.self) { name in
+                let here = lines.filter { $0.page == name }
+                let made = here.first(where: \.isNew)
+                let id = here.lazy.compactMap(\.action.page).first { id in library.pages.contains { $0.id == id } }
+                Landing(name: name, note: made.map { ["New page", $0.type].compactMap { $0 }.joined(separator: " · ") },
+                        open: id.map { id in { router.show(page: id) } }) {
+                    ForEach(here, id: \.self) { line in
+                        HStack(alignment: .firstTextBaseline, spacing: Spacing.gap) {
+                            landingLine(line, from: turn)
+                            undo(line, from: turn)
+                        }
                     }
-                    undo(line, from: turn)
                 }
             }
         }
     }
 
-    /// "New page: Myriddea (Place)", "Casperica · Character", "Casperica · Origin: Myriddea":
-    /// page names and filed words in New York, types and fields in San Francisco. The page
-    /// name is underlined, as a tap opens the page.
-    private func filed(_ line: FilingLine) -> Text {
-        func authored(_ s: String) -> Text { Text(s).font(.authored(.footnote)) }
-        let page: Text = authored(line.page).underline()   // it opens the page, as a link would
+    /// One thing his words did there: a fact as its name and value, his sentence as it stands,
+    /// the kind given, a new name; "changed since" when a later message changed it.
+    private func landingLine(_ line: FilingLine, from turn: UUID) -> LandingLine {
+        let changed = companion.conversation.changedLater(line.action, in: turn, elsewhere: companion.others)
+        var shown = LandingLine(label: line.label, words: line.words, was: line.was)
         if case .renamed(_, let was, _) = line.action {
-            return Text("\(page) · renamed, was \(was.isEmpty ? Text(WriterCore.Document.untitled) : authored(was))")
+            shown = LandingLine(label: "Renamed, was", words: was.isEmpty ? WriterCore.Document.untitled : was)
+        } else if line.isNew {
+            shown = LandingLine(label: "Made from what you said")
         }
-        if line.isNew {
-            return Text("New page: \(page)\(line.type.map { " (\($0))" } ?? "")")
-        }
-        let words = line.words.map { words in
-            Text("\(authored(words))\(line.was.map { Text(" (was \(authored($0)))") } ?? Text(""))")
-        }
-        let detail = switch (line.label, words) {
-        case let (label?, words?): Text("\(label): \(words)")
-        case (let label?, nil): Text(label)
-        case (nil, let words?): words
-        case (nil, nil): Text("")
-        }
-        return Text("\(page) · \(detail)")
+        if changed { shown.remark = "· changed since" }
+        return shown
+    }
+
+    /// A filed line in words, for VoiceOver's Undo: "Old Tamsin · Age: 71".
+    private func spoken(_ line: FilingLine) -> Text {
+        Text([line.page, line.isNew ? "New page" : line.detail].compactMap { $0 }.joined(separator: " · "))
     }
 
     /// No conversation yet: what the companion is doing, centred like iOS's own
@@ -488,8 +333,11 @@ struct CompanionPanel: View {
     @ViewBuilder private var empty: some View {
         switch companion.state {
         case .idle:
-            ContentUnavailableView("Your World", systemImage: "bubble.left.and.text.bubble.right",
-                                   description: Text("Write about it however it comes out, and talk it through with the companion."))
+            // The one line over the field of a world with nothing said in it yet.
+            Text("Talk about your world. What you say becomes its pages.")
+                .role(.body)
+                .multilineTextAlignment(.center)
+                .readingColumn()
         case .downloadPaused:
             ContentUnavailableView {
                 Label("Download Paused", systemImage: "arrow.down.circle")
@@ -520,7 +368,7 @@ struct CompanionPanel: View {
     /// Once there's a conversation, what the companion is doing shows at its end.
     @ViewBuilder private var status: some View {
         switch companion.state {
-        case _ where companion.conversation.turns.isEmpty
+        case _ where nothingSaid
             && (companion.state != .thinking || (partialReply == nil && partialReasoning == nil)):
             EmptyView()   // centred instead (`empty`)
         case .thinking:
@@ -663,153 +511,6 @@ struct CompanionPanel: View {
 
     private func retry() { companion.retry(page: subject, in: library) }
     private func resume() { companion.startDownload(page: subject, in: library) }
-
-    /// The message field in Liquid Glass: attach, the field and send, one height (the
-    /// stock glass button styles each come in a different one); the files waiting to go
-    /// above it.
-    private var composer: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            waitingFiles
-            GlassEffectContainer {
-                HStack(alignment: .bottom, spacing: 8) {
-                    // Something for it to see or read (Kevin, 2026-11-25; 2026-11-26: pictures,
-                    // scans and pictures of pages too): pictures from Photos or the camera, pages
-                    // scanned with iOS's own scanner, or a file from iOS's picker.
-                    Menu {
-                        if companion.picturesDownloadSize != nil {
-                            Button("Photo Library", systemImage: "photo.on.rectangle") { pickPictures($choosingPhotos) }
-                            if CameraPicker.isAvailable {
-                                Button("Take Photo", systemImage: "camera") { pickPictures($takingPhoto) }
-                            }
-                        }
-                        if DocumentScanner.isSupported {
-                            Button("Scan Documents", systemImage: "doc.viewfinder") { scanning = true }
-                        }
-                        Button("Choose File", systemImage: "folder") { attaching = true }
-                    } label: {
-                        Label("Attach", systemImage: "plus")
-                            .labelStyle(.iconOnly)
-                            .frame(width: barHeight, height: barHeight)
-                            .contentShape(.circle)
-                    }
-                    .glassEffect(.regular.interactive(), in: .circle)
-                    .tint(.primary)
-                    .disabled(!canWrite)
-                    .fileImporter(isPresented: $attaching, allowedContentTypes: AttachedFile.types,
-                                  allowsMultipleSelection: true, onCompletion: attach)
-                    .fullScreenCover(isPresented: $scanning) {
-                        DocumentScanner { pages in
-                            scanning = false
-                            attachScan(pages)
-                        }
-                        .ignoresSafeArea()
-                    }
-                    .photosPicker(isPresented: $choosingPhotos, selection: $photos, maxSelectionCount: 5, matching: .images)
-                    .onChange(of: photos) { attachPhotos(photos) }
-                    .fullScreenCover(isPresented: $takingPhoto) {
-                        CameraPicker { image in
-                            takingPhoto = false
-                            if let image { read("Photo") { try keep(image, named: "Photo") } }
-                        }
-                        .ignoresSafeArea()
-                    }
-                    .alert("See Pictures?", isPresented: $offeringEyes) {
-                        Button("Download") { companion.downloadPictures() }
-                        Button("Cancel", role: .cancel) {}
-                    } message: {
-                        Text("To see pictures, the companion needs a one-time download of "
-                             + "\((companion.picturesDownloadSize ?? 0).formatted(.byteCount(style: .file))), over Wi\u{2011}Fi. "
-                             + "Its model was trained on words, so how well it sees is for you to judge.")
-                    }
-                    // What they type is theirs (New York); the placeholder is the app's.
-                    TextField("Message", text: $message, prompt: Text("Message").font(.body), axis: .vertical)
-                        .font(.authored(.body))
-                        .lineLimit(1...6)
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 8)
-                        .frame(minHeight: barHeight)
-                        .glassEffect(.regular.interactive(), in: .rect(cornerRadius: barHeight / 2))
-                        .disabled(!canWrite)
-                    // Only when there's something to send, as ChatGPT and Messages have it.
-                    if canSend {
-                        Button(action: send) {
-                            Image(systemName: "arrow.up")
-                                .fontWeight(.semibold)
-                                .foregroundStyle(Color(Look.background))   // dark on white, as ChatGPT's Send
-                                .frame(width: barHeight, height: barHeight)
-                        }
-                        .glassEffect(.regular.tint(Color(Look.emphasis)).interactive(), in: .circle)
-                        .accessibilityLabel("Send")
-                        .transition(.scale.combined(with: .opacity))
-                    }
-                }
-                .animation(.smooth(duration: 0.2), value: canSend)   // Send grows in, rather than popping
-            }
-        }
-        .alert("Couldn\u{2019}t Attach the File", isPresented: Binding { unreadable != nil } set: { if !$0 { unreadable = nil } }) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text(unreadable ?? "")
-        }
-        .readingColumn()   // under the conversation's column
-        .padding(.vertical)
-    }
-
-    /// Everything that isn't the conversation itself. What it's running heads the menu, as a
-    /// menu's own title (a line to read; a menu has no plain text).
-    private var more: some View {
-        Menu {
-            Section([Companion.modelName, companion.modelVersion, Self.appVersion].compactMap { $0 }.joined(separator: " · ")) {
-                items
-            }
-        } label: { Label("More", systemImage: "ellipsis") }
-    }
-
-    @ViewBuilder private var items: some View {
-        ShareLink("Share Conversation", item: transcript)
-            .disabled(companion.conversation.turns.isEmpty)
-        changesButton
-        Toggle(isOn: Binding { companion.looksUp } set: { companion.looksUp = $0 }) {
-            Label("Look Things Up", systemImage: "globe")
-            Text("On Wikipedia, for questions about the real world")
-        }
-        Button("Instructions…", systemImage: "text.document") { editingInstructions = true }
-    }
-
-    /// "World Editor 0.1.0 (1)".
-    private static let appVersion: String? = {
-        guard let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String else { return nil }
-        let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String
-        return "World Editor \(version)" + (build.map { " (\($0))" } ?? "")
-    }()
-
-    /// The conversation as plain text, to paste anywhere: who said what, and
-    /// which model replied (to compare how it's going).
-    private var transcript: String {
-        let header = "World Editor companion on “\(library.world.name)” (\(Companion.modelName))"
-        let turns = companion.conversation.turns.flatMap { turn -> [String] in
-            let files = (turn.attached ?? []).map { "[Attached: \($0.name)] " }.joined()
-            return (turn.question.isEmpty ? [] : ["Companion: \(turn.question)"]) + (turn.answer.map { ["Me: " + files + $0] } ?? [])
-        }
-        return ([header] + turns).joined(separator: "\n\n")
-    }
-
-    /// Its reply is waiting for an answer, or nothing has been said yet (the author may begin).
-    private var canWrite: Bool {
-        companion.conversation.waiting != nil || companion.conversation.turns.isEmpty
-    }
-
-    private var canSend: Bool {
-        canWrite && (!message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !attached.isEmpty)
-    }
-
-    private func send() {
-        guard canSend else { return }
-        companion.answer(message, attached: attached, page: subject, in: library)
-        message = ""
-        attached = []
-        scrollToEnd()
-    }
 
     private func scrollToEnd() {
         withAnimation { position.scrollTo(edge: .bottom) }

@@ -1,23 +1,23 @@
 import Foundation
 
-/// Where the author is in the app (docs/design.md, Places and movement): which of its two
-/// places is in front, and the trail of screens pushed in each. Kept per world and restored
-/// before the first frame, so the app opens where he left off; each tab keeps its own trail
-/// while he is in the other.
+/// Where the author is in the app (docs/design.md, The two leaves): which of its two leaves
+/// is in front, Talk or World, and the trail in each. Kept per world and restored before the
+/// first frame, so the app opens where he left off. Unfolded, both leaves show; the one in
+/// front is then the one he last acted in, which is the one he sees when he folds the Duo.
 ///
-/// Only what a trail holds is here. What is shown over a screen for a moment (a page peeked
-/// from the conversation, Edit, Focus mode) isn't a place to come back to and isn't restored.
+/// Only what a trail holds is here. What is shown over a page for a time (Edit, Focus mode)
+/// isn't a place to come back to and isn't restored.
 public struct Place: Codable, Equatable, Sendable {
     public enum Tab: String, Codable, Sendable {
         case talk, world
     }
 
-    /// A screen pushed in Talk, over the list of conversations.
+    /// What Talk shows: the world's conversation.
     public enum TalkRoute: Codable, Hashable, Sendable {
         case conversation(UUID)
     }
 
-    /// A screen pushed in World, over its front page.
+    /// What World has turned to from its front page.
     public enum WorldRoute: Codable, Hashable, Sendable {
         case page(UUID)
         case connections
@@ -25,7 +25,7 @@ public struct Place: Codable, Equatable, Sendable {
     }
 
     public var tab: Tab
-    /// Talk's trail: empty at the list of conversations.
+    /// Talk's trail: the world's conversation, once it's known.
     public var talk: [TalkRoute]
     /// World's trail: empty at the front page; a page tapped in a page is pushed, so Back
     /// retraces the way he came.
@@ -46,6 +46,12 @@ public struct Place: Codable, Equatable, Sendable {
     /// The page in front, if a page is: the last of World's trail while World is in front.
     public var pageInFront: UUID? {
         guard tab == .world, case .page(let id)? = world.last else { return nil }
+        return id
+    }
+
+    /// The page World shows, in front or not: the last of its trail, when that is a page.
+    public var pageShown: UUID? {
+        guard case .page(let id)? = world.last else { return nil }
         return id
     }
 
@@ -70,8 +76,9 @@ public struct Place: Codable, Equatable, Sendable {
         open(.page(page))
     }
 
-    /// Goes straight to `page` from outside the app (a Spotlight result): World in front, the
-    /// page the one screen on its trail, so Back is the front page.
+    /// Goes straight to `page` from outside World (what his words did in the conversation, a
+    /// name the box found, a Spotlight result): World in front, the page the one screen on its
+    /// trail, so back from it is the front page.
     public mutating func reveal(page: UUID) {
         tab = .world
         world = [.page(page)]
@@ -84,6 +91,14 @@ public struct Place: Codable, Equatable, Sendable {
         guard world.last != route else { return }
         world.append(route)
         keepNewestScreens()
+    }
+
+    /// Back the way he came in World: the page before, and at last the front page. False at
+    /// the front page, where there's nothing to go back to.
+    @discardableResult public mutating func back() -> Bool {
+        guard !world.isEmpty else { return false }
+        world.removeLast()
+        return true
     }
 
     private mutating func keepNewestScreens() {

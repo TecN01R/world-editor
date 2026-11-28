@@ -32,7 +32,7 @@ final class Companion {
     /// version keeps its own), for this session only: shown collapsed, never saved
     /// or sent back to the model (its makers' advice).
     private(set) var thoughts: [String: String] = [:]
-    /// Its conversation is on screen (the world's, in `RootView`). Opening it prepares the
+    /// Its conversation is on screen (the world's, in `Leaves`). Opening it prepares the
     /// open conversation's reply, if one is due (`prepareSoon`); leaving it files what they
     /// said that's still to be (`fileWaiting`), if a reply had stopped that.
     var isOpen = false {
@@ -413,14 +413,33 @@ final class Companion {
     /// companion's reply.
     func answer(_ text: String, attached: [Conversation.Attached] = [], page: WriterCore.Document, in library: Library) {
         conversation.answer(text, attached: attached)
-        // The page as they sent it: filing, after the reply, changes only what's still so.
+        // The page as they sent it: filing, before the reply or after it, changes only what's still so.
         if let i = conversation.turns.indices.last, let now = library.pages.first(where: { $0.id == page.id }) {
             conversation.turns[i].seen = now.values
             conversation.turns[i].seenTitle = now.title
         }
         save()
         stopFiling()
-        askNow(about: page, in: library)
+        // What he said is read into his pages first when it states anything, and the reply
+        // follows: the world answers first (docs/design.md, Talk; on the Duo a statement is read
+        // in two to four seconds, before a reply's first words would have come). A question is
+        // answered at once and read after, as every message was before 2026-11-28.
+        let sent = conversation.turns.last
+        let stated = sent?.answer.map(Filer.states) == true ? sent : nil
+        preparing?.cancel()
+        preparing = Task {
+            if let stated { await fileFirst(stated, in: library) }
+            await ask(about: page, in: library)
+        }
+    }
+
+    /// Reads what he just said into his pages before its reply is asked for: that message
+    /// only; anything older still waiting is read after the reply, with the rest. Skipped
+    /// while the model isn't on the phone, and dropped with the reply it leads (`preparing`).
+    private func fileFirst(_ turn: Conversation.Turn, in library: Library) async {
+        await filing?.value   // one stopped for this message, winding up
+        guard !Task.isCancelled, model.isInstalled, !needsDownload, download == nil else { return }
+        _ = await file(turn, of: conversation, in: library)
     }
 
     /// Drops whatever was being prepared and asks now.

@@ -1,8 +1,8 @@
 import SwiftUI
 import WriterCore
 
-/// The world's pages, by kind, with search and Recently Deleted: the Pages screen, opened from
-/// the drawer.
+/// The world's pages, by kind, with search and Recently Deleted: for now, World's front page
+/// (`WorldLeaf`).
 struct PageList: View {
     @Environment(Library.self) private var library
     @Environment(Router.self) private var router
@@ -26,8 +26,8 @@ struct PageList: View {
             guard let page = library.pages.first(where: { $0.id == found.page }) else { return nil }
             return (page, found.paragraph.flatMap { p in page.paragraphs.firstIndex { $0.id == p } })
         }
-        // A page chosen opens through the router (`Router.showPage`).
-        List(selection: Binding { router.pageShown } set: { router.showPage($0) }) {
+        // A page chosen is followed through the router (`Router.follow`).
+        List(selection: Binding { router.page } set: { page in if let page { router.follow(to: page) } }) {
             if query.isEmpty {
                 if showingDeleted, !library.recentlyDeleted.isEmpty {
                     Section {

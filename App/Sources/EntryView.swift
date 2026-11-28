@@ -144,7 +144,7 @@ struct EntryView: View {
             VStack(alignment: .leading, spacing: Spacing.row) {
                 ForEach(mentions, id: \.page) { mention in
                     if let other = library.pages.first(where: { $0.id == mention.page }) {
-                        Button { router.open(page: other.id) } label: {
+                        Button { router.follow(to: other.id) } label: {
                             PageRow(page: other, line: mention.quote.map { Typeset.printed("\"\($0)\"") }, lineLimit: nil)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 .contentShape(.rect)
@@ -229,7 +229,7 @@ private struct PageWriting: UIViewRepresentable {
 
         private func open(_ page: UUID) {
             guard library.pages.contains(where: { $0.id == page }) else { return }
-            DispatchQueue.main.async { [router] in router.open(page: page) }   // this page goes away
+            DispatchQueue.main.async { [router] in router.follow(to: page) }   // this page goes away
         }
     }
 }

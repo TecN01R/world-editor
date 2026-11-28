@@ -52,6 +52,25 @@ final class PlaceTests: XCTestCase {
         XCTAssertEqual(place.world, [.page(mara)])
     }
 
+    func testThePageShownIsWorldsWhicheverLeafIsInFront() {
+        var place = Place(tab: .talk, world: [.page(mara), .page(tamsin)])
+        XCTAssertEqual(place.pageShown, tamsin)   // unfolded, World shows it beside the conversation
+        XCTAssertNil(place.pageInFront)
+        place.world.append(.connections)
+        XCTAssertNil(place.pageShown)
+    }
+
+    func testBackRetracesTheTrailAndStopsAtTheFrontPage() {
+        var place = Place(tab: .world, world: [.page(mara), .connections, .page(guild)])
+        XCTAssertTrue(place.back())
+        XCTAssertEqual(place.world, [.page(mara), .connections])
+        XCTAssertTrue(place.back())
+        XCTAssertTrue(place.back())
+        XCTAssertEqual(place.world, [])
+        XCTAssertFalse(place.back())   // the front page: nothing behind it
+        XCTAssertEqual(place.tab, .world)
+    }
+
     func testWorldsOwnScreensOpenOnceFromWhereverHeIs() {
         var place = Place(tab: .talk, talk: [.conversation(first)])
         place.open(.connections)

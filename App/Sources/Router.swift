@@ -2,112 +2,131 @@ import Foundation
 import Observation
 import WriterCore
 
-/// Where the author is in the app and what's shown over it, kept in one place (docs/design.md,
-/// Places and movement): views move him by asking the router, never by changing what a screen
-/// shows themselves. One for the app, made beside the library and the companion.
+/// Where the author is in the app, kept in one place (docs/design.md, The two leaves): views
+/// move him by asking the router, never by changing what a leaf shows themselves. One for the
+/// app, made beside the library and the companion.
 ///
-/// For now it drives the old shell (`RootView`): the drawer beside the world's conversation, its
-/// Connections or its Pages, or a page opened from one of them, one page at a time, Back going to
-/// the screen it was opened from. In `place`, the conversation is Talk's; Connections is World's,
-/// at the base of its trail; Pages is World's front page.
+/// `place` says which leaf is in front where one shows at a time, Talk or World, and the pages
+/// he has followed in World. It is kept for each world as it changes and brought back before
+/// the first frame, so the app opens where he left off.
 @MainActor @Observable
 final class Router {
-    /// Which place is in front, and the trail in each. Talk keeps its conversation while World
-    /// is in front.
-    var place = Place()
-    /// A page opened from the conversation, shown over it; Back goes back to the conversation.
-    var peek: UUID?
-    /// The page being edited; any other opens to be read, as a wiki entry (`EntryView`).
+    var place: Place {
+        didSet { if place != oldValue { keep() } }
+    }
+    /// The page being edited; any other is read (`EntryView`).
     var editing: UUID?
     /// Focus mode, and its controls revealed in it.
     var focus = false
     var focusControls = false
+    /// A sheet over the leaves, asked for from the box or the conversation.
+    enum Showing: String, Identifiable, Sendable {
+        case changes, instructions
+        var id: String { rawValue }
+    }
+    var showing: Showing?
+    /// Counts what the box has sent: the conversation comes to its end at each.
+    var sent = 0
 
-    /// The page shown: one peeked from the conversation, else the page in front in World.
-    var pageShown: UUID? { peek ?? place.pageInFront }
+    /// The world `place` is kept under; nil in a scene, which keeps nothing.
+    private var world: String?
 
-    /// The world conversation Talk shows, in front or not: nil until the world's has been found
-    /// (`setConversation`; a new one has its id before anything's said).
+    /// The page World shows, whichever leaf is in front.
+    var page: UUID? { place.pageShown }
+
+    /// The world's conversation: nil until it has been found (`enter`).
     var conversation: UUID? {
         guard case .conversation(let id)? = place.talk.last else { return nil }
         return id
     }
 
-    /// Where the app opens (`LaunchStart`): on a normal launch, the conversation; in a scene, the
-    /// screen and page it shows (the library opens the same page, `LaunchScene.open(in:)`).
+    /// Where the app opens (`LaunchStart`): where he left off in the world last open, or what
+    /// a scene shows (the library opens the same page, `LaunchScene.open(in:)`).
     init(start: LaunchStart = .current) {
-        // Restoring the world's saved place (`Place.restored`) goes here; until then it opens as before.
-        switch start.screen {
-        case .conversation: place = Place(tab: .talk)
-        case .connections: place = Place(tab: .world, world: [.connections])
-        case .pages: place = Place(tab: .world)
+        if let place = start.place {
+            self.place = place
+        } else {
+            let world = UserDefaults.standard.string(forKey: Self.openWorldKey)
+            self.world = world
+            self.place = Self.kept(for: world)
         }
-        if let page = start.page { open(page: page) }
-        editing = start.mode == .read ? nil : start.page
+        editing = start.mode == .read ? nil : place.pageShown
         focus = start.mode == .focus
     }
 
-    // MARK: Pages
+    // MARK: Moving
 
-    /// Opens `page` from where the author is: from Talk, over the conversation; from World, as its
-    /// screen in front.
-    func open(page: UUID) {
-        switch place.tab {
-        case .talk:
-            peek = page
-        case .world:
-            // The old shell shows one page at a time: one opened from a page takes its place, and
-            // Back goes to the screen under both. With World's own stack, this line goes and the
-            // page is pushed, Back retracing the trail.
-            if place.pageInFront != nil { place.world.removeLast() }
-            place.follow(to: page)
-        }
+    /// Turns to `page` from outside World: what his words did in the conversation, a name the
+    /// box found, a result from outside the app. Back from it is the front page.
+    func show(page: UUID) {
+        if page != self.page { editing = nil }
+        place.reveal(page: page)
     }
 
-    /// Back from the page shown to the screen it was opened from.
-    func closePage() {
-        if peek != nil {
-            peek = nil
-        } else if place.pageInFront != nil {
-            place.world.removeLast()
-        }
+    /// Follows a name to its page from within World: Back retraces the way.
+    func follow(to page: UUID) {
+        if page != self.page { editing = nil }
+        place.follow(to: page)
     }
 
-    /// `page` shown, or no page: what the pages list's selection and the library's own changes
-    /// to its open page ask for.
-    func showPage(_ page: UUID?) {
-        if let page { open(page: page) } else { closePage() }
+    /// Turns World to one of its own screens (Connections, Recently Deleted).
+    func open(_ route: Place.WorldRoute) {
+        editing = nil
+        place.open(route)
     }
 
-    // MARK: Screens
-
-    /// The world's conversation in front, leaving the page shown: `id`, else the one Talk holds.
-    func showConversation(_ id: UUID? = nil) {
-        closePage()
-        if let id { place.show(conversation: id) } else { place.tab = .talk }
+    /// Back the way he came in World, at last to the front page.
+    func back() {
+        editing = nil
+        place.back()
     }
 
-    /// A new world conversation in front, in place of the one open (which stays in the drawer).
-    func newConversation() {
-        showConversation(UUID())
-    }
-
-    /// The world's Pages in front, leaving the page shown.
-    func showPages() {
-        closePage()
+    /// The world's front page.
+    func showFrontPage() {
+        editing = nil
         place.tab = .world
         place.world = []
     }
 
-    /// The world's Connections in front, leaving the page shown.
-    func showConnections() {
-        closePage()
-        place.tab = .world
-        place.world = [.connections]
+    /// The leaf in front where one shows at a time.
+    func turn(to leaf: Place.Tab) {
+        place.tab = leaf
     }
 
-    /// The conversation Talk shows, without bringing Talk in front: the one a world opens in.
-    func setConversation(_ id: UUID) {
-        place.talk = [.conversation(id)]
+    // MARK: The world
+
+    /// `id` is the world open: where he left off in it is brought back (it already is, when
+    /// it's the world the app opened in), what that names that is gone since is dropped, and
+    /// Talk shows `conversation`.
+    func enter(world id: UUID, conversation: UUID, hasPage: (UUID) -> Bool) {
+        var now = place
+        if let world, world != id.uuidString {
+            self.world = id.uuidString
+            now = Self.kept(for: id.uuidString)
+            editing = nil
+        } else if world == nil, keeps {
+            world = id.uuidString   // the first world, opened on a first launch
+        }
+        now.talk = [.conversation(conversation)]
+        now.prune(hasPage: hasPage, hasConversation: { _ in true })
+        place = now
+        if let editing, editing != page { self.editing = nil }
+    }
+
+    // MARK: Keeping it
+
+    /// Whether the place is kept: not a scene's, which opens where it says each time.
+    private var keeps: Bool { LaunchStart.current.place == nil }
+
+    private static let openWorldKey = "openWorld"   // as `Library` keeps the world last open
+    private static func key(_ world: String) -> String { "place." + world }
+
+    private static func kept(for world: String?) -> Place {
+        Place.restored(from: world.flatMap { UserDefaults.standard.data(forKey: key($0)) }, lastConversation: nil)
+    }
+
+    private func keep() {
+        guard keeps, let world else { return }
+        UserDefaults.standard.set(place.saved(), forKey: Self.key(world))
     }
 }

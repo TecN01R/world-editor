@@ -278,7 +278,7 @@ struct PageEditor: UIViewRepresentable {
 
         private func open(_ page: UUID) {
             guard library.pages.contains(where: { $0.id == page }) else { return }
-            DispatchQueue.main.async { [router] in router.open(page: page) }   // this editor goes away
+            DispatchQueue.main.async { [router] in router.follow(to: page) }   // this editor goes away
         }
 
         /// Turns the typed `@query` into a link to `page`, then a plain space.

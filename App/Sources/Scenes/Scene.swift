@@ -25,7 +25,7 @@ struct LaunchScene: Sendable {
     var name: String
     var fixture = Fixture.sample
     /// What the app opens on.
-    var start = LaunchStart()
+    var start = LaunchStart(place: Place())
     var shows: Shows?
     /// The keyboard is brought up after the first frame, in the first place to write on screen.
     var keyboard = false
@@ -37,8 +37,6 @@ struct LaunchScene: Sendable {
     /// a new one, nothing said.
     var conversation: UUID?
     var newConversation = false
-    /// What the Pages screen is searching for.
-    var search: String?
     var script = ScriptedModel.Script.ready
     /// Pages made for this scene alone, written beside the fixture's.
     var pages: [Document] = []
@@ -96,7 +94,7 @@ struct LaunchScene: Sendable {
         return root
     }
 
-    /// Opens the scene's page, with the caret where it says, and its search.
+    /// Opens the scene's page, with the caret where it says.
     @MainActor func open(in library: Library) {
         if let id = start.page {
             library.selection = id
@@ -104,7 +102,6 @@ struct LaunchScene: Sendable {
                 library.cursor = (last, page.paragraphs[last].length)
             }
         }
-        if let search { library.searchQuery = search }
     }
 
     /// What has to be on screen before the scene is ready (`SceneStage`).
@@ -123,12 +120,14 @@ struct LaunchScene: Sendable {
     static func named(_ name: String) -> LaunchScene? {
         typealias ID = SampleWorld.ID
         var scene = LaunchScene(name: name)
-        func page(_ id: UUID, _ mode: LaunchStart.Mode = .read) {
-            scene.start = LaunchStart(screen: .pages, page: id, mode: mode)   // opened from Pages
+        /// World in front, turned to `route` from its front page (nil: the front page itself).
+        func world(_ route: Place.WorldRoute? = nil, _ mode: LaunchStart.Mode = .read) {
+            scene.start = LaunchStart(place: Place(tab: .world, world: route.map { [$0] } ?? []), mode: mode)
         }
+        func page(_ id: UUID, _ mode: LaunchStart.Mode = .read) { world(.page(id), mode) }
         func focus(_ made: Document) {
             scene.pages = [made]
-            scene.start = LaunchStart(screen: .pages, page: made.id, mode: .focus)
+            world(.page(made.id), .focus)
             scene.caretAtEnd = true
         }
         switch name {
@@ -143,14 +142,13 @@ struct LaunchScene: Sendable {
         case "talk-filing": scene.script = .filing
         case "talk-composing": scene.keyboard = true; scene.typed = "the keeper's lamp went out the night"
         case "talk-long": scene.conversation = ID.conversationLastMonth
-        // The drawer, Pages and Connections
-        case "drawer": scene.start.drawer = true
-        case "pages": scene.start.screen = .pages
-        case "pages-empty": scene.start.screen = .pages; scene.fixture = .empty
-        case "pages-deleted": scene.start.screen = .pages; scene.shows = .deleted
-        case "pages-search": scene.start.screen = .pages; scene.search = "bell"
-        case "connections": scene.start.screen = .connections
-        case "connections-empty": scene.start.screen = .connections; scene.fixture = .empty
+        case "talk-finding": scene.keyboard = true; scene.typed = "ma"   // the box finds pages by their names
+        // World: its front page, Connections, Recently Deleted
+        case "world": world()
+        case "world-empty": world(); scene.fixture = .empty
+        case "world-deleted": world(.recentlyDeleted)
+        case "connections": world(.connections)
+        case "connections-empty": world(.connections); scene.fixture = .empty
         // A page, read
         case "page-read": page(ID.mara)
         case "page-read-chapter": page(ID.nightTheBellRang)
@@ -189,7 +187,7 @@ struct LaunchScene: Sendable {
         case "sheet-type-fields": page(ID.mara, .edit); scene.shows = .typeFields
         case "sheet-field": page(ID.mara, .edit); scene.shows = .field
         case "sheet-field-timeline": scene.shows = .fieldTimeline
-        case "alert-new-world": scene.start.drawer = true; scene.shows = .newWorld
+        case "alert-new-world": world(); scene.shows = .newWorld
         default: return nil
         }
         return scene

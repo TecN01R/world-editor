@@ -1,17 +1,18 @@
 import Foundation
+import WriterCore
 
-/// What the app opens on, for the first state of `Router` and `RootView`: on a normal launch,
-/// the world's conversation as it was left; in a scene (`LaunchScene`, a debug build in the
-/// simulator), what the scene shows. What will replace RootView's shell reads the same.
+/// What the app opens on, for the first state of `Router`: on a normal launch, where he left
+/// off (the place kept for the world); in a scene (`LaunchScene`, a debug build in the
+/// simulator), what the scene shows.
 struct LaunchStart: Equatable, Sendable {
     enum Mode: Sendable { case read, edit, focus }
-    /// What's in front when no page is open.
-    var screen = RootView.Screen.conversation
-    /// The drawer is out: folded, in front; unfolded, over the screen.
-    var drawer = false
-    /// The page open, and how.
-    var page: UUID?
+    /// The leaf in front and World's trail; nil for where he left off.
+    var place: Place?
+    /// How the page World shows is open.
     var mode = Mode.read
+
+    /// The page World shows, if a scene opens on one.
+    var page: UUID? { place?.pageShown }
 
     static let current: LaunchStart = {
         #if DEBUG
