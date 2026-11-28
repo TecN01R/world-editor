@@ -95,6 +95,12 @@ struct CompanionPanel: View {
         }
         // Sent from the box (`Box`): the conversation comes to its end, and the reply grows below.
         .onChange(of: router.sent) { scrollToEnd() }
+        // The keyboard coming up for the box takes the room the conversation's end was in: the
+        // end comes up with it, as in Messages (first render of the two leaves, 2026-11-28: the
+        // box rose over the middle of the conversation). Not for a page's own keyboard.
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
+            if router.editing == nil, !router.focus { scrollToEnd() }
+        }
         .task { companion.readModelVersion() }
         // Back in the app: a download that dropped picks up where it stopped; otherwise the
         // companion readies itself as on opening, and files what was still waiting to be.

@@ -22,9 +22,9 @@ struct Leaves: View {
     /// The leaf the row has scrolled to, where one shows at a time.
     @State private var shown: Place.Tab?
 
-    /// The least width that shows both leaves: unfolded and turned upright is too narrow for
-    /// two reading columns, and shows one, as folded.
-    static let widthForTwo: CGFloat = 860
+    /// The least width of display that shows both leaves: unfolded and turned upright is too
+    /// narrow for two reading columns, and shows one, as folded.
+    static let widthForTwo: CGFloat = 900
 
     /// In Focus mode everything but the writing hides (the status bar, the home indicator)
     /// until a tap outside the text brings it back. VoiceOver users keep the controls.
@@ -33,14 +33,23 @@ struct Leaves: View {
     var body: some View {
         @Bindable var router = router
         GeometryReader { display in
-            let two = display.size.width >= Self.widthForTwo
+            // The leaves have the display less what iOS keeps at its sides: on the Duo, the column
+            // at the trailing edge, where the clock is (measured in the first render of this
+            // shell, 2026-11-28: 84 pt, folded and unfolded, bars or no bars).
+            let across = display.size.width
+            let whole = across + display.safeAreaInsets.leading + display.safeAreaInsets.trailing
+            let two = whole >= Self.widthForTwo
+            // Both in view, they meet on the fold, the middle of the display: Talk has the
+            // display's left half, and World what is left beside the column.
+            let talkWidth = two ? whole / 2 - display.safeAreaInsets.leading : across
+            let worldWidth = two ? across - talkWidth : across
             ScrollView(.horizontal) {
                 HStack(alignment: .top, spacing: 0) {
                     talk
-                        .leafWide(two: two)
+                        .frame(width: talkWidth)
                         .id(Place.Tab.talk)
                     WorldLeaf()
-                        .leafWide(two: two)
+                        .frame(width: worldWidth)
                         .id(Place.Tab.world)
                 }
                 .scrollTargetLayout()
@@ -53,11 +62,14 @@ struct Leaves: View {
             .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
             // Both in view: nothing to turn. A page being typed in keeps its leaf.
             .scrollDisabled(two || router.editing != nil)
+            // A scroll view draws past its sides: the leaf not in front would show under the
+            // clock. Cut at the sides only; top and bottom still run under the box and the edges.
+            .mask { Rectangle().ignoresSafeArea(edges: .vertical) }
             .safeAreaBar(edge: .bottom) {
                 // While a page's own writing has the keyboard the box steps aside (docs/design.md, The box).
                 if router.editing == nil, !router.focus {
                     Box(oneLeaf: !two)
-                        .leafWide(two: two)   // under Talk when both show
+                        .frame(width: talkWidth)   // under Talk when both show
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
@@ -152,12 +164,5 @@ struct Leaves: View {
         } else {
             Color.clear
         }
-    }
-}
-
-private extension View {
-    /// One leaf's width: the whole display, or half of it when both leaves show.
-    func leafWide(two: Bool) -> some View {
-        containerRelativeFrame(.horizontal, count: two ? 2 : 1, span: 1, spacing: 0)
     }
 }
