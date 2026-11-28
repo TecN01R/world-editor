@@ -208,5 +208,12 @@ done < ci/scenes.txt
 
 ls -l "$OUT" | tail -n +2 | awk '{print $5, $9}' | grep -v settle || true
 
+# If the app crashed in a scene, its shot is of the home screen; the crash reports say why.
+mkdir -p "$OUT/crashes"
+ls -t ~/Library/Logs/DiagnosticReports/*WorldEditor*.ips 2>/dev/null | head -4 | while read -r report; do
+  cp "$report" "$OUT/crashes/$SHARD-$(basename "$report")" || true
+done
+rmdir "$OUT/crashes" 2>/dev/null || true
+
 # Leaving the simulator running makes the runner's cleanup take ~45 s.
 pkill -9 -f CoreSimulator || true

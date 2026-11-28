@@ -41,7 +41,8 @@ for dir in shots/*/; do
   cat "$dir"axe-errors*.txt > "publish/trees/$pose/axe-errors.txt" 2>/dev/null || rm -f "publish/trees/$pose/axe-errors.txt"   # why a tree couldn't be read
   # A contact sheet: every screen of this pose, labelled, on the page's own grey.
   if ls "publish/$pose"/*.jpg >/dev/null 2>&1; then
-    # Folded screens are tall and unfolded ones wide: a cell to suit each.
+    if [ -d "${dir}crashes" ]; then mkdir -p "publish/crashes/$pose" && cp "${dir}crashes"/* "publish/crashes/$pose/"; fi   # why the app died in a scene
+  # Folded screens are tall and unfolded ones wide: a cell to suit each.
     if [ "$pose" = open ]; then cell='480x340>+10+10' across=4; else cell='330x480>+10+10' across=6; fi
     montage -label '%t' "publish/$pose"/*.jpg -tile "${across}x" -geometry "$cell" \
       -background '#101012' -fill '#c2c2c7' -pointsize 15 "publish/sheets/$pose.jpg"

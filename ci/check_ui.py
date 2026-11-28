@@ -8,6 +8,7 @@ docs/design-review.md that can be measured rather than judged by eye.
 Prints one line per finding: "<pose>/<scene>: rule <n>: what, where". Exits 1 if there are
 any. The rule numbers are docs/design-review.md's:
 
+     0  the app is on the screen at all (a scene that crashed shows the home screen)
      3  text starts at the side margin and nothing is drawn off the screen
      9  every control is at least 44 pt in both directions
     10  every control has a VoiceOver label
@@ -28,6 +29,7 @@ import json
 import pathlib
 import sys
 
+APP = "World Editor"   # the root element's label while the app is in front
 TARGET = 44
 MARGIN = 20
 CONTROLS = {"Button", "PopUpButton", "CheckBox", "Switch", "Link", "MenuButton", "Slider", "Stepper"}
@@ -80,6 +82,9 @@ def check(tree):
     elements = flatten(tree)
     if not elements:
         return ["no elements"]
+    front = elements[0][0].get("AXLabel") or ""
+    if front != APP:
+        return [f"rule 0: the app isn't on screen (“{short(front)}” is): it crashed or never opened"]
     # The root reports the screen in its natural pose; unfolded, the content is turned.
     _, _, width, height = frame(elements[0][0])
     reach = max((frame(e)[0] + frame(e)[2] for e, _ in elements[1:]), default=width)
