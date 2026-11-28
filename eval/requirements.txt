@@ -1,0 +1,14 @@
+# What the suite imports, at the versions it was built and run with (Python 3.14).
+# requirements.lock is the whole environment, as `pip freeze` gives it.
+#     python3 -m venv build/model-pick/venv && build/model-pick/venv/bin/pip install -r eval/requirements.txt
+inspect-ai==0.3.292
+torch==2.15.0
+sentence-transformers==6.3.0
+transformers==5.24.1
+tokenizers==0.23.3
+bert-score==0.3.13
+rouge-score==0.1.2
+regex==2026.11.25
+httpx==0.29.0
+numpy==2.5.5
+huggingface_hub==2.5.0
