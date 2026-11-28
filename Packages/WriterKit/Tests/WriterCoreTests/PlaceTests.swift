@@ -23,6 +23,10 @@ final class PlaceTests: XCTestCase {
         XCTAssertEqual(place.talk, [.conversation(second)])
         // World's trail is as he left it.
         XCTAssertEqual(place.world, [.page(mara)])
+        // With World in front, no conversation is, though Talk keeps its trail.
+        place.tab = .world
+        XCTAssertNil(place.conversationInFront)
+        XCTAssertEqual(place.talk, [.conversation(second)])
     }
 
     func testFollowingNamesLeavesATrailBackTheWayHeCame() {
@@ -106,6 +110,31 @@ final class PlaceTests: XCTestCase {
         XCTAssertEqual(Place.restored(from: Data("not a place".utf8), lastConversation: first),
                        Place(tab: .talk, talk: [.conversation(first)]))
         XCTAssertEqual(Place.restored(from: Data(#"{"tab":"elsewhere","talk":[],"world":[]}"#.utf8), lastConversation: nil), Place())
+    }
+
+    /// The saved form is one version's word to the next: it doesn't follow the Swift names.
+    func testTheSavedFormIsWrittenOut() throws {
+        let page = try XCTUnwrap(UUID(uuidString: "11111111-2222-3333-4444-555555555555"))
+        let talk = try XCTUnwrap(UUID(uuidString: "AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE"))
+        let place = Place(tab: .world, talk: [.conversation(talk)], world: [.page(page), .connections, .recentlyDeleted])
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        let json = try XCTUnwrap(String(data: try encoder.encode(place), encoding: .utf8))
+        XCTAssertEqual(json, #"{"tab":"world","talk":[{"conversation":"AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE"}],"#
+                           + #""world":[{"page":"11111111-2222-3333-4444-555555555555"},"connections","recentlyDeleted"]}"#)
+        XCTAssertEqual(Place.restored(from: Data(json.utf8), lastConversation: nil), place)
+    }
+
+    func testAScreenThisVersionDoesntKnowIsLeftOutAndTheRestKept() throws {
+        let page = "11111111-2222-3333-4444-555555555555", id = try XCTUnwrap(UUID(uuidString: page))
+        // A later version's screens ("timeline", {"map": …}) among ones this version knows,
+        // and a tab it doesn't have.
+        let saved = #"{"tab":"library","talk":[{"thread":"x"}],"world":[{"page":"\#(page)"},"timeline",{"map":1},{"page":"\#(page)"},"connections"]}"#
+        let place = Place.restored(from: Data(saved.utf8), lastConversation: first)
+        XCTAssertEqual(place, Place(tab: .talk, talk: [], world: [.page(id), .connections]))
+        // A trail that's missing altogether is empty; only what isn't a place at all falls back.
+        XCTAssertEqual(Place.restored(from: Data(#"{"tab":"world"}"#.utf8), lastConversation: first), Place(tab: .world))
+        XCTAssertEqual(Place.restored(from: Data("[]".utf8), lastConversation: first), Place(tab: .talk, talk: [.conversation(first)]))
     }
 
     func testASavedTrailLongerThanATrailMayBeIsCutToItsNewest() throws {

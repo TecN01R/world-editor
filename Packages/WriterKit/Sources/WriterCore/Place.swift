@@ -67,8 +67,7 @@ public struct Place: Codable, Equatable, Sendable {
     /// Follows a name to its page from within World: pushed on the trail, unless it is the
     /// page already in front (a page's link to itself goes nowhere).
     public mutating func follow(to page: UUID) {
-        tab = .world
-        if world.last != .page(page) { push(.page(page)) }
+        open(.page(page))
     }
 
     /// Goes straight to `page` from outside the app (a Spotlight result): World in front, the
@@ -78,14 +77,16 @@ public struct Place: Codable, Equatable, Sendable {
         world = [.page(page)]
     }
 
-    /// Opens one of World's own screens from its front page.
+    /// Brings World in front and pushes `route` on its trail, unless it is already the screen
+    /// in front: Connections or Recently Deleted from the front page, or a page.
     public mutating func open(_ route: WorldRoute) {
         tab = .world
-        if world.last != route { push(route) }
+        guard world.last != route else { return }
+        world.append(route)
+        keepNewestScreens()
     }
 
-    private mutating func push(_ route: WorldRoute) {
-        world.append(route)
+    private mutating func keepNewestScreens() {
         if world.count > Self.longestTrail { world.removeFirst(world.count - Self.longestTrail) }
     }
 
@@ -96,8 +97,9 @@ public struct Place: Codable, Equatable, Sendable {
     /// leaves the same screen twice running, once.
     public mutating func prune(hasPage: (UUID) -> Bool, hasConversation: (UUID) -> Bool) {
         talk.removeAll { route in
-            if case .conversation(let id) = route { return !hasConversation(id) }
-            return false
+            switch route {
+            case .conversation(let id): !hasConversation(id)
+            }
         }
         var kept: [WorldRoute] = []
         for route in world {
@@ -109,18 +111,105 @@ public struct Place: Codable, Equatable, Sendable {
 
     // MARK: Saving it
 
-    /// The place as it is saved.
+    /// The place as it is saved (see Saved form, below).
     public func saved() -> Data? {
         try? JSONEncoder().encode(self)
     }
 
     /// The place to open in: the one saved, if it reads; else Talk, in `lastConversation` if
-    /// there is one (where the app opened before places were kept), else its list.
+    /// there is one (where the app opened before places were kept), else its list. What it
+    /// names may have been deleted since: `prune` it against the world it opens in.
     public static func restored(from saved: Data?, lastConversation: UUID?) -> Place {
         if let saved, var place = try? JSONDecoder().decode(Place.self, from: saved) {
-            if place.world.count > longestTrail { place.world.removeFirst(place.world.count - longestTrail) }
+            place.keepNewestScreens()
             return place
         }
         return Place(tab: .talk, talk: lastConversation.map { [.conversation($0)] } ?? [])
+    }
+}
+
+// MARK: Saved form
+
+// A place is saved by one version of the app and read by the next, so its saved form is
+// written out here rather than left to follow the Swift names:
+//
+//     {"tab": "world", "talk": [{"conversation": "<id>"}],
+//      "world": [{"page": "<id>"}, "connections", "recentlyDeleted"]}
+//
+// and it is read forgivingly: a screen this version doesn't know (a later version's) is
+// left out of its trail and the rest kept; a tab it doesn't know is Talk.
+
+extension Place {
+    private enum Key: String, CodingKey { case tab, talk, world }
+
+    public init(from decoder: any Decoder) throws {
+        let saved = try decoder.container(keyedBy: Key.self)
+        tab = (try? saved.decode(Tab.self, forKey: .tab)) ?? .talk
+        talk = Self.known(try saved.decodeIfPresent([Readable<TalkRoute>].self, forKey: .talk))
+        world = Self.known(try saved.decodeIfPresent([Readable<WorldRoute>].self, forKey: .world))
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var saved = encoder.container(keyedBy: Key.self)
+        try saved.encode(tab, forKey: .tab)
+        try saved.encode(talk, forKey: .talk)
+        try saved.encode(world, forKey: .world)
+    }
+
+    /// The screens of a saved trail that this version knows, in order, one of them never
+    /// twice running (leaving one out can bring the same screen together).
+    private static func known<Route: Equatable>(_ trail: [Readable<Route>]?) -> [Route] {
+        var routes: [Route] = []
+        for case let route? in (trail ?? []).map(\.route) where routes.last != route { routes.append(route) }
+        return routes
+    }
+
+    /// One screen of a saved trail, or nothing where it can't be read.
+    private struct Readable<Route: Decodable>: Decodable {
+        let route: Route?
+        init(from decoder: any Decoder) throws { route = try? Route(from: decoder) }
+    }
+}
+
+extension Place.TalkRoute {
+    private enum Key: String, CodingKey { case conversation }
+
+    public init(from decoder: any Decoder) throws {
+        self = .conversation(try decoder.container(keyedBy: Key.self).decode(UUID.self, forKey: .conversation))
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var saved = encoder.container(keyedBy: Key.self)
+        switch self {
+        case .conversation(let id): try saved.encode(id, forKey: .conversation)
+        }
+    }
+}
+
+extension Place.WorldRoute {
+    private enum Key: String, CodingKey { case page }
+    /// The screens that are only themselves, by the word each is saved as.
+    private static let named: [String: Place.WorldRoute] = ["connections": .connections, "recentlyDeleted": .recentlyDeleted]
+
+    public init(from decoder: any Decoder) throws {
+        if let name = try? decoder.singleValueContainer().decode(String.self) {
+            guard let route = Self.named[name] else {
+                throw DecodingError.dataCorrupted(.init(codingPath: decoder.codingPath, debugDescription: "No screen is saved as \(name)"))
+            }
+            self = route
+        } else {
+            self = .page(try decoder.container(keyedBy: Key.self).decode(UUID.self, forKey: .page))
+        }
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        switch self {
+        case .page(let id):
+            var saved = encoder.container(keyedBy: Key.self)
+            try saved.encode(id, forKey: .page)
+        case .connections, .recentlyDeleted:
+            var saved = encoder.singleValueContainer()
+            try saved.encode(Self.named.first { $0.value == self }!.key)
+        }
     }
 }
