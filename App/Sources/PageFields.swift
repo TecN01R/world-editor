@@ -176,6 +176,7 @@ private struct FieldRow: ViewModifier {
 /// (the name sits beside it).
 private struct FieldValueView: View {
     @Environment(Library.self) private var library
+    @Environment(Router.self) private var router
     let field: FieldDefinition
     @Binding var value: FieldValue?
     let focused: FocusState<UUID?>.Binding
@@ -231,7 +232,7 @@ private struct FieldValueView: View {
                     }
                 }
                 if let id = page.wrappedValue {
-                    Button { library.selection = id } label: {
+                    Button { router.open(page: id) } label: {
                         target(Label("Open", systemImage: "arrow.up.right").labelStyle(.iconOnly))
                     }
                 }

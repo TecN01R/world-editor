@@ -8,6 +8,7 @@ import WriterCore
 /// autocorrect, dictation, selection all behave as iOS users expect).
 struct PageEditor: UIViewRepresentable {
     @Environment(Library.self) private var library
+    @Environment(Router.self) private var router
     /// Steps into Focus mode with ⇧⌘F (its button is in the toolbar).
     private let onFocus: () -> Void
     /// The keyboard was up when the page appeared (coming back from Focus):
@@ -27,7 +28,7 @@ struct PageEditor: UIViewRepresentable {
         self.onFocus = onFocus
     }
 
-    func makeCoordinator() -> Coordinator { Coordinator(library: library, onFocus: onFocus) }
+    func makeCoordinator() -> Coordinator { Coordinator(library: library, router: router, onFocus: onFocus) }
 
     func makeUIView(context: Context) -> PageView {
         let tv = PageTextView(usingTextLayoutManager: true)
@@ -42,7 +43,8 @@ struct PageEditor: UIViewRepresentable {
         tv.titleView = context.coordinator.titleView
         tv.onFocus = { [weak coordinator = context.coordinator] in coordinator?.onFocus() }
         tv.onReadingChange = { [weak coordinator = context.coordinator] in coordinator?.readingChanged() }
-        let fields = UIHostingController(rootView: PageFields { [weak tv] in tv?.fieldsExtent = $0 }.environment(library))
+        let fields = UIHostingController(rootView: PageFields { [weak tv] in tv?.fieldsExtent = $0 }
+            .environment(library).environment(router))
         fields.view.backgroundColor = .clear
         fields.safeAreaRegions = []
         tv.fieldsController = fields
@@ -67,6 +69,7 @@ struct PageEditor: UIViewRepresentable {
     @MainActor
     final class Coordinator: NSObject, UITextViewDelegate {
         let library: Library
+        let router: Router
         weak var textView: PageTextView?
         /// Replacing the text moves the selection; that isn't the user moving the caret.
         private var isRendering = false
@@ -88,8 +91,9 @@ struct PageEditor: UIViewRepresentable {
             return title
         }()
 
-        init(library: Library, onFocus: @escaping () -> Void) {
+        init(library: Library, router: Router, onFocus: @escaping () -> Void) {
             self.library = library
+            self.router = router
             self.onFocus = onFocus
             super.init()
             // UIKit posts these on the main thread; selector observers go away with the coordinator.
@@ -274,7 +278,7 @@ struct PageEditor: UIViewRepresentable {
 
         private func open(_ page: UUID) {
             guard library.pages.contains(where: { $0.id == page }) else { return }
-            DispatchQueue.main.async { [library] in library.selection = page }   // this editor goes away
+            DispatchQueue.main.async { [router] in router.open(page: page) }   // this editor goes away
         }
 
         /// Turns the typed `@query` into a link to `page`, then a plain space.

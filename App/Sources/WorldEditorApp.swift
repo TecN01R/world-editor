@@ -6,6 +6,7 @@ import WriterCore
 struct WorldEditorApp: App {
     @State private var library = Library()
     @State private var companion = Companion()
+    @State private var router = Router()
     @Environment(\.scenePhase) private var phase
 
     /// The look (`Look`) in what UIKit draws: the window behind everything (and, if iOS lets it,
@@ -28,8 +29,16 @@ struct WorldEditorApp: App {
             #if DEBUG
             .sceneDirector()   // a scene's set-up after launch (Scenes/), inside the environment it reads
             #endif
+            // A link to a page (`RichText.url`) in SwiftUI's text (a fact's, where a page is read)
+            // opens its page. The text views' own links ask the router themselves.
+            .environment(\.openURL, OpenURLAction { [router] url in
+                guard let id = RichText.page(url) else { return .systemAction }
+                router.open(page: id)
+                return .handled
+            })
             .environment(library)
             .environment(companion)
+            .environment(router)
             .tint(.primary)   // every control white (`Look`)
             .onAppear(perform: Self.applyLook)
     }

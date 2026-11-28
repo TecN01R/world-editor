@@ -12,6 +12,7 @@ import WriterCore
 /// Everything shown is the author's own words.
 struct EntryView: View {
     @Environment(Library.self) private var library
+    @Environment(Router.self) private var router
     /// Read so a new text size sets the page again at that size.
     @Environment(\.dynamicTypeSize) private var textSize
     let page: WriterCore.Document
@@ -59,12 +60,6 @@ struct EntryView: View {
             .readingColumn()
             .padding(.bottom, PageMetrics.bottom)
         }
-        // A fact's page link opens its page; the writing's links go through `PageWriting`.
-        .environment(\.openURL, OpenURLAction { url in
-            guard let id = RichText.page(url) else { return .systemAction }
-            library.selection = id
-            return .handled
-        })
         .toolbar {
             // The screen's one main action, pinned at the trailing end (docs/design.md).
             ToolbarItem(placement: .topBarPinnedTrailing) {
@@ -149,7 +144,7 @@ struct EntryView: View {
             VStack(alignment: .leading, spacing: Spacing.row) {
                 ForEach(mentions, id: \.page) { mention in
                     if let other = library.pages.first(where: { $0.id == mention.page }) {
-                        Button { library.selection = other.id } label: {
+                        Button { router.open(page: other.id) } label: {
                             PageRow(page: other, line: mention.quote.map { Typeset.printed("\"\($0)\"") }, lineLimit: nil)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 .contentShape(.rect)
@@ -179,9 +174,10 @@ struct EntryView: View {
 /// scroll, sized to its text, so its lines break as the editor's do. A link opens its page.
 private struct PageWriting: UIViewRepresentable {
     @Environment(Library.self) private var library
+    @Environment(Router.self) private var router
     let text: NSAttributedString
 
-    func makeCoordinator() -> Coordinator { Coordinator(library: library) }
+    func makeCoordinator() -> Coordinator { Coordinator(library: library, router: router) }
 
     func makeUIView(context: Context) -> ReadingTextView {
         let tv = ReadingTextView(usingTextLayoutManager: true)
@@ -207,8 +203,12 @@ private struct PageWriting: UIViewRepresentable {
 
     @MainActor final class Coordinator: NSObject, UITextViewDelegate {
         let library: Library
+        let router: Router
 
-        init(library: Library) { self.library = library }
+        init(library: Library, router: Router) {
+            self.library = library
+            self.router = router
+        }
 
         /// Tapping a link opens its page.
         func textView(_ tv: UITextView, primaryActionFor textItem: UITextItem, defaultAction: UIAction) -> UIAction? {
@@ -229,7 +229,7 @@ private struct PageWriting: UIViewRepresentable {
 
         private func open(_ page: UUID) {
             guard library.pages.contains(where: { $0.id == page }) else { return }
-            DispatchQueue.main.async { [library] in library.selection = page }   // this page goes away
+            DispatchQueue.main.async { [router] in router.open(page: page) }   // this page goes away
         }
     }
 }

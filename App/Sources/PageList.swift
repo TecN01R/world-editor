@@ -5,6 +5,7 @@ import WriterCore
 /// the drawer.
 struct PageList: View {
     @Environment(Library.self) private var library
+    @Environment(Router.self) private var router
     let newPage: () -> Void
     @State private var searching = false
     /// Showing Recently Deleted in place of the pages.
@@ -25,7 +26,8 @@ struct PageList: View {
             guard let page = library.pages.first(where: { $0.id == found.page }) else { return nil }
             return (page, found.paragraph.flatMap { p in page.paragraphs.firstIndex { $0.id == p } })
         }
-        List(selection: $library.selection) {
+        // A page chosen opens through the router (`Router.showPage`).
+        List(selection: Binding { router.pageShown } set: { router.showPage($0) }) {
             if query.isEmpty {
                 if showingDeleted, !library.recentlyDeleted.isEmpty {
                     Section {

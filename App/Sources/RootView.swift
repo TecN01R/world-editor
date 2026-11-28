@@ -17,16 +17,9 @@ struct RootView: View {
 
     @Environment(Library.self) private var library
     @Environment(Companion.self) private var companion
+    /// Where the author is: the screen, the conversation, the page and its mode (`Router`).
+    @Environment(Router.self) private var router
     @State private var column: NavigationSplitViewColumn = Self.opensOnDrawer ? .sidebar : .detail
-    @State private var focusMode = LaunchStart.current.mode == .focus
-    @State private var focusControls = false
-    /// The world conversation shown when no page is open (a new one has its id before
-    /// anything's said): the last one open, else the newest, else a new one.
-    @State private var worldConversation: UUID?
-    /// The page being edited; any other opens to be read, as a wiki entry (`EntryView`).
-    @State private var editing: UUID? = LaunchStart.current.mode == .read ? nil : LaunchStart.current.page
-    /// What's in front when no page is open, and what a page opened from it goes back to.
-    @State private var screen = LaunchStart.current.screen
     /// Unfolded, the drawer is closed once the app has opened: the conversation (or page) in
     /// front, the drawer a tap away (open where a scene starts with it, `LaunchStart.drawer`).
     @State private var columns: NavigationSplitViewVisibility = Self.opensOnDrawer ? .all : .detailOnly
@@ -48,19 +41,30 @@ struct RootView: View {
     /// In Focus mode everything but the writing hides (bars, status, home
     /// indicator, drawer) until a tap outside the text brings it back.
     /// VoiceOver users keep the controls: hidden ones would be unreachable.
-    private var chromeHidden: Bool { focusMode && !focusControls && !voiceOver }
+    private var chromeHidden: Bool { router.focus && !router.focusControls && !voiceOver }
+
+    /// What's in front when no page is open, and what a page opened from it goes back to: the
+    /// router's place, as this shell has it (Talk is the conversation; World is Connections when
+    /// its trail starts there, else Pages).
+    private var screen: Screen {
+        switch router.place.tab {
+        case .talk: .conversation
+        case .world: router.place.world.first == .connections ? .connections : .pages
+        }
+    }
 
     /// The screen in front, or nil while a page is open.
     private var inFront: Screen? { library.selection == nil ? screen : nil }
 
     var body: some View {
+        @Bindable var router = router
         // Focus mode takes the whole display: the drawer steps aside when unfolded.
         NavigationSplitView(columnVisibility: $columns, preferredCompactColumn: $column) {
             Drawer(titleInBar: sizeClass == .regular, current: inFront,
-                   currentConversation: inFront == .conversation ? worldConversation : nil,
+                   currentConversation: inFront == .conversation ? router.conversation : nil,
                    newConversation: startConversation,
-                   openConversation: { worldConversation = $0; open(.conversation) },
-                   openConnections: { open(.connections) }, openPages: { open(.pages) })
+                   openConversation: { id in open { router.showConversation(id) } },
+                   openConnections: { open { router.showConnections() } }, openPages: { open { router.showPages() } })
             .onAppear(perform: settleList)
         } detail: {
             detail
@@ -77,18 +81,29 @@ struct RootView: View {
         // catches it.
         .onContinueUserActivity(NSUserActivityTypeLiveActivity) { _ in
             trialLog("LIVE ACTIVITY tap, download \(companion.download != nil)")   // TRIAL: does iOS send it?
-            guard companion.download != nil, !focusMode else { return }
-            open(.conversation)
+            guard companion.download != nil, !router.focus else { return }
+            open { router.showConversation() }
         }
         // Each world has its own conversations; the last one open is shown, else the newest,
         // else a new one.
         .task(id: library.world.id) {
             companion.loadWorldConversations(in: library)
-            worldConversation = library.lastWorldConversation ?? companion.worldConversations.first?.page ?? UUID()
+            router.setConversation(library.lastWorldConversation ?? companion.worldConversations.first?.page ?? UUID())
         }
-        // Another page opens to be read; the editor is for the page it was asked for on.
+        // The router says which page is shown; the library's `selection` is the page open, which
+        // the editors read and whose leaving discards an empty page. So the one follows the other:
+        // a page the router shows is opened in the library, and a page the library opens or
+        // leaves itself (a new page, a Spotlight result, the open page deleted, another world
+        // opened) is shown or left by the router. Each side is changed only when it differs from
+        // the other, so once they agree neither fires again. The page on screen is the library's
+        // (`detail`), so it is never shown with another page's contents.
+        .onChange(of: router.pageShown, initial: true) { _, page in
+            if library.selection != page { library.selection = page }
+        }
         .onChange(of: library.selection, initial: true) { _, page in
-            if page != editing { editing = nil }
+            if page != router.pageShown { router.showPage(page) }
+            // Another page opens to be read; the editor is for the page it was asked for on.
+            if page != router.editing { router.editing = nil }
         }
         // Applied at the root: status bar visibility is decided by the top controller.
         .statusBarHidden(chromeHidden)
@@ -111,12 +126,12 @@ struct RootView: View {
         #if DEBUG
         // A scene's revealed controls: revealed after launch, the way a tap would, rather
         // than starting revealed (a path no user ever takes).
-        .sceneShows(.focusControls, $focusControls)
+        .sceneShows(.focusControls, $router.focusControls)
         #endif
-        .onChange(of: focusMode) { _, focus in
+        .onChange(of: router.focus) { _, focus in
             // Entering, the controls show and then fade on their usual timer
             // (or as soon as you type), so Exit Focus is in sight at first (Kevin).
-            focusControls = focus
+            router.focusControls = focus
             // Unfolded, the drawer steps aside, and comes back only if it was out before
             // (always bringing it back opened the drawer over the page in portrait).
             if focus {
@@ -131,14 +146,17 @@ struct RootView: View {
     /// What's beside the drawer (unfolded) or over it (folded): the open page, or else the
     /// screen in front.
     @ViewBuilder private var detail: some View {
+        @Bindable var router = router
         if let id = library.selection {
             // Read as a wiki entry (Kevin, 2026-11-27: "I do love reading a good wiki"); Edit for
             // the editor, and Read back.
             Group {
-                if editing == id {
-                    EditorView(focusMode: $focusMode, focusControls: $focusControls, chromeHidden: chromeHidden) { editing = nil }
+                if router.editing == id {
+                    EditorView(focusMode: $router.focus, focusControls: $router.focusControls, chromeHidden: chromeHidden) {
+                        router.editing = nil
+                    }
                 } else {
-                    EntryView(page: library.document) { editing = id }
+                    EntryView(page: library.document) { router.editing = id }
                 }
             }
             .id(id)
@@ -146,9 +164,9 @@ struct RootView: View {
             // Back to where it was opened from, named, rather than to the drawer.
             .navigationBarBackButtonHidden(true)
             .toolbar {
-                if !focusMode {
+                if !router.focus {
                     ToolbarItem(placement: .topBarLeading) {
-                        Button(screenName, systemImage: "chevron.backward") { library.selection = nil }
+                        Button(screenName, systemImage: "chevron.backward") { router.closePage() }
                     }
                 }
             }
@@ -156,12 +174,12 @@ struct RootView: View {
             switch screen {
             case .conversation: conversation
             case .connections:
-                WorldMapView { library.selection = $0 }
+                WorldMapView { router.open(page: $0) }
                     .withDrawerButton(openDrawer, folded: sizeClass == .compact)
             case .pages:
                 PageList {
                     library.newPage()
-                    editing = library.selection   // a new page is for writing on
+                    router.editing = library.selection   // a new page is for writing on
                 }
                 .withDrawerButton(openDrawer, folded: sizeClass == .compact)
             }
@@ -179,7 +197,7 @@ struct RootView: View {
 
     /// The world conversation in front.
     @ViewBuilder private var conversation: some View {
-        if let id = worldConversation {
+        if let id = router.conversation {
             CompanionPanel(worldConversation: id, newConversation: startConversation)
             .task(id: id) {
                 companion.open(library.worldSubject(id), in: library, aboutWorld: true)
@@ -210,18 +228,16 @@ struct RootView: View {
         }
     }
 
-    /// `screen` in front, leaving the page (an empty one is discarded).
-    private func open(_ screen: Screen) {
-        self.screen = screen
-        library.selection = nil
+    /// The screen `show` brings in front, leaving the page (an empty one is discarded).
+    private func open(_ show: () -> Void) {
+        show()
         column = .detail
         closeDrawer()
     }
 
     /// A new world conversation, in place of the one open (which stays in the drawer).
     private func startConversation() {
-        worldConversation = UUID()
-        open(.conversation)
+        open { router.newConversation() }
     }
 
     /// The drawer: folded, back to it; unfolded, sliding over.

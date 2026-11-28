@@ -5,6 +5,7 @@ import WriterCore
 /// rather than commands: half height to glance, full to read; tapping one opens it.
 struct MentionsView: View {
     @Environment(Library.self) private var library
+    @Environment(Router.self) private var router
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -13,7 +14,7 @@ struct MentionsView: View {
             List(mentions) { page in
                 Button {
                     dismiss()
-                    library.selection = page.id
+                    router.open(page: page.id)
                 } label: {
                     PageRow(page: page)
                 }

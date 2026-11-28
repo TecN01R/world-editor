@@ -11,6 +11,7 @@ import WriterCore
 struct CompanionPanel: View {
     @Environment(Library.self) private var library
     @Environment(Companion.self) private var companion
+    @Environment(Router.self) private var router
     @Environment(\.scenePhase) private var scenePhase
     @State private var message = ""
     /// Files chosen to go with the next message (`AttachedFile`), and why one couldn't be read.
@@ -446,7 +447,7 @@ struct CompanionPanel: View {
                     // A line opens its page: what was just added, where it now lives (Kevin,
                     // 2026-11-27, of watching the world grow).
                     if let id = line.action.page, library.pages.contains(where: { $0.id == id }) {
-                        Button { library.selection = id } label: { filed(line, from: turn) }
+                        Button { router.open(page: id) } label: { filed(line, from: turn) }
                             .buttonStyle(.plain)
                             .accessibilityHint("Opens \(line.page)")
                     } else {
