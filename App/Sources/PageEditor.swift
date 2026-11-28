@@ -144,7 +144,12 @@ struct PageEditor: UIViewRepresentable {
             isRendering = true
             defer { isRendering = false }
             let doc = library.document
-            let s = tv.reading.text(of: doc.paragraphs) { RichText.attributed($0, attributes: $1) }
+            let s = tv.reading.text(of: doc.paragraphs) {
+                #if DEBUG
+                SceneDiagnostics.note($1, "the editor's paragraph, \($0.runs.count) runs, \($0.links.count) links, \($0.placed.count) placed")
+                #endif
+                return RichText.attributed($0, attributes: $1)
+            }
             tv.attributedText = s
             shown = doc.paragraphs
             if let selection {   // within the text, which may now be shorter

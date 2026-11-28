@@ -152,7 +152,7 @@ shoot() {
   rm -f "$shot.settle"
   data=$(container)
   # The last scene's marker and measurements (the app removes them too, but CI may look first).
-  [ -z "$data" ] || rm -f "$data/Documents/scene-ready" "$data/Documents/scene-metrics.json"
+  [ -z "$data" ] || rm -f "$data/Documents/scene-ready" "$data/Documents/scene-metrics.json" "$data/Documents/scene-diagnostics.txt"
   xcrun simctl launch --terminate-running-process "$UDID" "$BUNDLE" "$@" >/dev/null || { echo "   $name: didn't launch"; return 1; }
   if ! settle "$shot"; then echo "   $name: never settled (see $name.settle)"; fi
   if [ -n "$tap" ]; then
@@ -168,6 +168,7 @@ shoot() {
   if [ "$TREES" = yes ]; then tree "$shot.json" || echo "   $name: no tree"; fi
   # The page's measurements, written with the marker (what ci/check_ui.py checks of the type).
   data=${data:-$(container)}
+  if [ -n "$data" ] && [ -s "$data/Documents/scene-diagnostics.txt" ]; then cp "$data/Documents/scene-diagnostics.txt" "$shot.diagnostics.txt"; fi
   if [ -n "$data" ] && [ -s "$data/Documents/scene-metrics.json" ]; then
     cp "$data/Documents/scene-metrics.json" "$shot.metrics.json"
   fi
