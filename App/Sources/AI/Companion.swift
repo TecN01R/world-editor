@@ -302,6 +302,12 @@ final class Companion {
     private func settle(_ page: WriterCore.Document, in library: Library) async {
         fileWaiting()
         await warmUp(page, in: library)
+        #if DEBUG
+        // A debug build's filing check waits for the model to be warm (`selfCheckDue`), which it
+        // wasn't when filing was first asked for: on the phone's first open of a new build the
+        // check was passed over, and would have waited for the next reply (its log, 2026-11-28).
+        if !Task.isCancelled { fileWaiting() }
+        #endif
     }
 
     /// Whether the companion's turn is next: nothing it asked is waiting for the author, and
