@@ -4,8 +4,8 @@ import WriterCore
 
 /// How the author's writing is set to be read at length (docs/design.md, Reading), in one column
 /// on one screen at one text size: New York at the body size in `ink`; lines exactly the height
-/// their length calls for; hyphenated more freely the shorter the lines; ragged right, a lone
-/// last word pushed out; half a line between paragraphs, a quarter between a list's items. The
+/// their length calls for; hyphenated only where a line would be left well short; ragged right, a
+/// lone last word pushed out; half a line between paragraphs, a quarter between a list's items. The
 /// rules and their numbers are `Reading`'s, tested in `DesignTokens`.
 ///
 /// A line's extra room sits above its text, where TextKit puts it. The text isn't raised into

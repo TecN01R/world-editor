@@ -17,9 +17,10 @@ any. The rule numbers are docs/design-review.md's:
     14  the writing's lines hold 68 characters or fewer (the median of its full lines; one line
         of narrow letters may run longer); at the default text size 36 to 40 in a
         folded column, 60 to 66 in the full 570 pt one
+    15  no three lines of the writing in a row end with a hyphen
     17  read and edited, a page's title and kind sit within 1 pt, and its lines break alike
 
-Rules 13, 14 and 17 read what the app measured of the page (App/Sources/Scenes/SceneMetrics.swift);
+Rules 13, 14, 15 and 17 read what the app measured of the page (App/Sources/Scenes/SceneMetrics.swift);
 a scene without those measurements is left out of them. Rule 13 also reads the screenshot
 (<trees>/../<pose>/<scene>.jpg, with ImageMagick), where both are there: what the app says of
 its own layout isn't proof of what it drew.
@@ -183,7 +184,7 @@ def variant(stem):
 
 
 def check_writing(stem, metrics):
-    """Rules 13 and 14, of the page's writing."""
+    """Rules 13, 14 and 15, of the page's writing."""
     writing = metrics.get("writing")
     if not writing:
         return []
@@ -202,6 +203,10 @@ def check_writing(stem, metrics):
                          f"not {want:.2f} for its {em:.1f} em measure")
         if pitch and abs(pitch - line) > 0.5:
             found.append(f"rule 13: the writing's lines are drawn {pitch:g} pt apart but its style sets {line:g}")
+    run = writing.get("hyphenRun", 0)
+    if run >= 3:
+        found.append(f"rule 15: {run} of the writing's lines in a row end with a hyphen "
+                     f"({writing.get('hyphens', 0)} of its {writing.get('lines', 0)} lines do)")
     longest, chars, full = writing.get("longest", 0), writing.get("chars", 0), writing.get("full", 0)
     if chars > MOST_CHARS:
         found.append(f"rule 14: the writing's full lines have {chars} characters (median; the longest {longest}), over {MOST_CHARS}")

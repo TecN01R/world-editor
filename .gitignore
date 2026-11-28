@@ -29,3 +29,6 @@ __pycache__/
 
 # Kevin's own material (his ChatGPT export, world lore): never committed, the repo is public
 /private/
+
+# Node packages for the blind-reading page test (eval/taste)
+node_modules/

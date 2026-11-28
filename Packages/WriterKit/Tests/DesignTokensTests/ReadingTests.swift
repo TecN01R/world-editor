@@ -21,8 +21,8 @@ final class ReadingTests: XCTestCase {
 
     func testLeadingAndHyphenationGoByTheMeasure() {
         let byMeasure: [(measure: Double, leading: Double, hyphenation: Double)] = [
-            (6, 1.30, 0.9), (12, 1.30, 0.9),                       // short: very large text
-            (14, 1.35, 0.75),                                      // easing between
+            (6, 1.30, 0.6), (12, 1.30, 0.6),                       // short: very large text
+            (14, 1.35, 0.6),                                       // the leading easing between
             (16, 1.40, 0.6), (18, 1.40, 0.6), (24, 1.40, 0.6),     // middling: folded
             (26, 1.435, 0.5),                                      // easing between
             (28, 1.47, 0.4), (33, 1.47, 0.4),                      // long: unfolded
@@ -79,7 +79,7 @@ final class ReadingTests: XCTestCase {
         let measure = Reading.measure(columnWidth: column, fontSize: size)
         XCTAssertLessThan(measure, 12)
         XCTAssertEqual(Reading.leading(measureEm: measure), 1.30)
-        XCTAssertEqual(Reading.hyphenation(measureEm: measure), 0.9)
+        XCTAssertEqual(Reading.hyphenation(measureEm: measure), 0.6)   // no freer than at the default size
     }
 
     func testListItemsSitCloserThanParagraphs() {

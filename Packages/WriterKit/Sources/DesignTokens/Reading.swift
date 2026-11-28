@@ -32,10 +32,13 @@ public enum Reading {
         byMeasure(measureEm, short: 1.30, middling: 1.40, long: 1.47)
     }
 
-    /// How readily words break at a line's end, for `NSParagraphStyle.hyphenationFactor`: freely
-    /// on short lines, which few whole words fill, and sparingly on long ones.
+    /// How readily words break at a line's end, for `NSParagraphStyle.hyphenationFactor`: only
+    /// where a line would otherwise be left well short, and more sparingly still on long lines.
+    /// Short lines get no freer setting: TextKit has no limit on hyphens in a row, and at 0.9 an
+    /// accessibility size set three lines running with one, and left two letters after another
+    /// (found by a reviewer of the renders, 2026-11-28).
     public static func hyphenation(measureEm: Double) -> Double {
-        byMeasure(measureEm, short: 0.9, middling: 0.6, long: 0.4)
+        byMeasure(measureEm, short: 0.6, middling: 0.6, long: 0.4)
     }
 
     /// The line height in points for type of `fontSize` in a column: its leading, on a whole

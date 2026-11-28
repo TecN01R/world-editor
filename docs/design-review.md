@@ -32,7 +32,7 @@ A picture is only a first pass at motion and behaviour: what a still can't show 
 12. His words are in `ink`; the app's small text in `ink2`; nothing under 24 pt in `faint`.
 
 **Reading** (crops and the reported measurements)
-13. Line height is 1.40 times the type size folded and 1.47 unfolded (1.30 on very short lines), as drawn: the check measures the step between baselines in the picture as well as reading the app's own figures, which once said 26.67 pt under lines drawn 24.7 apart.
+13. Line height is what the line's length calls for (docs/design.md, Reading): 1.40 times the type size folded and 1.47 unfolded at the default text size, down to 1.30 on very short lines, as drawn: the check measures the step between baselines in the picture as well as reading the app's own figures, which once said 26.67 pt under lines drawn 24.7 apart.
 14. A line holds about 36 to 40 characters folded and 60 to 66 unfolded (the median of full lines), never over 68 by that measure; one line of narrow letters may run longer.
 15. Ragged right; no stack of three hyphens; no single short word alone on a last line where pushing out could avoid it.
 16. Punctuation as print sets it: curly quotes, true dashes, ellipses.
@@ -45,7 +45,7 @@ A picture is only a first pass at motion and behaviour: what a still can't show 
 
 **Folded and unfolded**
 21. The same content in the same order in both. Unfolded may show one more level beside it, never a different arrangement.
-22. No text column sits under the fold.
+22. One column is centred on the unfolded display; two things side by side meet at the fold, in the middle, neither lying across it.
 
 **Against the last set**
 23. Nothing changed that wasn't meant to.

@@ -26,6 +26,8 @@ public enum Typeset {
     ///   and after a dash when a word follows; otherwise it closes (” ’);
     /// - an apostrophe after a letter or digit, or before a digit ('90s), is ’;
     /// - two or three hyphens are an em dash (—); one, or four or more (a rule), stay;
+    /// - an em dash, typed or made of hyphens, keeps to what it follows (`joiner`): a line can end
+    ///   with one but never begins with one;
     /// - three dots are an ellipsis (…).
     public static func changes(in text: String) -> [Change] {
         let scalars = Array(text.unicodeScalars)
@@ -48,7 +50,11 @@ public enum Typeset {
                 replacement = !apostrophe && opens(after: previous, before: next) ? "\u{2018}" : "\u{2019}"
             case "-":
                 length = run
-                if length == 2 || length == 3 { replacement = "\u{2014}" }
+                if length == 2 || length == 3 { replacement = joiner(after: previous) + "\u{2014}" }
+            case "\u{2014}":
+                // Typed as a dash already: iOS makes one of two hyphens as he types.
+                let kept = joiner(after: previous)
+                if !kept.isEmpty { replacement = kept + "\u{2014}" }
             case ".":
                 length = min(run, 3)
                 if length == 3 { replacement = "\u{2026}" }
@@ -65,6 +71,15 @@ public enum Typeset {
             i += length
         }
         return changes
+    }
+
+    /// What goes before a dash that follows `previous`: a word joiner (U+2060, no width, no line
+    /// break either side of it) after a word or its punctuation, so the dash can't be carried to
+    /// the start of the next line (a chapter was set with "—”" alone on a line, 2026-11-28).
+    /// Nothing at the start of the text, after a space, or where a joiner already is.
+    private static func joiner(after previous: Unicode.Scalar?) -> String {
+        guard let previous, !previous.properties.isWhitespace, previous != "\u{2060}" else { return "" }
+        return "\u{2060}"
     }
 
     /// Whether a quote between `previous` and `next` opens rather than closes.

@@ -115,9 +115,9 @@ The page, read or edited, and the conversation share one column.
 
 - **Column:** the width less a 20 pt margin each side, at most 30 em of the body size (570 pt at the default size; 33 em measured 70 characters a line): about 36 to 40 characters a line folded, 60 to 66 unfolded.
 - **Line height by line length** (a longer line needs more room to find the next one): 1.30 times the type size on lines up to 12 em, 1.40 from 16 to 24 em (folded), 1.47 from 28 em (unfolded), easing in a straight line between, so larger text never sets shorter lines. Set as an exact line height on a whole pixel, never as a multiple of the font's own. A line's extra room sits above its text, where TextKit puts it; no baseline offset raises the text into the middle, since TextKit 2 takes an offset off the line's height (measured 2026-11-28: lines 24.67 pt apart under a 26.67 pt style).
-- **Hyphenation** more freely on short lines (0.9, 0.6, 0.4 for those three, eased the same way); ragged right; a lone last word pushed out where possible.
+- **Hyphenation** only where a line would otherwise be left well short: a factor of 0.6 up to 24 em, easing to 0.4 from 28 em. Not freer on short lines: TextKit has no limit on hyphens in a row, and 0.9 set three lines running with one at an accessibility size. Ragged right; a lone last word pushed out where possible.
 - **Between paragraphs** half a line of type (0.5 em); list items a quarter, half after the last.
-- **Punctuation** shown as print sets it (`Typeset`: curly quotes, true dashes, ellipses). What he typed is kept as typed.
+- **Punctuation** shown as print sets it (`Typeset`: curly quotes, true dashes, ellipses; a dash keeps to the word before it, so a line never begins with one). What he typed is kept as typed.
 - **The page, top to bottom:** 8 above the title; 8 to its kind; 16 to its facts (each row at least 44 tall, a touch target, its name and value centred on it, with nothing between rows; columns 16); 24 to the writing; 32 before a heading in the content and 12 after; 32 at the bottom. Read and Edit use the same numbers, and the title wraps in both.
 - Focus mode keeps its own layout (docs/focus-mode.md).
 
