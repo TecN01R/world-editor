@@ -69,10 +69,11 @@ limit() { perl -e 'alarm shift; exec @ARGV or exit 127' "$@"; }
 # The screen's accessibility tree, as JSON with its keys in order: axe writes them in no
 # fixed order, so two dumps of the same screen differed byte for byte. Folded, axe can
 # first see the Duo's displays mid-change ("inconsistent screen layout. Try again."), so
-# it is asked again; what it said when it failed is kept in axe-errors-<shard>.txt.
+# it is asked again (up to $2 times, each given TREE_SECONDS, default 25); what it said
+# when it failed is kept in axe-errors-<shard>.txt.
 tree() {
   local tries=0
-  until limit 25 axe describe-ui --udid "$UDID" 2> "$OUT/axe.err" \
+  until limit "${TREE_SECONDS:-25}" axe describe-ui --udid "$UDID" 2> "$OUT/axe.err" \
         | python3 -c 'import json, sys; json.dump(json.load(sys.stdin), sys.stdout, sort_keys=True, indent=1)' > "$1" 2>/dev/null \
         && [ -s "$1" ]; do
     if (( ++tries >= ${2:-3} )); then
@@ -171,11 +172,18 @@ shoot() {
     sleep 1   # the menu's animation
   fi
   sleep 0.7   # the last animation (the keyboard, a push)
-  limit 30 xcrun simctl io "$UDID" screenshot --display="$DISPLAY_ID" "$shot.png" >/dev/null 2>&1 \
-    || { sleep 2; limit 30 xcrun simctl io "$UDID" screenshot --display="$DISPLAY_ID" "$shot.png" >/dev/null 2>&1; } \
-    || echo "   $name: no screenshot"
+  # A slow runner's simulator refused a screenshot twice and left the set a picture short
+  # (2026-11-28): asked up to four times, with longer to answer and to recover each time.
+  local pause
+  for pause in 0 2 5 10; do
+    sleep "$pause"
+    limit $((30 + 3 * pause)) xcrun simctl io "$UDID" screenshot --display="$DISPLAY_ID" "$shot.png" >/dev/null 2>&1 && [ -s "$shot.png" ] && break
+    rm -f "$shot.png"
+  done
+  [ -s "$shot.png" ] || echo "   $name: no screenshot"
   # The tree is asked for whatever the first probe found: axe fails some of the time folded.
-  tree "$shot.json" 3 || echo "   $name: no tree"
+  # Without it the screen isn't checked, so two last, slower tries follow the usual three.
+  tree "$shot.json" 3 || { sleep 5; TREE_SECONDS=45 tree "$shot.json" 2; } || echo "   $name: no tree"
   # The page's measurements, written with the marker (what ci/check_ui.py checks of the type).
   data=${data:-$(container)}
   if [ -n "$data" ] && [ -s "$data/Documents/scene-metrics.json" ]; then

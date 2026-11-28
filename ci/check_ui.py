@@ -6,7 +6,8 @@ docs/design-review.md that can be measured rather than judged by eye.
                                   and <scene>.metrics.json beside them where the scene shows a page
 
 Prints one line per finding: "<pose>/<scene>: rule <n>: what, where". Exits 1 if there are
-any. The rule numbers are docs/design-review.md's:
+any, or if a screen that was photographed has no tree to check. The rule numbers are
+docs/design-review.md's:
 
      0  the app is on the screen at all (a scene that crashed shows the home screen)
      3  text starts at the side margin and nothing is drawn off the screen
@@ -88,17 +89,25 @@ def name(e):
     return short(e.get("AXLabel") or e.get("title") or e.get("AXValue") or e.get("AXUniqueId") or "(no label)")
 
 
-def check(tree, pans=False):
+def check(tree, pans=False, pose=None):
     elements = flatten(tree)
     if not elements:
         return ["no elements"]
     front = elements[0][0].get("AXLabel") or ""
     if front != APP:
         return [f"rule 0: the app isn't on screen (“{short(front)}” is): it crashed or never opened"]
-    # The root reports the screen in its natural pose; unfolded, the content is turned.
+    # The root reports the display in its natural pose; unfolded, the content is turned. The
+    # display's own width for the pose tells which way the root is: how far the elements reach
+    # misled once (one reaching past the screen put a sheet's whole content "off its side"), so
+    # it decides only for a pose that isn't known.
     _, _, width, height = frame(elements[0][0])
-    reach = max((frame(e)[0] + frame(e)[2] for e, _ in elements[1:]), default=width)
-    if reach > width * 1.2 and reach <= height + 1:
+    across = POINTS_ACROSS.get(pose)
+    if across:
+        turned = abs(height - across) < abs(width - across)
+    else:
+        reach = max((frame(e)[0] + frame(e)[2] for e, _ in elements[1:]), default=width)
+        turned = reach > width * 1.2 and reach <= height + 1
+    if turned:
         width, height = height, width
 
     # The keyboard, when it's up: everything from its prediction bar down is iOS's.
@@ -134,7 +143,9 @@ def check(tree, pans=False):
         # or below isn't off the screen, so only what shows is held to its sides; and a canvas
         # that pans both ways (Connections) is left out.
         showing = y < height and y + h > 0
-        if showing and not pans and (x < -1 or x + w > width + 1):
+        # (An unlabelled picture larger than the screen on every side is iOS's own, behind a sheet.)
+        backdrop = kind == "Image" and not labelled and x < 0 and y < 0 and x + w > width and y + h > height
+        if showing and not pans and not backdrop and (x < -1 or x + w > width + 1):
             found.append(f"rule 3: {kind} “{name(e)}” runs off the side of the screen, {where(e)} (screen {width:.0f}×{height:.0f})")
         elif showing and not pans and kind in TEXT and x < MARGIN - 0.5 and w < 0.8 * width:
             # (A list's row is one element as wide as the list, its text inset within it.)
@@ -334,17 +345,18 @@ def check_pairs(measured):
 
 
 def main(root):
+    trees = pathlib.Path(root)
     total = scenes = 0
-    for path in sorted(p for p in pathlib.Path(root).glob("*/*.json") if not p.name.endswith(".metrics.json")):
+    for path in sorted(p for p in trees.glob("*/*.json") if not p.name.endswith(".metrics.json")):
         scenes += 1
         try:
-            found = check(json.loads(path.read_text()), pans=path.stem.startswith(PANNING))
+            found = check(json.loads(path.read_text()), pans=path.stem.startswith(PANNING), pose=path.parent.name)
         except (ValueError, KeyError, TypeError) as error:
             found = [f"tree unreadable: {error}"]
         for line in found:
             print(f"{path.parent.name}/{path.stem}: {line}")
         total += len(found)
-    for pose in sorted(p for p in pathlib.Path(root).iterdir() if p.is_dir()):
+    for pose in sorted(p for p in trees.iterdir() if p.is_dir()):
         measured = {}
         for path in sorted(pose.glob("*.metrics.json")):
             stem = path.name[:-len(".metrics.json")]
@@ -368,8 +380,14 @@ def main(root):
         for stem, line in pairs:
             print(f"{pose.name}/{stem}: {line}")
         total += len(pairs)
-    print(f"{total} findings in {scenes} screens")
-    return 1 if total else 0
+    # A screen that was photographed but whose elements couldn't be read wasn't checked at all.
+    unchecked = sorted(f"{picture.parent.name}/{picture.stem}" for picture in trees.parent.glob("*/*.jpg")
+                       if (trees / picture.parent.name).is_dir()
+                       and not (trees / picture.parent.name / f"{picture.stem}.json").exists())
+    for screen in unchecked:
+        print(f"{screen}: not checked: its elements couldn't be read")
+    print(f"{total} findings in {scenes} screens" + (f"; {len(unchecked)} more not checked" if unchecked else ""))
+    return 1 if total or unchecked else 0
 
 
 if __name__ == "__main__":
