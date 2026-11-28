@@ -7,16 +7,16 @@ final class ReadingTests: XCTestCase {
 
     func testTheColumnIsTheWidthLessItsMarginsUpToTheCap() {
         XCTAssertEqual(Reading.column(width: folded, fontSize: body, margin: 20), 342)
-        XCTAssertEqual(Reading.column(width: unfolded, fontSize: body, margin: 20), 627)   // 33 em, not 629
+        XCTAssertEqual(Reading.column(width: unfolded, fontSize: body, margin: 20), 570)   // 30 em, not 629
         XCTAssertEqual(Reading.column(width: folded, fontSize: body), 342)                 // the one margin
         XCTAssertEqual(Reading.column(width: 30, fontSize: body, margin: 20), 0)           // never less than nothing
     }
 
     func testTheMeasureIsTheColumnInEm() {
         XCTAssertEqual(Reading.measure(columnWidth: 342, fontSize: body), 18)
-        XCTAssertEqual(Reading.measure(columnWidth: 627, fontSize: body), Reading.measureCap)
-        XCTAssertEqual(Reading.charactersPerLine(measureEm: 18), 36)
-        XCTAssertEqual(Reading.charactersPerLine(measureEm: Reading.measureCap), 66)
+        XCTAssertEqual(Reading.measure(columnWidth: 570, fontSize: body), Reading.measureCap)
+        XCTAssertEqual(Reading.charactersPerLine(measureEm: 18), 37.8, accuracy: 1e-9)   // folded: 36 to 40
+        XCTAssertEqual(Reading.charactersPerLine(measureEm: Reading.measureCap), 63, accuracy: 1e-9)   // unfolded: 60 to 66
     }
 
     func testLeadingAndHyphenationGoByTheMeasure() {
@@ -35,7 +35,7 @@ final class ReadingTests: XCTestCase {
 
     /// A step in the leading made 24.5 pt type set shorter lines than 24.4 pt in the same column.
     func testALineNeverGetsShorterAsTheTypeGrows() {
-        for column in [342.0, 627, 880] {
+        for column in [342.0, 570, 880] {
             let sizes = stride(from: 12.0, through: 60, by: 0.1)
             for (smaller, larger) in zip(sizes, sizes.dropFirst()) {
                 XCTAssertLessThanOrEqual(Reading.lineHeight(fontSize: smaller, columnWidth: column, displayScale: 0),
@@ -58,8 +58,8 @@ final class ReadingTests: XCTestCase {
     func testLineHeightIsTheLeadingOnAWholePixel() {
         // Folded, 18 em: 19 × 1.40 = 26.6, which is 80 pixels at 3x, 26.67 pt.
         XCTAssertEqual(Reading.lineHeight(fontSize: body, columnWidth: 342, displayScale: 3), 80.0 / 3, accuracy: 1e-9)
-        // Unfolded, 33 em: 19 × 1.47 = 27.93, which is 84 pixels, 28 pt.
-        XCTAssertEqual(Reading.lineHeight(fontSize: body, columnWidth: 627, displayScale: 3), 28)
+        // Unfolded, 30 em: 19 × 1.47 = 27.93, which is 84 pixels, 28 pt.
+        XCTAssertEqual(Reading.lineHeight(fontSize: body, columnWidth: 570, displayScale: 3), 28)
         XCTAssertEqual(Reading.lineHeight(fontSize: body, columnWidth: 342, displayScale: 2), 26.5)
         for size in stride(from: 12.0, through: 60, by: 0.5) {
             for scale in [1.0, 2, 3] {

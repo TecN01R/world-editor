@@ -3,9 +3,10 @@
 /// and how readily words break. The page, read or edited, and the conversation set their text
 /// by these.
 public enum Reading {
-    /// The longest a line gets, in em: about 66 characters, past which the eye loses its place
-    /// on the way back.
-    public static let measureCap = 33.0
+    /// The longest a line gets, in em: about 64 characters of New York, past which the eye
+    /// loses its place on the way back. (33 em, the first value, measured 70 a line and up
+    /// to 77 on the unfolded Duo, 2026-11-28.)
+    public static let measureCap = 30.0
 
     /// How wide the reading column is on a screen `width` points wide: the width less the margin
     /// at each side, up to `measureCap`.
@@ -18,9 +19,10 @@ public enum Reading {
         columnWidth / fontSize
     }
 
-    /// About how many characters a line of that measure holds: two to the em.
+    /// About how many characters a line of that measure holds: 2.1 to the em in New York
+    /// (measured on the Duo, 2026-11-28: 37 a line at 18 em, 70 at 33).
     public static func charactersPerLine(measureEm: Double) -> Double {
-        2 * measureEm
+        2.1 * measureEm
     }
 
     /// Line height as a multiple of the type size: a longer line needs more room for the eye to

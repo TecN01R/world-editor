@@ -14,7 +14,7 @@ any. The rule numbers are docs/design-review.md's:
     10  every control has a VoiceOver label
     13  the writing's line height is what its measure calls for (docs/design.md, Reading)
     14  no full line of the writing over 68 characters; at the default text size 36 to 40 in a
-        folded column, 60 to 66 in the full 627 pt one
+        folded column, 60 to 66 in the full 570 pt one
     17  read and edited, a page's title and kind sit within 1 pt, and its lines break alike
 
 Rules 13, 14 and 17 read what the app measured of the page (App/Sources/Scenes/SceneMetrics.swift);
@@ -144,7 +144,7 @@ LEADING = [(12, 1.30), (16, 1.40), (24, 1.40), (28, 1.47)]
 LEADING_TOLERANCE = 0.02
 MOST_CHARS = 68
 FOLDED_CHARS, FOLDED_COLUMN = (36, 40), 400   # columns narrower than this are the folded one
-FULL_CHARS, FULL_COLUMN = (60, 66), 627
+FULL_CHARS, FULL_COLUMN = (60, 66), 570
 # Read and edited: the same page, compared for rule 17.
 PAIRS = {"page-read": "page-edit", "page-read-chapter": "page-edit-chapter",
          "page-read-long-title": "page-edit-long-title"}

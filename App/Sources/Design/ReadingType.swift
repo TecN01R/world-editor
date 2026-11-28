@@ -49,8 +49,7 @@ struct ReadingType: Equatable {
     /// A paragraph of the writing as the page sets it. Its `kind` and the kind of the paragraph
     /// after it (`next`, nil for the last) decide its list marker and the room under it.
     @MainActor func attributes(kind: ParagraphKind, before next: ParagraphKind?) -> [NSAttributedString.Key: Any] {
-        [.font: font, .foregroundColor: Ink.ink, .paragraphStyle: paragraphStyle(kind: kind, before: next),
-         .baselineOffset: baselineOffset]
+        [.font: font, .foregroundColor: Ink.ink, .paragraphStyle: paragraphStyle(kind: kind, before: next)]
     }
 
     /// What's typed next in such a paragraph: its attributes, in the bold or italic (`style`)
@@ -149,9 +148,6 @@ struct ReadingType: Equatable {
         text.enumerateAttribute(.font, in: all) { value, range, _ in
             let old = value as? UIFont
             if old?.pointSize != font.pointSize { set(.font, RichText.font(font, RichText.style(of: old)), in: range) }
-        }
-        text.enumerateAttribute(.baselineOffset, in: all) { value, range, _ in
-            if value as? CGFloat != baselineOffset { set(.baselineOffset, baselineOffset, in: range) }
         }
         if changed { text.endEditing() }
         return changed

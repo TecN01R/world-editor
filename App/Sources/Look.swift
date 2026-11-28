@@ -1,3 +1,4 @@
+import DesignTokens
 import SwiftUI
 import UIKit
 
@@ -25,8 +26,9 @@ enum Look {
     /// The one margin at the sides of every screen.
     static let margin: CGFloat = 20
 
-    /// The reading column's greatest width: 33 em of the page font, about 66 characters a line.
-    @MainActor static var measure: CGFloat { 33 * Role.writing.font.pointSize }
+    /// The reading column's greatest width: `Reading.measureCap` em of the page font, about 64
+    /// characters a line.
+    @MainActor static var measure: CGFloat { Reading.measureCap * Role.writing.font.pointSize }
 
     /// The one reading column in `width`: the page, read or edited, and the conversation with its
     /// message bar. The width less the margins, up to `measure`; centred.
