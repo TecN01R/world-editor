@@ -35,12 +35,25 @@ final class TypesetTests: XCTestCase {
         // One typed as a dash already (iOS makes it of two hyphens) is kept the same way.
         XCTAssertEqual(Typeset.printed("I never\(dash)"), "I never\(joiner)\(dash)")
         XCTAssertEqual(Typeset.changes(in: "a\(dash)b"), [Typeset.Change(range: 1..<2, replacement: joiner + dash)])
-        // After a space or at the start there is no word to keep it to; a joiner isn't doubled.
-        XCTAssertEqual(Typeset.printed("word -- word"), "word \(dash) word")
+        // A dash set off by a space is held by a no-break space in that space's place: the line
+        // can still break after the dash.
+        let noBreak = "\u{00A0}"
+        XCTAssertEqual(Typeset.printed("the wind -- or so"), "the wind\(noBreak)\(dash) or so")
+        XCTAssertEqual(Typeset.printed("the wind \(dash) or so"), "the wind\(noBreak)\(dash) or so")
+        XCTAssertEqual(Typeset.changes(in: "ab -- c"), [Typeset.Change(range: 2..<5, replacement: noBreak + dash)])
+        XCTAssertEqual(Typeset.changes(in: "\u{1F30A} \(dash) c"), [Typeset.Change(range: 2..<4, replacement: noBreak + dash)])
+        // At the start, or after more space than one, there is no word to hold it to; and what
+        // already holds it isn't doubled.
         XCTAssertEqual(Typeset.printed("--So it goes"), "\(dash)So it goes")
         XCTAssertEqual(Typeset.printed("\(dash) So it goes"), "\(dash) So it goes")
+        XCTAssertEqual(Typeset.printed(" -- So"), " \(dash) So")
+        XCTAssertEqual(Typeset.printed("word  -- word"), "word  \(dash) word")
         XCTAssertEqual(Typeset.changes(in: "a\(joiner)\(dash)b"), [])
         XCTAssertEqual(Typeset.printed("a\(joiner)--b"), "a\(joiner)\(dash)b")
+        XCTAssertEqual(Typeset.changes(in: "a\(noBreak)\(dash) b"), [])
+        // The quote after a held dash still closes what broke off, or opens what follows.
+        XCTAssertEqual(Typeset.printed(#""Wait --" he said -- "go.""#),
+                       "\u{201C}Wait\(noBreak)\(dash)\u{201D} he said\(noBreak)\(dash) \u{201C}go.\u{201D}")
     }
 
     func testChangesAreUTF16RangesOfTheTextAsTyped() {

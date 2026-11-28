@@ -249,8 +249,8 @@ final class SampleWorldTests: XCTestCase {
         // Typed with straight quotes, hyphens and dots, which print sets every one of its ways.
         XCTAssertFalse(text.contains { "\u{201C}\u{201D}\u{2018}\u{2019}\u{2014}\u{2026}".contains($0) })
         let replacements = Set(Typeset.changes(in: text).map(\.replacement))
-        // A dash after a word keeps to it (a word joiner before it); one after a space stands alone.
-        XCTAssertEqual(replacements, ["\u{201C}", "\u{201D}", "\u{2019}", "\u{2014}", "\u{2060}\u{2014}", "\u{2026}"])
+        // A dash is held to the word before it: by a word joiner, or across a space by a no-break one.
+        XCTAssertEqual(replacements, ["\u{201C}", "\u{201D}", "\u{2019}", "\u{2060}\u{2014}", "\u{00A0}\u{2014}", "\u{2026}"])
         XCTAssertGreaterThanOrEqual(text.components(separatedBy: "--").count - 1, 3)
         XCTAssertGreaterThanOrEqual(text.components(separatedBy: "...").count - 1, 3)
     }

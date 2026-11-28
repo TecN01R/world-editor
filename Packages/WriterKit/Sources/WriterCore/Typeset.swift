@@ -26,8 +26,8 @@ public enum Typeset {
     ///   and after a dash when a word follows; otherwise it closes (” ’);
     /// - an apostrophe after a letter or digit, or before a digit ('90s), is ’;
     /// - two or three hyphens are an em dash (—); one, or four or more (a rule), stay;
-    /// - an em dash, typed or made of hyphens, keeps to what it follows (`joiner`): a line can end
-    ///   with one but never begins with one;
+    /// - an em dash, typed or made of hyphens, keeps to the word it follows (`held`): a line can
+    ///   end with one but never begins with one;
     /// - three dots are an ellipsis (…).
     public static func changes(in text: String) -> [Change] {
         let scalars = Array(text.unicodeScalars)
@@ -38,10 +38,12 @@ public enum Typeset {
         while i < scalars.count {
             let scalar = scalars[i]
             let next = i + 1 < scalars.count ? scalars[i + 1] : nil
+            let earlier = i >= 2 ? scalars[i - 2] : nil   // the one before `previous`, as typed
             // Hyphens and dots count in runs: how many in a row start here.
             var run: Int { scalars[i...].prefix { $0 == scalar }.count }
             var replacement: String?
             var length = 1
+            var back = 0                          // UTF-16 units before `at` the change takes in too
             switch scalar {
             case "\"":
                 replacement = opens(after: previous, before: next) ? "\u{201C}" : "\u{201D}"
@@ -50,11 +52,17 @@ public enum Typeset {
                 replacement = !apostrophe && opens(after: previous, before: next) ? "\u{2018}" : "\u{2019}"
             case "-":
                 length = run
-                if length == 2 || length == 3 { replacement = joiner(after: previous) + "\u{2014}" }
+                if length == 2 || length == 3 {
+                    let hold = held(after: earlier, previous) ?? ("", 0)
+                    replacement = hold.prefix + "\u{2014}"
+                    back = hold.back
+                }
             case "\u{2014}":
                 // Typed as a dash already: iOS makes one of two hyphens as he types.
-                let kept = joiner(after: previous)
-                if !kept.isEmpty { replacement = kept + "\u{2014}" }
+                if let hold = held(after: earlier, previous) {
+                    replacement = hold.prefix + "\u{2014}"
+                    back = hold.back
+                }
             case ".":
                 length = min(run, 3)
                 if length == 3 { replacement = "\u{2026}" }
@@ -62,7 +70,7 @@ public enum Typeset {
                 break
             }
             if let replacement {
-                changes.append(Change(range: at..<(at + length), replacement: replacement))
+                changes.append(Change(range: (at - back)..<(at + length), replacement: replacement))
                 previous = replacement.unicodeScalars.last
             } else {
                 previous = scalars[i + length - 1]
@@ -73,13 +81,24 @@ public enum Typeset {
         return changes
     }
 
-    /// What goes before a dash that follows `previous`: a word joiner (U+2060, no width, no line
-    /// break either side of it) after a word or its punctuation, so the dash can't be carried to
-    /// the start of the next line (a chapter was set with "—”" alone on a line, 2026-11-28).
-    /// Nothing at the start of the text, after a space, or where a joiner already is.
-    private static func joiner(after previous: Unicode.Scalar?) -> String {
-        guard let previous, !previous.properties.isWhitespace, previous != "\u{2060}" else { return "" }
-        return "\u{2060}"
+    /// What holds a dash to the word it follows, so the dash can't be carried to the start of the
+    /// next line (a chapter was set with "—”" alone on a line, and "— or" beginning another,
+    /// 2026-11-28). `earlier` and `previous` are the two scalars before the dash, in order. The
+    /// `prefix` goes before the dash, and the change starts `back` UTF-16 units before it:
+    /// - right after a word or its punctuation, a word joiner (U+2060: no width, no line break
+    ///   either side), back 0;
+    /// - after one space (U+0020) that follows a word, a no-break space in that space's place,
+    ///   back 1.
+    /// Nil where there's nothing to hold it to (the start of the text, a space at the start, more
+    /// space than one, any other space or line break) or a joiner or no-break space is there already.
+    private static func held(after earlier: Unicode.Scalar?, _ previous: Unicode.Scalar?) -> (prefix: String, back: Int)? {
+        guard let previous else { return nil }
+        if previous == " " {
+            guard let earlier, !earlier.properties.isWhitespace else { return nil }
+            return ("\u{00A0}", 1)
+        }
+        guard !previous.properties.isWhitespace, previous != "\u{2060}" else { return nil }
+        return ("\u{2060}", 0)
     }
 
     /// Whether a quote between `previous` and `next` opens rather than closes.

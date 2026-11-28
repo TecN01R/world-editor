@@ -18,9 +18,10 @@ any. The rule numbers are docs/design-review.md's:
         of narrow letters may run longer); at the default text size 36 to 40 in a
         folded column, 60 to 66 in the full 570 pt one
     15  no three lines of the writing in a row end with a hyphen
+    16  read, no line of the writing begins with a dash (print keeps it with the word before)
     17  read and edited, a page's title and kind sit within 1 pt, and its lines break alike
 
-Rules 13, 14, 15 and 17 read what the app measured of the page (App/Sources/Scenes/SceneMetrics.swift);
+Rules 13 to 17 read what the app measured of the page (App/Sources/Scenes/SceneMetrics.swift);
 a scene without those measurements is left out of them. Rule 13 also reads the screenshot
 (<trees>/../<pose>/<scene>.jpg, with ImageMagick), where both are there: what the app says of
 its own layout isn't proof of what it drew.
@@ -184,7 +185,7 @@ def variant(stem):
 
 
 def check_writing(stem, metrics):
-    """Rules 13, 14 and 15, of the page's writing."""
+    """Rules 13 to 16, of the page's writing."""
     writing = metrics.get("writing")
     if not writing:
         return []
@@ -207,6 +208,9 @@ def check_writing(stem, metrics):
     if run >= 3:
         found.append(f"rule 15: {run} of the writing's lines in a row end with a hyphen "
                      f"({writing.get('hyphens', 0)} of its {writing.get('lines', 0)} lines do)")
+    # Read, the page shows print's punctuation; edited, what was typed, which may break anywhere.
+    if stem.startswith("page-read") and writing.get("dashStarts", 0):
+        found.append(f"rule 16: {writing['dashStarts']} of the writing's lines begin with a dash")
     longest, chars, full = writing.get("longest", 0), writing.get("chars", 0), writing.get("full", 0)
     if chars > MOST_CHARS:
         found.append(f"rule 14: the writing's full lines have {chars} characters (median; the longest {longest}), over {MOST_CHARS}")

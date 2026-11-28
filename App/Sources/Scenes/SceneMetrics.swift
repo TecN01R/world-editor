@@ -9,7 +9,7 @@ import UIKit
 ///
 ///     {"scene": "page-read", "title": {"x", "y", "width", "height"}, "kind": {…},
 ///      "writing": {"x", "y", "width", "height", "font", "line", "pitch", "column", "lines",
-///                  "full", "chars", "longest", "hyphens", "hyphenRun", "breaks"}}
+///                  "full", "chars", "longest", "hyphens", "hyphenRun", "dashStarts", "breaks"}}
 ///
 /// Frames are in the window's points, as the page sits before it's scrolled (the editor opens
 /// at its caret, the read view at the top: where each has scrolled to isn't what's compared).
@@ -18,8 +18,9 @@ import UIKit
 /// next: the two differed once); the column's width; how many lines it's laid out in and how
 /// many of those are full (not a paragraph's last); the median and the most characters on a full
 /// line; how many lines end with a hyphen (broken inside a word, or on a hyphen typed there) and
-/// the most of those in a row; and the character offset each line starts at, from TextKit 2's
-/// line fragments. What the screen doesn't show is left out.
+/// the most of those in a row; how many lines after a paragraph's first begin with a dash; and the
+/// character offset each line starts at, from TextKit 2's line fragments. What the screen doesn't
+/// show is left out.
 @MainActor
 enum SceneMetrics {
     enum Part { case title, writing }
@@ -87,7 +88,7 @@ enum SceneMetrics {
         let style = tv.textStorage.attribute(.paragraphStyle, at: 0, effectiveRange: nil) as? NSParagraphStyle
 
         var breaks: [Int] = [], full: [Int] = [], pitches: [CGFloat] = []
-        var hyphens = 0, hyphenRun = 0
+        var hyphens = 0, hyphenRun = 0, dashStarts = 0
         let start = layout.documentRange.location
         layout.enumerateTextLayoutFragments(from: start, options: [.ensuresLayout]) { fragment in
             let paragraph = layout.offset(from: start, to: fragment.rangeInElement.location)
@@ -100,6 +101,11 @@ enum SceneMetrics {
             var run = 0   // lines in a row, so far, that end with a hyphen
             for (i, line) in lines.enumerated() {
                 breaks.append(paragraph + line.characterRange.location)
+                // A dash carried down from the word it followed (one that opens a paragraph is typed there).
+                if i > 0, line.characterRange.location < text.length,
+                   let first = Unicode.Scalar(text.character(at: line.characterRange.location)), "\u{2014}\u{2013}".unicodeScalars.contains(first) {
+                    dashStarts += 1
+                }
                 let end = NSMaxRange(line.characterRange)
                 guard i < lines.count - 1, end <= text.length else { continue }   // a paragraph's last
                 let words = text.substring(with: line.characterRange).trimmingCharacters(in: .whitespacesAndNewlines)
@@ -128,6 +134,7 @@ enum SceneMetrics {
             "longest": full.last ?? 0,
             "hyphens": hyphens,
             "hyphenRun": hyphenRun,
+            "dashStarts": dashStarts,
             "breaks": breaks,
         ]) { $1 }
     }
