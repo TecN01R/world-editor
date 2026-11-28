@@ -157,3 +157,16 @@ struct ReadingType: Equatable {
         return changed
     }
 }
+
+extension UITextView {
+    /// Lays the text out again after its attributes were changed in place (`ReadingType.restyle`).
+    /// TextKit 2 keeps the lines it has already laid out when only attributes change in the
+    /// storage: the first renders showed lines 24.7 pt apart, the height set before the column's
+    /// width was known, under a paragraph style that said 26.67 (2026-11-28).
+    func layOutTextAgain() {
+        guard let layout = textLayoutManager else { return }
+        layout.invalidateLayout(for: layout.documentRange)
+        setNeedsLayout()
+        setNeedsDisplay()
+    }
+}

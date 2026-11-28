@@ -20,7 +20,7 @@ Kevin doesn't choose between design options. Decisions here come from Apple's gu
 |---|---|
 | Lint and its baseline | built |
 | Tokens, text roles, reading type | built for the page, read and edited (`Ink`, `Role`, `ReadingType`, `PageTitleView`); other screens install 2 |
-| Scenes and the render checks | install 1 |
+| Scenes and the render checks | built: 39 scenes (`ci/scenes.txt`), measured by `ci/check_ui.py` |
 | Talk and World tabs, navigation, bars, shared parts on every screen | install 2 |
 | World's front page (new, only mentioned), search | install 3 |
 

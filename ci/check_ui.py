@@ -184,12 +184,18 @@ def check_writing(stem, metrics):
         return []
     found = []
     font, line, column = writing.get("font", 0), writing.get("line", 0), writing.get("column", 0)
+    # What counts is the line height as drawn (`pitch`, from the laid-out lines); what the
+    # paragraph style sets (`line`) only matters when the two disagree: the first renders drew
+    # 24.7 pt lines under a style that said 26.67, and a check of the setting alone passed them.
+    drawn = writing.get("pitch", 0) or line
     if font > 0 and column > 0:
-        em, ratio = column / font, line / font
+        em, ratio = column / font, drawn / font
         want = leading(em)
         if abs(ratio - want) > LEADING_TOLERANCE:
-            found.append(f"rule 13: the writing's lines are {line:g} pt, {ratio:.2f} times its {font:g} pt type, "
+            found.append(f"rule 13: the writing's lines are drawn {drawn:g} pt apart, {ratio:.2f} times its {font:g} pt type, "
                          f"not {want:.2f} for its {em:.1f} em measure")
+        if writing.get("pitch") and abs(writing["pitch"] - line) > 0.5:
+            found.append(f"rule 13: the writing's lines are drawn {writing['pitch']:g} pt apart but its style sets {line:g}")
     longest, chars, full = writing.get("longest", 0), writing.get("chars", 0), writing.get("full", 0)
     if chars > MOST_CHARS:
         found.append(f"rule 14: the writing's full lines have {chars} characters (median; the longest {longest}), over {MOST_CHARS}")

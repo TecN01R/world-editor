@@ -8,13 +8,13 @@ import UIKit
 /// laid out (`report`, `sceneMeasuresKind`); what they are is read off them when it's written.
 ///
 ///     {"scene": "page-read", "title": {"x", "y", "width", "height"}, "kind": {…},
-///      "writing": {"x", "y", "width", "height", "font", "line", "column", "lines", "full",
-///                  "chars", "longest", "breaks"}}
+///      "writing": {"x", "y", "width", "height", "font", "line", "pitch", "column", "lines",
+///                  "full", "chars", "longest", "breaks"}}
 ///
 /// Frames are in the window's points, as the page sits before it's scrolled (the editor opens
 /// at its caret, the read view at the top: where each has scrolled to isn't what's compared).
-/// Of the writing: its font's size and its line height in
-/// points, the column's width, how many lines it's laid out in, how many of those are full (not
+/// Of the writing: its font's size, the line height its paragraph style sets and the
+/// one its laid-out lines are drawn at (`pitch`: they differed once), in points, the column's width, how many lines it's laid out in, how many of those are full (not
 /// a paragraph's last), the median and the most characters on a full line, and the character
 /// offset each line starts at, from TextKit 2's line fragments. What the screen doesn't show is
 /// left out.
@@ -84,12 +84,16 @@ enum SceneMetrics {
         let font = tv.textStorage.attribute(.font, at: 0, effectiveRange: nil) as? UIFont
         let style = tv.textStorage.attribute(.paragraphStyle, at: 0, effectiveRange: nil) as? NSParagraphStyle
 
-        var breaks: [Int] = [], full: [Int] = []
+        var breaks: [Int] = [], full: [Int] = [], pitches: [CGFloat] = []
         let start = layout.documentRange.location
         layout.enumerateTextLayoutFragments(from: start, options: [.ensuresLayout]) { fragment in
             let paragraph = layout.offset(from: start, to: fragment.rangeInElement.location)
             let text = ((fragment.textElement as? NSTextParagraph)?.attributedString.string ?? "") as NSString
             let lines = fragment.textLineFragments
+            // From the top of one laid-out line to the top of the next: the line height as drawn.
+            for (above, below) in zip(lines, lines.dropFirst()) {
+                pitches.append(below.typographicBounds.minY - above.typographicBounds.minY)
+            }
             for (i, line) in lines.enumerated() {
                 breaks.append(paragraph + line.characterRange.location)
                 guard i < lines.count - 1, NSMaxRange(line.characterRange) <= text.length else { continue }   // a paragraph's last
@@ -99,9 +103,11 @@ enum SceneMetrics {
             return true
         }
         full.sort()
+        pitches.sort()
         return box(tv.convert(used, to: nil).offsetBy(dx: 0, dy: scrolled(tv))).merging([
             "font": round2(font?.pointSize ?? 0),
             "line": round2(style?.maximumLineHeight ?? 0),
+            "pitch": round2(pitches.isEmpty ? 0 : pitches[pitches.count / 2]),
             "column": round2(container.size.width - 2 * container.lineFragmentPadding),
             "lines": breaks.count,
             "full": full.count,

@@ -39,17 +39,17 @@ struct PageFields: View {
         // which keeps part of that room under itself (`pageKindLine`).
         let gapBelow = type == nil ? PageMetrics.kindLineToWriting : PageMetrics.aboveWriting
         VStack(alignment: .leading, spacing: 0) {
-            typeMenu(Label {
+            // A kind's name sits where the read view has it, with no symbol before it (it
+            // stood 26 pt further right edited than read); a page without one offers Add Type.
+            typeMenu(Group {
                 if let type {
                     Text(type.name)
                         #if DEBUG
                         .sceneMeasuresKind()   // measured in a scene (Scenes/)
                         #endif
                 } else {
-                    Text("Add Type")
+                    Label("Add Type", systemImage: "square.text.square")
                 }
-            } icon: {
-                Image(systemName: "square.text.square")
             })
             if let type {
                 if !fields.isEmpty {
@@ -188,14 +188,17 @@ private struct FieldValueView: View {
         case .text:
             TextField(field.name, text: text, prompt: Text("Add").font(.body))
                 .role(.value)
+                .accessibilityLabel(field.name)   // VoiceOver read the value alone
                 .focused(focused, equals: field.id)
         case .longText:
             TextField(field.name, text: text, prompt: Text("Add").font(.body), axis: .vertical)
                 .role(.value)
+                .accessibilityLabel(field.name)   // VoiceOver read the value alone
                 .focused(focused, equals: field.id)
         case .number:
             TextField(field.name, value: number, format: .number, prompt: Text("Add").font(.body))
                 .role(.value)
+                .accessibilityLabel(field.name)   // VoiceOver read the value alone
                 .keyboardType(.decimalPad)
                 .focused(focused, equals: field.id)
         case .date:

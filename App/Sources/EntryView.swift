@@ -273,7 +273,7 @@ final class ReadingTextView: UITextView {
         let reading = ReadingType(columnWidth: width, displayScale: traitCollection.displayScale)
         guard reading != self.reading else { return false }
         self.reading = reading
-        reading.restyle(textStorage)
+        if reading.restyle(textStorage) { layOutTextAgain() }
         return true
     }
 }

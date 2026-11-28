@@ -33,7 +33,7 @@ A picture is only a first pass at motion and behaviour: what a still can't show 
 
 **Reading** (crops and the reported measurements)
 13. Line height is 1.40 times the type size folded and 1.47 unfolded (1.30 on very short lines).
-14. A line holds about 36 to 40 characters folded and 60 to 66 unfolded, never over 68.
+14. A line holds about 36 to 40 characters folded and 60 to 66 unfolded (the median of full lines), never over 68 by that measure; one line of narrow letters may run longer.
 15. Ragged right; no stack of three hyphens; no single short word alone on a last line where pushing out could avoid it.
 16. Punctuation as print sets it: curly quotes, true dashes, ellipses.
 17. Read and Edit agree: the title and kind sit within 1 pt of each other, and the writing is set in the same column, type size and line height (its lines may break at different words where reading shows print's punctuation).
