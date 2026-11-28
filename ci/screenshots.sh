@@ -62,13 +62,17 @@ if [ "$POSE" = open ]; then
   DISPLAY_ID="$INNER"
 fi
 
+# Runs a command for at most so many seconds (macOS has no `timeout`): one `axe` or `simctl`
+# call that never returned held a whole job to its 40 minutes (2026-11-28).
+limit() { perl -e 'alarm shift; exec @ARGV or exit 127' "$@"; }
+
 # The screen's accessibility tree, as JSON with its keys in order: axe writes them in no
 # fixed order, so two dumps of the same screen differed byte for byte. Folded, axe can
 # first see the Duo's displays mid-change ("inconsistent screen layout. Try again."), so
 # it is asked again; what it said when it failed is kept in axe-errors-<shard>.txt.
 tree() {
   local tries=0
-  until axe describe-ui --udid "$UDID" 2> "$OUT/axe.err" \
+  until limit 25 axe describe-ui --udid "$UDID" 2> "$OUT/axe.err" \
         | python3 -c 'import json, sys; json.dump(json.load(sys.stdin), sys.stdout, sort_keys=True, indent=1)' > "$1" 2>/dev/null \
         && [ -s "$1" ]; do
     if (( ++tries >= ${2:-3} )); then
@@ -153,7 +157,7 @@ shoot() {
   data=$(container)
   # The last scene's marker and measurements (the app removes them too, but CI may look first).
   [ -z "$data" ] || rm -f "$data/Documents/scene-ready" "$data/Documents/scene-metrics.json"
-  xcrun simctl launch --terminate-running-process "$UDID" "$BUNDLE" "$@" >/dev/null || { echo "   $name: didn't launch"; return 1; }
+  limit 60 xcrun simctl launch --terminate-running-process "$UDID" "$BUNDLE" "$@" >/dev/null || { echo "   $name: didn't launch"; return 1; }
   if ! settle "$shot"; then echo "   $name: never settled (see $name.settle)"; fi
   if [ -n "$tap" ]; then
     local tries=0
@@ -164,8 +168,9 @@ shoot() {
     sleep 1   # the menu's animation
   fi
   sleep 0.7   # the last animation (the keyboard, a push)
-  xcrun simctl io "$UDID" screenshot --display="$DISPLAY_ID" "$shot.png" >/dev/null 2>&1 || echo "   $name: no screenshot"
-  if [ "$TREES" = yes ]; then tree "$shot.json" || echo "   $name: no tree"; fi
+  limit 30 xcrun simctl io "$UDID" screenshot --display="$DISPLAY_ID" "$shot.png" >/dev/null 2>&1 || echo "   $name: no screenshot"
+  # The tree is asked for whatever the first probe found: axe fails some of the time folded.
+  tree "$shot.json" 3 || echo "   $name: no tree"
   # The page's measurements, written with the marker (what ci/check_ui.py checks of the type).
   data=${data:-$(container)}
   if [ -n "$data" ] && [ -s "$data/Documents/scene-metrics.json" ]; then
@@ -210,7 +215,7 @@ ls -l "$OUT" | tail -n +2 | awk '{print $5, $9}' | grep -v settle || true
 
 # If the app crashed in a scene, its shot is of the home screen; the crash reports say why.
 mkdir -p "$OUT/crashes"
-ls -t ~/Library/Logs/DiagnosticReports/*WorldEditor*.ips 2>/dev/null | head -4 | while read -r report; do
+{ ls -t ~/Library/Logs/DiagnosticReports/*WorldEditor*.ips 2>/dev/null || true; } | head -4 | while read -r report; do
   cp "$report" "$OUT/crashes/$SHARD-$(basename "$report")" || true
 done
 rmdir "$OUT/crashes" 2>/dev/null || true

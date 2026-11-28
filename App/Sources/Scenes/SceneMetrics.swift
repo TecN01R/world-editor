@@ -11,7 +11,9 @@ import UIKit
 ///      "writing": {"x", "y", "width", "height", "font", "line", "column", "lines", "full",
 ///                  "chars", "longest", "breaks"}}
 ///
-/// Frames are in the window's points. Of the writing: its font's size and its line height in
+/// Frames are in the window's points, as the page sits before it's scrolled (the editor opens
+/// at its caret, the read view at the top: where each has scrolled to isn't what's compared).
+/// Of the writing: its font's size and its line height in
 /// points, the column's width, how many lines it's laid out in, how many of those are full (not
 /// a paragraph's last), the median and the most characters on a full line, and the character
 /// offset each line starts at, from TextKit 2's line fragments. What the screen doesn't show is
@@ -44,13 +46,27 @@ enum SceneMetrics {
     /// Writes what's on screen now.
     static func write(scene: String) {
         var metrics: [String: Any] = ["scene": scene]
-        if let title, title.window != nil, !title.isHidden { metrics["title"] = box(title.convert(title.bounds, to: nil)) }
-        if let kind { metrics["kind"] = box(kind) }
+        if let title, title.window != nil, !title.isHidden {
+            metrics["title"] = box(title.convert(title.bounds, to: nil).offsetBy(dx: 0, dy: scrolled(title)))
+        }
+        if let kind { metrics["kind"] = box(kind.offsetBy(dx: 0, dy: (writing ?? title).map(scrolled) ?? 0)) }
         if let writing, writing.window != nil, !writing.isHidden, let measured = measure(writing) {
             metrics["writing"] = measured
         }
         guard let data = try? JSONSerialization.data(withJSONObject: metrics, options: [.prettyPrinted, .sortedKeys]) else { return }
         try? data.write(to: file)
+    }
+
+    /// How far the page `view` is on has been scrolled from rest.
+    private static func scrolled(_ view: UIView) -> CGFloat {
+        var next: UIView? = view
+        while let current = next {
+            if let scroll = current as? UIScrollView, scroll.isScrollEnabled {
+                return scroll.contentOffset.y + scroll.adjustedContentInset.top
+            }
+            next = current.superview
+        }
+        return 0
     }
 
     private static func box(_ rect: CGRect) -> [String: Any] {
@@ -83,7 +99,7 @@ enum SceneMetrics {
             return true
         }
         full.sort()
-        return box(tv.convert(used, to: nil)).merging([
+        return box(tv.convert(used, to: nil).offsetBy(dx: 0, dy: scrolled(tv))).merging([
             "font": round2(font?.pointSize ?? 0),
             "line": round2(style?.maximumLineHeight ?? 0),
             "column": round2(container.size.width - 2 * container.lineFragmentPadding),

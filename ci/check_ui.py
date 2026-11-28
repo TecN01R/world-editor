@@ -43,6 +43,8 @@ KEYBOARD_KEYS = {"space", "return", "shift", "delete", "numbers", "Dictate", "Em
 # Stock controls whose own size iOS fixes.
 STOCK_SIZED = {"CheckBox", "Switch", "Link"}
 STOCK_SIZED_LABELS = {"Date Picker"}
+# Scenes whose content is a canvas that pans both ways: what's off its sides is only out of view.
+PANNING = ("connections",)
 
 
 def flatten(node, ancestors=(), out=None):
@@ -79,7 +81,7 @@ def name(e):
     return short(e.get("AXLabel") or e.get("title") or e.get("AXValue") or e.get("AXUniqueId") or "(no label)")
 
 
-def check(tree):
+def check(tree, pans=False):
     elements = flatten(tree)
     if not elements:
         return ["no elements"]
@@ -121,10 +123,13 @@ def check(tree):
         rounded = tuple(round(v) for v in (x, y, w, h))
         labelled = bool(e.get("AXLabel") or e.get("title"))
 
-        # Rule 3: on the screen, and text from the margin.
-        if x < -1 or y < -1 or x + w > width + 1 or y + h > height + 1:
-            found.append(f"rule 3: {kind} “{name(e)}” runs off the screen, {where(e)} (screen {width:.0f}×{height:.0f})")
-        elif kind in TEXT and x < MARGIN - 0.5:
+        # Rule 3: on the screen, and text from the margin. What is scrolled out of view above
+        # or below isn't off the screen, so only what shows is held to its sides; and a canvas
+        # that pans both ways (Connections) is left out.
+        showing = y < height and y + h > 0
+        if showing and not pans and (x < -1 or x + w > width + 1):
+            found.append(f"rule 3: {kind} “{name(e)}” runs off the side of the screen, {where(e)} (screen {width:.0f}×{height:.0f})")
+        elif showing and not pans and kind in TEXT and x < MARGIN - 0.5:
             found.append(f"rule 3: {kind} “{name(e)}” starts {x:.0f} pt from the edge, inside the {MARGIN} pt margin")
 
         # Rule 10: a label, on the control or on something drawn exactly over it.
@@ -220,11 +225,16 @@ def check_pairs(measured):
         a, b = read.get("kind"), edited.get("kind")
         if a and b and abs(a["y"] - b["y"]) > WITHIN:
             found.append((other, f"rule 17: the kind's line starts at {a['y']:g} read ({stem}) and {b['y']:g} edited"))
-        a, b = (read.get("writing") or {}).get("breaks"), (edited.get("writing") or {}).get("breaks")
-        if a is not None and b is not None and a != b:
-            at = next((i for i, (x, y) in enumerate(zip(a, b)) if x != y), min(len(a), len(b)))
-            found.append((other, f"rule 17: the writing's lines break differently read ({stem}, {len(a)} lines) and "
-                                 f"edited ({len(b)} lines), from line {at + 1}"))
+        # The writing is set alike: the same column, type and line height. Its lines needn't
+        # break at the same words, since reading shows print's punctuation (a curly quote, a
+        # true dash) where the editor shows what was typed; but about as many lines.
+        a, b = read.get("writing") or {}, edited.get("writing") or {}
+        if a and b:
+            for key, what in (("column", "column"), ("font", "type size"), ("line", "line height")):
+                if abs(a.get(key, 0) - b.get(key, 0)) > 0.01:
+                    found.append((other, f"rule 17: the writing's {what} is {a.get(key):g} read ({stem}) and {b.get(key):g} edited"))
+            if abs(a.get("lines", 0) - b.get("lines", 0)) > max(1, 0.03 * a.get("lines", 0)):
+                found.append((other, f"rule 17: the writing takes {a.get('lines')} lines read ({stem}) and {b.get('lines')} edited"))
     return found
 
 
@@ -233,7 +243,7 @@ def main(root):
     for path in sorted(p for p in pathlib.Path(root).glob("*/*.json") if not p.name.endswith(".metrics.json")):
         scenes += 1
         try:
-            found = check(json.loads(path.read_text()))
+            found = check(json.loads(path.read_text()), pans=path.stem.startswith(PANNING))
         except (ValueError, KeyError, TypeError) as error:
             found = [f"tree unreadable: {error}"]
         for line in found:

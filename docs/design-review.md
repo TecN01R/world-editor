@@ -36,7 +36,7 @@ A picture is only a first pass at motion and behaviour: what a still can't show 
 14. A line holds about 36 to 40 characters folded and 60 to 66 unfolded, never over 68.
 15. Ragged right; no stack of three hyphens; no single short word alone on a last line where pushing out could avoid it.
 16. Punctuation as print sets it: curly quotes, true dashes, ellipses.
-17. Read and Edit agree: the title, kind and first line sit within 1 pt of each other, and every line breaks at the same word.
+17. Read and Edit agree: the title and kind sit within 1 pt of each other, and the writing is set in the same column, type size and line height (its lines may break at different words where reading shows print's punctuation).
 18. His words are New York and the app's are San Francisco, never mixed within one role.
 
 **Large text and contrast**
