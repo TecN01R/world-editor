@@ -81,9 +81,6 @@ struct EntryView: View {
         let paragraphs = Array(page.paragraphs.reversed().drop { $0.text.allSatisfy(\.isWhitespace) }.reversed())
         // Not in a column yet: the text view sets it for the one it's given (`ReadingTextView`).
         return ReadingType(columnWidth: 0, displayScale: 0).text(of: paragraphs) { paragraph, attributes in
-            #if DEBUG
-            SceneDiagnostics.note(attributes, "the read view's paragraph")
-            #endif
             let text = RichText.attributed(paragraph.text, runs: paragraph.runs, links: paragraph.links, attributes: attributes)
             var at = 0
             for piece in WikiEntry.pieces(of: paragraph.text, linking: library.pages, except: page.id) {

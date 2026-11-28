@@ -32,7 +32,6 @@ for dir in shots/*/; do
     convert "$png" -resize '1400x1400>' -quality 82 "publish/$pose/$name.jpg"
     [ -s "$dir$name.json" ] && cp "$dir$name.json" "publish/trees/$pose/$name.json"
     [ -s "$dir$name.metrics.json" ] && cp "$dir$name.metrics.json" "publish/trees/$pose/$name.metrics.json"   # the page's type, measured
-    [ -s "$dir$name.diagnostics.txt" ] && cp "$dir$name.diagnostics.txt" "publish/trees/$pose/$name.diagnostics.txt"
     [ -s "$dir$name.settle" ] && cp "$dir$name.settle" "publish/trees/$pose/$name.settle"   # how long it took to settle
     if [[ "$name" =~ $READING ]]; then
       # The upper middle of the screen, as large as it was drawn.

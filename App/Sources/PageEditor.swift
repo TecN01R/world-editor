@@ -144,12 +144,7 @@ struct PageEditor: UIViewRepresentable {
             isRendering = true
             defer { isRendering = false }
             let doc = library.document
-            let s = tv.reading.text(of: doc.paragraphs) {
-                #if DEBUG
-                SceneDiagnostics.note($1, "the editor's paragraph, \($0.runs.count) runs, \($0.links.count) links, \($0.placed.count) placed")
-                #endif
-                return RichText.attributed($0, attributes: $1)
-            }
+            let s = tv.reading.text(of: doc.paragraphs) { RichText.attributed($0, attributes: $1) }
             tv.attributedText = s
             shown = doc.paragraphs
             if let selection {   // within the text, which may now be shorter
@@ -670,8 +665,15 @@ final class PageTextView: PlainPasteTextView {
     /// Where the fields end, so the writing starts after them.
     var fieldsExtent = PageFields.Extent() { didSet { if fieldsExtent != oldValue { setNeedsLayout() } } }
 
-    /// How the writing is set for the column it has (`ReadingType`).
-    private(set) var reading = ReadingType(columnWidth: 0, displayScale: 0)
+    /// How the writing was set at the last layout; nil before the first. Optional on purpose:
+    /// iOS makes this view through `usingTextLayoutManager:`, which doesn't run the class's
+    /// property initialisers, so a stored default starts as zeroes. As a `ReadingType` that
+    /// was a null font, and the editor died setting any page with writing (found by the
+    /// first render of the editor's scenes, 2026-11-28).
+    private var laidOut: ReadingType?
+    /// How the writing is set for the column it has (`ReadingType`): as last laid out, or,
+    /// before the first layout, for a column with no width yet.
+    var reading: ReadingType { laidOut ?? ReadingType(columnWidth: 0, displayScale: 0) }
     /// `reading` changed: the column's width (the Duo folded, unfolded or turned), the screen
     /// or the text size. The writing is to be set by it again.
     var onReadingChange: (() -> Void)?
@@ -700,8 +702,8 @@ final class PageTextView: PlainPasteTextView {
         if textContainerInset != inset { textContainerInset = inset }
 
         let reading = ReadingType(columnWidth: column, displayScale: traitCollection.displayScale)
-        if reading != self.reading {
-            self.reading = reading
+        if reading != laidOut {
+            laidOut = reading
             onReadingChange?()
         }
 

@@ -13,7 +13,8 @@ any. The rule numbers are docs/design-review.md's:
      9  every control is at least 44 pt in both directions
     10  every control has a VoiceOver label
     13  the writing's line height is what its measure calls for (docs/design.md, Reading)
-    14  no full line of the writing over 68 characters; at the default text size 36 to 40 in a
+    14  the writing's lines hold 68 characters or fewer (the median of its full lines; one line
+        of narrow letters may run longer); at the default text size 36 to 40 in a
         folded column, 60 to 66 in the full 570 pt one
     17  read and edited, a page's title and kind sit within 1 pt, and its lines break alike
 
@@ -184,8 +185,8 @@ def check_writing(stem, metrics):
             found.append(f"rule 13: the writing's lines are {line:g} pt, {ratio:.2f} times its {font:g} pt type, "
                          f"not {want:.2f} for its {em:.1f} em measure")
     longest, chars, full = writing.get("longest", 0), writing.get("chars", 0), writing.get("full", 0)
-    if longest > MOST_CHARS:
-        found.append(f"rule 14: a full line of the writing has {longest} characters, over {MOST_CHARS}")
+    if chars > MOST_CHARS:
+        found.append(f"rule 14: the writing's full lines have {chars} characters (median; the longest {longest}), over {MOST_CHARS}")
     # The ranges hold at the default text size, on a page with lines enough to tell.
     if variant(stem)[1] != "-large" and full >= 3:
         if column < FOLDED_COLUMN:

@@ -30,7 +30,6 @@ final class SceneStage {
 
     /// At launch, before anything else: the marker left by the scene before goes, with its measurements.
     nonisolated static func clearMarker() {
-        SceneDiagnostics.clear()
         try? FileManager.default.removeItem(at: marker)
         try? FileManager.default.removeItem(at: SceneMetrics.file)
     }

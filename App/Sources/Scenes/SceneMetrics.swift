@@ -103,36 +103,4 @@ extension View {
             .onDisappear { SceneMetrics.report(kind: nil) }
     }
 }
-/// TEMPORARY (2026-11-28): the editor dies copying its text's attributes in every scene
-/// that opens a page with writing. This writes down what each attribute is and whether an
-/// attributed string made from them gives it back, to Documents/scene-diagnostics.txt, which
-/// CI publishes; to be removed once the cause is known.
-@MainActor enum SceneDiagnostics {
-    nonisolated private static var file: URL { URL.documentsDirectory.appendingPathComponent("scene-diagnostics.txt") }
-    private static var written = 0
-
-    nonisolated static func clear() { try? FileManager.default.removeItem(at: file) }
-
-    static func note(_ attributes: [NSAttributedString.Key: Any], _ what: String) {
-        guard LaunchScene.current != nil, written < 6 else { return }
-        written += 1
-        var lines = ["== \(what): \(attributes.count) attributes"]
-        let bridged = attributes as NSDictionary
-        lines.append("bridged count \(bridged.count), keys \(bridged.allKeys.count)")
-        let probe = NSAttributedString(string: "x", attributes: attributes)
-        for (key, value) in attributes.sorted(by: { $0.key.rawValue < $1.key.rawValue }) {
-            let object = value as AnyObject
-            let back = probe.attribute(key, at: 0, effectiveRange: nil)
-            lines.append("\(key.rawValue): swift \(type(of: value)); object \(type(of: object)); "
-                         + "by key \(bridged.object(forKey: key.rawValue) == nil ? "NIL" : "there"); "
-                         + "from the string \(back == nil ? "NIL" : "\(type(of: back!))")")
-        }
-        let text = lines.joined(separator: "\n") + "\n"
-        if let handle = try? FileHandle(forWritingTo: file) {
-            handle.seekToEndOfFile(); handle.write(Data(text.utf8)); try? handle.close()
-        } else {
-            try? Data(text.utf8).write(to: file)
-        }
-    }
-}
 #endif

@@ -91,6 +91,7 @@ enum Role {
             paragraph.minimumLineHeight = lineHeight
             paragraph.maximumLineHeight = lineHeight
             attributes[.paragraphStyle] = paragraph
+            attributes[.baselineOffset] = Reading.baselineOffset(lineHeight: lineHeight, fontLineHeight: font.lineHeight)
         }
         return attributes
     }
