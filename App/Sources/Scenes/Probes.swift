@@ -18,10 +18,22 @@ enum Probe: String, Sendable {
     case tabsTyping = "tabs-typing"
     /// The same with the keyboard up and nothing asked.
     case tabsTypingAutomatic = "tabs-typing-automatic"
+    /// The pushed screen asked to have no title at all (inline, and removed from the bar): what
+    /// is left of the band the title sat in.
+    case tabsNoTitle = "tabs-notitle"
+    /// Typing with only Back, the pinned button and the overflow menu in the bar, and no title.
+    case tabsTypingThree = "tabs-typing-three"
     /// A conversation with a page beside it (`ArrangementView`, split across).
     case pane
     /// The page arriving beside the conversation while it is being typed in.
     case paneTyping = "pane-typing"
+    /// The same, the conversation given the whole width until the page arrives (its share of
+    /// the split set to all of it).
+    case paneTypingRatio = "pane-typing-ratio"
+    /// The same, the split itself only there once the page arrives.
+    case paneTypingConditional = "pane-typing-conditional"
+    /// The page beside the conversation, the two meeting at the fold.
+    case paneFoldLine = "pane-fold-line"
     /// What iOS gives a screen in each pose: size classes, safe areas, margins.
     case insets
     /// A list's title in a tab, large or inline, beside a pinned button: seen in the picture.
@@ -31,6 +43,8 @@ enum Probe: String, Sendable {
     case firstPop = "first-pop"
     /// The bars hidden while typing, as Focus mode would: whether the writing moves.
     case focus
+    /// The same on a screen with no title.
+    case focusNoTitle = "focus-notitle"
     /// A sheet at its medium height over a tab, with Edit and Close in its bar.
     case sheet
     /// Search in the list's own bar, or as a tab of its own.
@@ -156,10 +170,16 @@ struct ProbeRoot: View {
         case .tabs: TabsProbe()
         case .tabsTyping: TabsProbe(typing: true, compression: .prefersToolbarItems)
         case .tabsTypingAutomatic: TabsProbe(typing: true)
+        case .tabsNoTitle: TabsProbe(title: .none)
+        case .tabsTypingThree: TabsProbe(typing: true, compression: .prefersToolbarItems, title: .none, showsPageButton: false)
         case .fold: TabsProbe(typing: true, compression: .prefersToolbarItems, depth: 2, keepsReporting: true)
         case .focus: TabsProbe(typing: true, compression: .prefersToolbarItems, hidesBars: true)
+        case .focusNoTitle: TabsProbe(typing: true, compression: .prefersToolbarItems, hidesBars: true, title: .none)
         case .pane: PaneProbe(typing: false)
         case .paneTyping: PaneProbe(typing: true)
+        case .paneTypingRatio: PaneProbe(typing: true, hides: .byShare)
+        case .paneTypingConditional: PaneProbe(typing: true, hides: .byLeavingOut)
+        case .paneFoldLine: PaneProbe(typing: false, meetsAtFold: true)
         case .insets: InsetsProbe()
         case .titlesLarge: TitlesProbe(mode: .large)
         case .titlesInline: TitlesProbe(mode: .inline)
@@ -208,8 +228,19 @@ private struct ProbeConversation: View {
         ScrollViewReader { scroll in
             List { ProbeRows(noting: "\(name).row20") }
                 .task {
+                    // More than one start: iOS made the conversation again, and what shows of its
+                    // place was put back by this, not kept.
+                    ProbeReport.count("\(name).starts")
                     try? await Task.sleep(for: .milliseconds(300))   // once the list has its rows
                     scroll.scrollTo(20, anchor: .center)
+                }
+                .background {
+                    // What iOS keeps clear around the list: a title's band is its top.
+                    GeometryReader { area in
+                        Color.clear.onChange(of: area.safeAreaInsets, initial: true) {
+                            ProbeReport.note("\(name).safeArea", insets: area.safeAreaInsets)
+                        }
+                    }
                 }
         }
         .safeAreaInset(edge: .bottom) {
@@ -258,6 +289,12 @@ private struct TabsProbe: View {
     var keepsReporting = false
     /// Hides the bars once the keyboard is up, and notes where the content was before and after.
     var hidesBars = false
+    /// The pushed screen's title: large as iOS has it, or asked for none at all.
+    var title = Title.large
+    /// Whether the bar has its second button (Show Page) beside the pinned one and the overflow menu.
+    var showsPageButton = true
+
+    enum Title { case large, none }
 
     @State private var tab = "talk"
     @State private var talk: [Int] = []
@@ -268,7 +305,7 @@ private struct TabsProbe: View {
     @FocusState private var focus: String?
 
     /// Where the Talk tab's conversation is: what a fold, the keyboard or hidden bars may move.
-    private static let places = ["talk.row20", "talk.field"]
+    private static let places = ["talk.row20", "talk.field", "talk.safeArea"]
 
     var body: some View {
         TabView(selection: $tab) {
@@ -316,13 +353,17 @@ private struct TabsProbe: View {
         }
     }
 
-    @ViewBuilder private func pushed(_ title: String, _ name: String) -> some View {
+    @ViewBuilder private func pushed(_ heading: String, _ name: String) -> some View {
+        // (Removing a large title from the bar leaves it where it was: the first round showed it.)
         let screen = ProbeConversation(name: name, text: $text, focus: $focus)
-            .navigationTitle(title)
+            .navigationTitle(heading)
+            .navigationBarTitleDisplayMode(title == .none ? .inline : .automatic)
             .toolbar(removing: .title)
             .toolbar {
                 ToolbarItem(placement: .topBarPinnedTrailing) { Button("New Conversation", systemImage: "square.and.pencil") {} }
-                ToolbarItem(placement: .topBarTrailing) { Button("Show Page", systemImage: "rectangle.righthalf.inset.filled") {} }
+                if showsPageButton {
+                    ToolbarItem(placement: .topBarTrailing) { Button("Show Page", systemImage: "rectangle.righthalf.inset.filled") {} }
+                }
                 ToolbarOverflowMenu {
                     Button("Changes", systemImage: "clock.arrow.circlepath") {}
                     Toggle("Look Things Up", systemImage: "globe", isOn: $lookUp)
@@ -342,40 +383,47 @@ private struct TabsProbe: View {
 
 private struct PaneProbe: View {
     let typing: Bool
+    /// How the page is kept away until it arrives.
+    var hides = Hiding.byEmptying
+    /// The conversation's share of the split set so the two meet at the fold, the display's middle.
+    var meetsAtFold = false
+
+    enum Hiding {
+        /// The split is always there, its second place empty. (The first round: the
+        /// conversation then has half the width and the other half is blank.)
+        case byEmptying
+        /// The split is always there, the conversation's share all of it until the page arrives.
+        case byShare
+        /// The split is only there once the page arrives.
+        case byLeavingOut
+    }
+
     @State private var showsPage = false
     @State private var text = ""
+    @State private var share: CGFloat?
     @FocusState private var focus: String?
 
     var body: some View {
         NavigationStack {
-            ArrangementView {
-                ProbeConversation(name: "pane", text: $text, focus: $focus)
-            } secondary: {
-                if showsPage {
-                    ScrollView {
-                        VStack(alignment: .leading, spacing: 12) {
-                            Text("Old Tamsin").font(.title.bold())
-                            ForEach(1...12, id: \.self) { line in
-                                Text("Line \(line) of the page beside the conversation, long enough to wrap in a narrow column.")
-                            }
-                        }
-                        .padding(20)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+            content
+                .probed("arrangement")
+                .navigationTitle("Conversation")
+                .toolbar(removing: .title)
+                .toolbar {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button("Show Page", systemImage: "rectangle.righthalf.inset.filled") { showsPage.toggle() }
                     }
-                    .probed("secondary")
                 }
-            }
-            .arrangementViewStyle(.split.axes(.horizontal))
-            .probed("arrangement")
-            .navigationTitle("Conversation")
-            .toolbar(removing: .title)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Show Page", systemImage: "rectangle.righthalf.inset.filled") { showsPage.toggle() }
-                }
-            }
         }
         .task {
+            ProbeReport.count("starts")
+            if meetsAtFold, let window = UIApplication.shared.connectedScenes.compactMap({ ($0 as? UIWindowScene)?.keyWindow }).first {
+                // The fold is the window's middle; the split spans the width inside the safe area.
+                let clear = window.safeAreaInsets
+                let fold = (window.bounds.width / 2 - clear.left) / (window.bounds.width - clear.left - clear.right)
+                share = fold
+                ProbeReport.note("share", Double(fold))
+            }
             guard typing else {
                 showsPage = true
                 return ProbeReport.ready()
@@ -389,9 +437,40 @@ private struct PaneProbe: View {
         }
     }
 
+    @ViewBuilder private var content: some View {
+        if hides == .byLeavingOut, !showsPage {
+            conversation
+        } else {
+            ArrangementView {
+                conversation.splitArrangementLayoutRatio(hides == .byShare && !showsPage ? 1 : share)
+            } secondary: {
+                if showsPage { page }
+            }
+            .arrangementViewStyle(.split.axes(.horizontal))
+        }
+    }
+
+    private var conversation: some View {
+        ProbeConversation(name: "pane", text: $text, focus: $focus)
+    }
+
+    private var page: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Old Tamsin").font(.title.bold())
+                ForEach(1...12, id: \.self) { line in
+                    Text("Line \(line) of the page beside the conversation, long enough to wrap in a narrow column.")
+                }
+            }
+            .padding(20)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .probed("secondary")
+    }
+
     private func noteState(_ key: String) {
         ProbeReport.note(key, ["text": text, "focus": focus ?? "none", "keyboard": KeyboardWatch.shared.noted] as [String: Any])
-        ProbeReport.keep(["pane.row20", "pane.field"], as: key)
+        ProbeReport.keep(["pane.row20", "pane.field", "arrangement"], as: key)
     }
 }
 

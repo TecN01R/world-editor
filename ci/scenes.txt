@@ -14,7 +14,8 @@
 #             the app's container when its screen is final, which is when the shot is taken,
 #             with Documents/scene-metrics.json beside it: the page's type, measured.
 #   tap       a control's label to tap before the shot, for an open menu (optional); or
-#             `fold:<n>`: the device folded and unfolded n times under the screen first
+#             `fold:<n>`: the device folded and unfolded n times under the screen first, and
+#             turned on its side and back after every fifth
 #
 # Tier `probe`: a test screen for the Duo (App/Sources/Scenes/Probes.swift, `-probe <name>`),
 # rendered only when a commit names it ("Screenshots: probe-tabs probe-pane").
@@ -81,3 +82,9 @@ probe-sheet                 | probe | closed open | default | -probe sheet
 probe-search                | probe | closed open | default | -probe search
 probe-search-tab            | probe | closed open | default | -probe search-tab
 probe-fold                  | probe | open        | default | -probe fold | fold:20
+probe-tabs-notitle          | probe | closed open | default | -probe tabs-notitle
+probe-tabs-typing-three     | probe | closed open | default | -probe tabs-typing-three
+probe-focus-notitle         | probe | closed open | default | -probe focus-notitle
+probe-pane-typing-ratio     | probe | closed open | default | -probe pane-typing-ratio
+probe-pane-typing-conditional | probe | closed open | default | -probe pane-typing-conditional
+probe-pane-fold-line        | probe | closed open | default | -probe pane-fold-line

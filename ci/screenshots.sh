@@ -63,7 +63,9 @@ if [ "$POSE" = open ]; then
   [ -n "$INNER" ] && [ "$INNER" != "$OUTER" ] || { echo "no inner display on $NAME"; exit 1; }
   limit 60 hinge -d "$UDID" open 2>&1 | sed 's/^/   hinge: /'   # (an unfold that fails ends the job: there'd be nothing to render)
   sleep 3
-  hinge --help 2>&1 | head -40 | sed 's/^/   hinge help: /' || true   # what it can do, for the log
+  # How the simulator holds the device, for the log: one unfolded shard in two has read no
+  # tree at all ("inconsistent screen layout"), and what differs there isn't known yet.
+  limit 20 hinge -d "$UDID" posture 2>&1 | sed 's/^/   posture: /' || true
   DISPLAY_ID="$INNER"
 fi
 
@@ -98,6 +100,7 @@ if [ "$POSE" = open ]; then
     tree "$OUT/unfolded.tmp" 4 && break
     [ "$again" -lt 3 ] || { echo "   (the unfolded screen still can't be read: see axe-errors-$SHARD.txt)"; break; }
     echo "   (the unfolded screen can't be read: folding and unfolding again)"
+    limit 20 hinge -d "$UDID" posture 2>&1 | sed 's/^/   posture: /' || true
     limit 30 hinge -d "$UDID" close 2>&1 | sed 's/^/   hinge: /' || echo "   (hinge didn't close)"
     sleep 2
     limit 30 hinge -d "$UDID" open 2>&1 | sed 's/^/   hinge: /' || echo "   (hinge didn't open)"
@@ -190,6 +193,12 @@ shoot() {
       sleep 1.5
       limit 30 hinge -d "$UDID" open >/dev/null 2>&1 || echo "   $name: fold $fold didn't open"
       sleep 1.5
+      if (( fold % 5 == 0 )); then   # and turned on its side and back, as a hand turns it
+        limit 30 hinge -d "$UDID" rotate left >/dev/null 2>&1 || echo "   $name: fold $fold didn't turn"
+        sleep 1.5
+        limit 30 hinge -d "$UDID" rotate right >/dev/null 2>&1 || echo "   $name: fold $fold didn't turn back"
+        sleep 1.5
+      fi
     done
     sleep 2   # its last measurements, written once a second
   elif [ -n "$tap" ]; then
