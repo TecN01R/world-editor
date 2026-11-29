@@ -16,7 +16,7 @@ struct WorldLeaf: View {
     @Environment(Library.self) private var library
     @Environment(Router.self) private var router
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    /// How far down each page of the trail he is, kept while its screen isn't.
+    /// How far down each screen of the trail he is, kept while the screen isn't.
     @State private var scrolls = TrailScrolls()
 
     var body: some View {
@@ -29,14 +29,15 @@ struct WorldLeaf: View {
             // Only the last two are kept as screens: a page under others is set again at every
             // change to the world, and a trail may be forty long (`Place.longestTrail`).
             ForEach(trail.indices.suffix(2), id: \.self) { depth in
-                screen(trail[depth], scroll: scrolls.scroll(at: depth, of: trail))
+                let scroll = scrolls.scroll(at: depth, of: trail)
+                screen(trail[depth], scroll: scroll)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                     .id(trail[depth])
                     // Another screen taking this one's place at the same depth (the page his
                     // words just went to, beside the conversation): the new one in from the
                     // trailing edge, the old one out by the leading edge.
                     .transition(reduceMotion ? .opacity : .asymmetric(insertion: .move(edge: .trailing), removal: .move(edge: .leading)))
-                    .underRunningHead(name(before: depth, in: trail)) { router.back() }
+                    .underRunningHead(name(before: depth, in: trail), scroll: scroll) { router.back() }
                     .lookBackground()   // over the screen it came from
                     .covered(underFocus || depth != trail.count - 1)
                     .zIndex(Double(depth + 1))
@@ -68,7 +69,7 @@ struct WorldLeaf: View {
         switch route {
         case .page(let id): PageScreen(page: id, scroll: scroll)
         case .connections: WorldMapView { router.follow(to: $0) }
-        case .recentlyDeleted: RecentlyDeleted()
+        case .recentlyDeleted: RecentlyDeleted(scroll: scroll)
         }
     }
 
@@ -90,23 +91,24 @@ private extension View {
     /// A screen with another over it, or Focus mode: not for taps or VoiceOver until it's
     /// uncovered. It stays made, so it is where he left it when he goes back.
     ///
-    /// It is hidden while it's covered and otherwise left alone (`isEnabled`), never told that
-    /// it isn't hidden. In the first render of the two leaves (2026-11-28) the front page's
-    /// menu and every row were still in the accessibility tree under a page, and so was the
-    /// fade under a screen's head, though each was hidden; what a page's scroll view held
-    /// hidden stayed out. That is what an accessibility modifier does on a view of several
-    /// elements: it is handed down to each of them, over what the element says of itself, so
-    /// `accessibilityHidden(false)` above a screen un-hides it. World said that of its screens
-    /// while Focus mode was off, and the leaves' row said it of the leaf in front. Nothing
-    /// says `false` now, and World is an element of its own (`WorldLeaf.body`), where what is
-    /// said of the leaf stops.
+    /// The screen is one thing to VoiceOver, a container of what's on it, and it is that
+    /// container which is hidden. Hidden without being one, the front page stayed in the
+    /// accessibility tree under a page through two renders (2026-11-28), its menu and every
+    /// row: said of a view that is no element itself, "hidden" is handed down to the elements
+    /// SwiftUI finds in it, and a list's rows, which iOS makes, aren't among them. The same
+    /// rows were gone from the tree whenever the whole leaf was hidden (`Leaves`), and the
+    /// leaf is a container (`WorldLeaf.body`). It is hidden while it's covered and otherwise
+    /// left alone (`isEnabled`), never told that it isn't hidden: `accessibilityHidden(false)`
+    /// is handed down too, over what an element inside says of itself.
     func covered(_ covered: Bool) -> some View {
-        allowsHitTesting(!covered).accessibilityHidden(true, isEnabled: covered)
+        allowsHitTesting(!covered)
+            .accessibilityElement(children: .contain)
+            .accessibilityHidden(true, isEnabled: covered)
     }
 }
 
-/// How far down each page of World's trail he has scrolled, by its place in the trail. A page's
-/// screen is let go once two others are over it; going back, it's made again where he left it.
+/// How far down each screen of World's trail he has scrolled, by its place in the trail. A
+/// screen is let go once two others are over it; going back, a page is made again where he left it.
 @MainActor private final class TrailScrolls {
     private var kept: [Int: (route: Place.WorldRoute, scroll: PageScroll)] = [:]
 

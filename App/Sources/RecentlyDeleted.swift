@@ -9,6 +9,8 @@ import WriterCore
 struct RecentlyDeleted: View {
     @Environment(Library.self) private var library
     @Environment(Router.self) private var router
+    /// How far down the list is, for the fade under the line at its head.
+    let scroll: PageScroll
     /// The page whose choices (recover, delete now) are showing.
     @State private var choosing: WriterCore.Document?
 
@@ -25,6 +27,7 @@ struct RecentlyDeleted: View {
                 .contentsRow(above: Spacing.inset, below: Spacing.inset)
         }
         .contentsList()
+        .tracking(scroll)
         // The last of them recovered or gone: nothing to stay for, so back the way he came.
         .onChange(of: library.recentlyDeleted.isEmpty, initial: true) { _, empty in
             if empty, router.place.world.last == .recentlyDeleted { router.back() }

@@ -27,17 +27,25 @@ struct Leaves: View {
     static let widthForTwo: CGFloat = 900
 
     /// Behind the box, from a little above it to the foot of the display: clear at its top,
-    /// all but the leaf's own background by the field's top edge (three tenths of the way down
-    /// at the default text size), so no line reads through the glass. The same fade, shorter,
-    /// ends World at the display's foot where no box stands over it (`footFade`).
+    /// the leaf's own background by the field's top edge (`fadeRamp` down) and from there on,
+    /// so no line reads through the glass or beside it. The same fade, shorter, ends World at
+    /// the display's foot where no box stands over it (`footFade`).
     private static var fade: some View {
         let background = Color(Look.background)
-        return LinearGradient(stops: [.init(color: background.opacity(0), location: 0),
-                                      .init(color: background.opacity(0.96), location: 0.3),
-                                      .init(color: background, location: 1)],
-                              startPoint: .top, endPoint: .bottom)
-            .allowsHitTesting(false)
+        return VStack(spacing: 0) {
+            LinearGradient(colors: [background.opacity(0), background], startPoint: .top, endPoint: .bottom)
+                .frame(height: fadeRamp)
+            background
+        }
+        .allowsHitTesting(false)
     }
+
+    /// How far the fade behind the box takes from clear to the leaf's background: from its top,
+    /// `Spacing.block` above the box, to the field's top edge, the box's own padding further
+    /// down. In points and not a share of the fade's height: at the large text sizes the field
+    /// is taller than the buttons beside it, a share of the way down fell inside the box, and
+    /// a line showed beside the buttons (second review, 2026-11-28).
+    private static let fadeRamp: CGFloat = Spacing.block + Spacing.inset
 
     /// How tall the fade at World's foot is where no box stands over it: the room iOS keeps at
     /// the foot of the display, and a little above it.

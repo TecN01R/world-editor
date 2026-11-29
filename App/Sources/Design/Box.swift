@@ -224,7 +224,7 @@ struct Box: View {
         }
         .glassEffect(.regular.interactive(), in: .circle)
         .tint(.primary)
-        .accessibilityHint("Attach a picture or a file, and the conversation's options")
+        .accessibilityHint("Attach a picture or a file, and the conversation’s options")
         .fileImporter(isPresented: $attaching, allowedContentTypes: AttachedFile.types,
                       allowsMultipleSelection: true, onCompletion: attach)
         .fullScreenCover(isPresented: $scanning) {

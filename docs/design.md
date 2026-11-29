@@ -22,7 +22,7 @@ So the design below is derived, not chosen from options: from everything he has 
 |---|---|
 | Lint and its baseline | built: 14 files still to move onto the design system |
 | Tokens, text roles, reading type | built for the page, read and edited (`Ink`, `Role`, `ReadingType`, `PageTitleView`) |
-| Scenes and the render checks | built: 41 scenes (`ci/scenes.txt`), measured by `ci/check_ui.py` |
+| Scenes and the render checks | built: 42 scenes (`ci/scenes.txt`), measured by `ci/check_ui.py` |
 | Filing after every reply, nothing lost, "she" and "the guild" to the page just talked about | built (install 1) |
 | The two leaves and the box; the world answering first; the front page; a page's head; editing by tapping; Focus over both leaves | built 2026-11-28, rendered; in review (install 2) |
 | Where he is, kept and restored (`Place`, `Router`) | built |
@@ -92,8 +92,8 @@ One row at the foot of the display, over both leaves when folded and under Talk 
 
 - The world's whole conversation in one column, oldest first, opened at its end. A quiet line of the date where a day begins. Earlier conversations of the world, from before there was one, stand above in the order they were had.
 - **What he said:** on the right, raised, in New York.
-- **What his words did:** straight under what he said, at the left, before the reply. One entry for each page his words went to: the page's name, then his sentence as it now stands there, or the fact as a name and its value (a corrected value shows the old one struck through beside the new). A rule down its left edge, no fill. Tapping it turns World to that page, with the sentence marked; each has its own Undo. While his words are being read: "Adding to your pages…". When nothing came of them, nothing shows.
-- **What the companion said:** at the left, plain, San Francisco, with its Markdown shown (headings, lists, tables), written as it comes. Under it, quietly: what it looked up, and what it added to his instructions. While it thinks, "Thinking…" can be opened to read the thought, and "Thought" after (Kevin, 2026-11-24: "That was cool being able to see that").
+- **What his words did:** straight under what he said, at the left, before the reply. One entry for each page his words went to: the page's name, then his sentence as it now stands there, or the fact as a name and its value (a corrected value shows the old one struck through beside the new). A rule down its left edge, no fill. Tapping the page's name turns World to that page, opened at the sentence, which is marked there; each has its own Undo. While his words are being read: "Adding to your pages…". When nothing came of them, nothing shows.
+- **What the companion said:** at the left, plain, San Francisco, with its Markdown shown (headings, lists, tables), written as it comes. Under it, quietly: what it looked up, and what it added to his instructions. While it thinks, "Thinking…" can be opened to read the thought, and "Thought" after (Kevin, 2026-11-24: "That was cool being able to see that"); the arrow that opens it stands beside the word, as quiet as the note.
 - **A reply tried again** (hold it: Try Again) keeps each try: "‹ 2 of 3 ›" under it, and a swipe, turn between them, and the one showing when he answers is the one the conversation goes on from (Kevin, 2026-11-24).
 - A reply never moves what he's reading: sending brings the conversation to its end, and the reply grows below.
 - An empty world shows one line over the field, at the margin: "Talk about your world. What you say becomes its pages." Its front page says "No Pages Yet", and that they are made from what he says.
@@ -104,17 +104,18 @@ One row at the foot of the display, over both leaves when folded and under Talk 
 
 **The front page** is the world at a glance, set as a book's contents:
 - its name, as a title; tapped, the menu of worlds (the stock menu: another world, New World, Rename, Delete);
-- then his pages under each kind, the kind most lately added to first, and within it the page most lately added to first (by his own writing on it, or by words of his that went into it from the conversation): a page's name, and under it one line of his own writing from it. A dot stands by a page that has grown since he last opened it. No cards, rules between rows or disclosure arrows. A kind's heading, held, has its options (its fields, its name, deleting it); a page swiped goes to Recently Deleted;
+- then his pages under each kind, the kind most lately added to first, and within it the page most lately added to first (by his own writing on it, or by words of his that went into it from the conversation): a page's name, and under it one line of his own writing from it. A dot stands by a page that has grown since he last opened it. No cards, rules between rows or disclosure arrows. A kind's heading is set as a page's own headings are (the app's heading, not iOS's dimmer list header) and, held, has its options (its fields, its name, deleting it); a page swiped goes to Recently Deleted;
 - then, quietly at the foot: New Page, Connections, Recently Deleted.
 
 **A page** is read as a wiki's entry is:
-- at its head, one small line, a backward arrow and a name, that leads back the way he came: to the page before, and from the first to the front page, by the world's name. It stays at the top while the page scrolls. Connections and Recently Deleted have the same line;
-- its title; its kind (the line is kept, empty, on a page of no kind, so every page has one rhythm); its facts as names and values (empty ones are not shown);
+- at its head, one small line, a backward arrow and a name, that leads back the way he came: to the page before, and from the first to the front page, by the world's name. It stays at the top while the page scrolls, and what scrolls up under it dissolves over the height of a line, so no line is seen cut through its letters; at rest, nothing is under it and nothing is faded. Connections and Recently Deleted have the same line;
+- its title; its kind (the line is kept, empty, on a page of no kind, so every page has one rhythm); its facts as names and values (empty ones are not shown). A fact whose name and value don't fit side by side (a long value, or large text) is one block: its name's line with its value close under it, the block as a whole the touch target; where the page is edited the block is the value's own control;
 - his writing, set by the reading rules, names leading to their pages;
 - where other pages mention it.
 - Tapping his writing, the title or a fact edits it there, the caret where he tapped: the same page with the keyboard up, nothing moved. Done, or the keyboard going away, ends it. A new page opens ready to write on, the keyboard in its title.
 - A fact reads the same while the page is edited as when it's read, and is changed by tapping it: a date in words opens iOS's calendar, "Yes" or "No" turns to the other, a name opens the menu of names. No pills, switches or arrows stand on the page.
-- Words placed from what he said are marked the same read and edited.
+- Words placed from what he said are marked. Where the page is read, only the ones he has just come for: those his last message put there, or those of the message whose line he tapped in the conversation; and the page opens with them in view, a third of the way down, whether he tapped or they landed beside the conversation. Where it's edited, every placed word is marked.
+- Typing `@` in the writing lists the pages to link, in iOS's own popover with its arrow at the caret (Kevin, 2026-11-22): as wide as the column, under the caret's line or over it where there's more room, clear of the bar over the keyboard; a page's kind beside its name.
 - A name tapped turns to its page, added to the trail. A screen turned to comes in from the trailing edge and goes back out by it.
 
 **Connections and Recently Deleted** are World's own screens, each under the same line at its head, with its title where a page's is, in the app's face. Connections opens with the whole web in view, inside its leaf: where that makes its cards smaller than a touch target they are a picture, and a tap or a pinch brings a place to full size, where a card opens its page. New World asks nothing: it makes "My World" (or the next such name free) and opens it; he renames it from the same menu.
@@ -167,7 +168,7 @@ Grey and white only, iOS's own dark greys one level up (never black), and no acc
 |---|---|---|
 | `surface.base`, `.raised`, `.raised2` | #1C1C1E, #2C2C2E, #3A3A3C | backgrounds; his message's bubble and cards are raised |
 | `ink` | #E6E6E6 | his words, and the companion's replies: a soft white that doesn't glare over a long read |
-| `ink2` | #C2C2C7 | the app's small text: labels, notes, previews, dates, headings |
+| `ink2` | #C2C2C7 | what the app itself says: its sentences, labels, notes, dates, headings; and a preview line |
 | `faint` | iOS's secondary colour | symbols, placeholders, disabled controls, large text only. Too dim for small text |
 | `emphasis` | #FFFFFF | controls, Send, the dot on what's new |
 | `rule`, `ruleStrong` | ink at 20%, 35% | lines and borders |
@@ -189,9 +190,10 @@ His words are New York wherever they show; the app's own words are San Francisco
 | `words.name` | New York Semibold 19/24 | a page's name in a row or card |
 | `words.value` | New York Regular 17/22 | a field's value |
 | `words.line` | New York Regular 17/22, `ink2` | a preview line or a quote under a name |
-| `words.chip` | New York Regular 15/20 | a page's name in a note under a reply |
+| `words.chip` | New York Regular 15/20 | a page's name among the app's small text: in a note under a reply, under a change in Changes, at a screen's head, a page the box found |
 | `ui.title` | San Francisco Bold 28/34 | the title of one of World's own screens: Connections, Recently Deleted |
-| `ui.body` | San Francisco 17/22 (replies 17/24) | the companion's replies; the app's sentences |
+| `ui.body` | San Francisco 17/22, `ink2` | the app's own sentences: an empty screen's, a waiting state's, the line where a reply failed. Never in `ink`, so they aren't taken for his words or the companion's |
+| `ui.reply` | San Francisco 17/24 | the companion's replies |
 | `ui.heading` | San Francisco Semibold 17/22, `ink2` | a heading in scrolling content, Title Case |
 | `ui.label` | San Francisco 15/20, `ink2` | a field's name, a page's kind, a date |
 | `ui.note` | San Francisco 13/18, `ink2` | notes under replies: what was filed, looked up, thought |
@@ -228,15 +230,16 @@ The page, read or edited, and the conversation share one column.
 | `.sheetScaffold` | a sheet's bar and height, for browsing or for editing |
 | `RunningHead`, `ScreenTitle` | the line at the head of a World screen: back the way he came; the title of one of World's own screens |
 | `TitleMenu` | the front page's title, the world's name, with its menu |
-| `ContentsList`, `EntityRow` | the front page as a book's contents; a page in it: its name, one line of its writing, a dot while it's new |
+| `ContentsList`, `EntityRow` | the front page as a book's contents; a page in it: its name, one line of its writing (its place kept where there is none yet), a dot after the name's last word while it's new |
 | `PageTitle`, `ReadingType` | a page's title; his writing set by the reading rules |
+| `inFactRow`, `FactBlock` | a fact's name and value side by side in a row, or stacked as one block where they don't fit |
 | `Landing`, `DayLine` | what his words did (a page's name, his sentence or the fact, Undo, a rule at its left); the line where a day begins in the conversation |
 | `FocusControls` | Exit Focus and Done over the writing in Focus mode |
 | `EmptyState` | what's missing and how it fills: by talking |
 | `UndoButton` | Undo |
 | `Symbols` | one symbol a meaning |
 
-Still set by hand, to move here: the message bubble and reply text, the notes under a reply, the cards of Connections.
+Still set by hand, to move here: the message bubble and reply text, the notes under a reply (and the thought that opens from one), the cards of Connections, the lines of the Changes sheet.
 
 Stock buttons, lists, menus, alerts and sheets are used as they are, never wrapped.
 

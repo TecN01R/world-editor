@@ -98,7 +98,7 @@ final class Companion {
     #if canImport(llama)
     static let modelName = LlamaModel.name
     #else
-    static let modelName = "Apple's on-device model"   // the simulator: llama.cpp's framework has no build for it
+    static let modelName = "Apple’s on-device model"   // the simulator: llama.cpp's framework has no build for it
     #endif
     /// The model isn't on the phone, and the author hasn't asked for it yet:
     /// the companion offers the download and does nothing else until then.

@@ -13,6 +13,10 @@ import DesignTokens
 ///
 /// Zoomed out past `reach`, what the content holds is too small to touch. It is then made
 /// without its controls (`content(false)`), and a tap brings the place tapped to full size.
+///
+/// The zoom is UIKit's, a transform on the content's view that SwiftUI isn't told of. So the
+/// content is made of views, never one `Canvas` over all of it: a canvas draws only what it
+/// takes to be on the display, at full size, and zoomed out the rest of it stayed blank.
 struct ZoomingScroll<Content: View>: UIViewRepresentable {
     /// How big the content is at full size.
     let size: CGSize

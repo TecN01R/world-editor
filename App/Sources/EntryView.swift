@@ -32,6 +32,8 @@ struct EntryView: View {
         // The writing starts `aboveWriting` under what heads the page. The kind's line, where it's
         // the last of that, keeps part of the room under itself (`pageKindLine`).
         let aboveWriting = facts.isEmpty ? PageMetrics.kindLineToWriting : PageMetrics.aboveWriting
+        // Turned to for the words a message put here: the writing brings them into view.
+        let reveals = router.revealing == page.id
         PageScroller(scroll: scroll) { viewport in
             // Down the page by `PageMetrics`, as the editor has it (`PageTextView`, `PageFields`).
             VStack(alignment: .leading, spacing: 0) {
@@ -51,8 +53,12 @@ struct EntryView: View {
                     // A page of no kind keeps the kind's line, empty: every page then has one
                     // rhythm down from its title, and its writing is where the editor has it
                     // (which offers Add Type on that line), so nothing moves when Edit begins.
-                    Color.clear
-                        .frame(height: 0)
+                    // The editor's own label, unseen, so the line is as tall as the editor's
+                    // at every text size: with nothing on it, it was 16 pt shorter at the
+                    // large one.
+                    Label("Add Type", systemImage: Symbols.kind)
+                        .role(.label)
+                        .hidden()
                         .pageKindLine()
                         .accessibilityHidden(true)
                 }
@@ -60,11 +66,11 @@ struct EntryView: View {
                     factRows(facts)
                 }
                 if let text {
-                    PageWriting(text: text, onTap: editWriting)
+                    PageWriting(text: text, reveals: reveals, onTap: editWriting)
                         .padding(.top, aboveWriting)
                 } else if facts.isEmpty {
                     Text("Nothing more is known of it yet. Talk about it, and what you say gathers here.")
-                        .foregroundStyle(.ink2)
+                        .role(.body)
                         .padding(.top, aboveWriting)
                         .contentShape(.rect)
                         .onTapGesture(perform: editAtEnd)
@@ -85,6 +91,14 @@ struct EntryView: View {
             .readingColumn()
             // Tapping his words edits them; VoiceOver has it as an action of the page.
             .accessibilityAction(named: "Edit", editAtEnd)
+        }
+        // The writing has been told by now (it is set in the same pass), or there is none to
+        // show them in: either way the asking is over.
+        .onChange(of: reveals, initial: true) { _, reveals in
+            guard reveals else { return }
+            DispatchQueue.main.async { [router, id = page.id] in
+                if router.revealing == id { router.revealing = nil }
+            }
         }
     }
 
@@ -148,10 +162,10 @@ struct EntryView: View {
         }
     }
 
-    /// The facts as the editor's field rows (`PageFields`), in the same rows (`inFactRow`): each
-    /// name beside its value, the two centred on the row, while the two columns fit; else the
-    /// name above its value. A tap on either edits the fact; a page it holds is a name, and
-    /// leads to that page.
+    /// The facts as the editor has them (`PageFields`): each name beside its value, the two
+    /// centred on a row (`inFactRow`), while the two columns fit; else each fact one block, its
+    /// name over its value (`FactBlock`). A tap on a fact edits it; a page it holds is a name,
+    /// and leads to that page.
     private func factRows(_ facts: [(field: FieldDefinition, value: FieldValue)]) -> some View {
         ViewThatFits(in: .horizontal) {
             Grid(alignment: .leading, horizontalSpacing: PageMetrics.factColumnSpacing,
@@ -165,10 +179,12 @@ struct EntryView: View {
             }
             VStack(alignment: .leading, spacing: PageMetrics.factRowSpacing) {
                 ForEach(facts, id: \.field.id) { fact in
-                    VStack(alignment: .leading, spacing: Spacing.tight) {
-                        name(fact.field).inFactRow(alignment: .bottomLeading)   // by its own value
+                    if case .page = fact.value {
+                        // Its value leads to the page it names: the fact's own name edits it.
+                        FactBlock { name(fact.field).onTapGesture { editFact(fact.field) } } value: { value(fact.value) }
+                    } else {
+                        FactBlock { name(fact.field) } value: { value(fact.value) }
                             .onTapGesture { editFact(fact.field) }
-                        valueSide(fact.value, of: fact.field)
                     }
                 }
             }
@@ -258,9 +274,7 @@ private struct PageScroller<Content: View>: View {
         ScrollView { content(viewport) }
             .scrollPosition($position)
             .scrollEdgeEffectStyle(.soft, for: .bottom)   // softened under the box, as the conversation is
-            .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, offset in
-                scroll.offset = offset
-            }
+            .tracking(scroll)
             .onScrollGeometryChange(for: CGFloat.self) {
                 $0.containerSize.height - $0.contentInsets.top - $0.contentInsets.bottom
             } action: { _, height in
@@ -276,6 +290,8 @@ private struct PageWriting: UIViewRepresentable {
     @Environment(Library.self) private var library
     @Environment(Router.self) private var router
     let text: NSAttributedString
+    /// The page was turned to for the words marked in it: they are brought into view.
+    let reveals: Bool
     let onTap: (Int) -> Void
 
     func makeCoordinator() -> Coordinator { Coordinator(library: library, router: router, onTap: onTap) }
@@ -307,6 +323,7 @@ private struct PageWriting: UIViewRepresentable {
     func updateUIView(_ tv: ReadingTextView, context: Context) {
         context.coordinator.onTap = onTap
         tv.show(text)
+        if reveals { tv.revealMarked() }
     }
 
     func sizeThatFits(_ proposal: ProposedViewSize, uiView tv: ReadingTextView, context: Context) -> CGSize? {
@@ -381,6 +398,48 @@ final class ReadingTextView: UITextView {
     /// How the writing is set now; nil until it's measured for a column.
     private var reading: ReadingType?
 
+    /// Whether the marked words are to be brought into view once the writing is laid out, and
+    /// whether by scrolling there in his sight (the page was already showing) or opening there.
+    private var reveal: (wanted: Bool, animated: Bool) = (false, false)
+
+    /// Brings the words marked as just placed (`RichText`'s highlight) into view, once the
+    /// writing is laid out on the screen: the page was turned to for them (`Router.revealing`).
+    func revealMarked() {
+        guard !reveal.wanted else { return }
+        reveal = (true, window != nil)
+        setNeedsLayout()
+    }
+
+    /// The scroll view the page is read in is scrolled so the first of the marked words stands
+    /// a third of the way down what shows of it, clear of the fades at the head and over the
+    /// box; left alone where they are in view already. `tries` more turns of the run loop are
+    /// waited while the page around the writing isn't laid out yet.
+    private func bringMarkedIntoView(animated: Bool, tries: Int = 3) {
+        var view = superview
+        while let above = view, !(above is UIScrollView) { view = above.superview }
+        guard let scroller = view as? UIScrollView, window != nil else { return }
+        var marked: NSRange?
+        textStorage.enumerateAttribute(.textHighlightStyle, in: NSRange(location: 0, length: textStorage.length)) { value, range, stop in
+            if value != nil { marked = range; stop.pointee = true }
+        }
+        guard let marked, let from = position(from: beginningOfDocument, offset: marked.location),
+              let to = position(from: from, offset: marked.length), let range = textRange(from: from, to: to) else { return }
+        let lines = selectionRects(for: range).map(\.rect).filter { !$0.isNull && !$0.isEmpty }
+        guard let first = lines.first else { return }
+        let words = convert(lines.dropFirst().reduce(first) { $0.union($1) }, to: scroller)
+        guard scroller.contentSize.height >= words.maxY || tries == 0 else {
+            DispatchQueue.main.async { [weak self] in self?.bringMarkedIntoView(animated: animated, tries: tries - 1) }
+            return
+        }
+        let insets = scroller.adjustedContentInset, clear = Spacing.section
+        let top = scroller.contentOffset.y + insets.top, shows = scroller.bounds.height - insets.top - insets.bottom
+        guard words.minY < top + clear || words.maxY > top + shows - clear else { return }
+        let lead = max(clear, (shows - words.height) / 3)
+        let least = -insets.top, most = max(least, scroller.contentSize.height - scroller.bounds.height + insets.bottom)
+        let y = min(max(words.minY - lead - insets.top, least), most)
+        scroller.setContentOffset(CGPoint(x: scroller.contentOffset.x, y: y), animated: animated)
+    }
+
     /// Shows `text`, unless it's what is showing.
     func show(_ text: NSAttributedString) {
         guard text != source else { return }
@@ -403,6 +462,12 @@ final class ReadingTextView: UITextView {
         // Laid out in a column, or on a screen, it wasn't last measured for: set for this one,
         // and measured again.
         if bounds.width > 0, set(for: bounds.width) { invalidateIntrinsicContentSize() }
+        if reveal.wanted, window != nil, bounds.width > 0 {
+            let animated = reveal.animated
+            reveal = (false, false)
+            // A turn of the run loop on: the page around the writing is laid out in this one.
+            DispatchQueue.main.async { [weak self] in self?.bringMarkedIntoView(animated: animated) }
+        }
     }
 
     /// Sets the writing for a column `width` wide, if it isn't; returns whether it had to.

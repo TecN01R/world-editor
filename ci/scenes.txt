@@ -32,12 +32,12 @@ talk-long            | full | closed open | default                | -scene talk
 talk-finding         | core | closed open | default large          | -scene talk-finding
 talk-to-world        | core | closed      | default                | -scene talk | World
 talk-to-page         | core | closed open | default                | -scene talk-failed | Map of the Coast
-world-to-talk        | core | closed      | default                | -scene world | Conversation
+world-to-talk        | core | closed      | default                | -scene world | Talk
 world-to-page        | core | closed      | default                | -scene world | Mara, Keeps the lighthouse.
 world-to-new-page    | core | closed      | default                | -scene world-empty | New Page
 world-to-connections | core | closed      | default                | -scene world-empty | Connections
 page-back            | core | closed      | default                | -scene page-read | Back to Breakwater
-page-tap-to-edit     | core | closed open | default                | -scene page-read | Writing
+page-tap-to-edit     | core | closed open | default                | -scene page-read-notes | Writing
 
 world                | core | closed open | default large contrast | -scene world
 world-empty          | full | closed open | default                | -scene world-empty
@@ -59,6 +59,7 @@ page-edit-chapter    | core | closed open | default large          | -scene page
 page-edit-long-title | core | closed open | default large          | -scene page-edit-long-title
 page-new             | full | closed open | default                | -scene page-new
 page-mention         | full | closed open | default                | -scene page-mention
+page-mention-end     | full | closed open | default                | -scene page-mention-end
 
 focus                | core | closed open | default large          | -scene focus
 focus-controls       | core | closed open | default large          | -scene focus-controls

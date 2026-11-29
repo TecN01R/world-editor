@@ -11,7 +11,7 @@ import WriterCore
 /// lists the empty ones. Stock controls throughout, without glass: the HIG
 /// keeps Liquid Glass out of the content layer. They sit down the page as where
 /// it is read (`EntryView`), and each thing tapped is a touch target tall
-/// (`pageKindLine`, `inFactRow`).
+/// (`pageKindLine`, `inFactRow`, `FactBlock`).
 struct PageFields: View {
     /// Where the fields end, for the writing under them: how tall they are, and the room to
     /// leave between them and it.
@@ -50,7 +50,7 @@ struct PageFields: View {
                         .sceneMeasuresKind()   // measured in a scene (Scenes/)
                         #endif
                 } else {
-                    Label("Add Type", systemImage: "square.text.square")
+                    Label("Add Type", systemImage: Symbols.kind)
                 }
             }, empty: all.filter { !visible.contains($0.id) })
             if let type, !fields.isEmpty {
@@ -63,13 +63,14 @@ struct PageFields: View {
                                 .modifier(FieldRow(field: field, type: type))
                         }
                     }
+                    // Stacked, a fact is one block, its name over its value, and all of it is the
+                    // value's control (`FactBlock`): a tap on its name changes the value too. The
+                    // field itself is edited from the kind's menu, or the fact's own when held.
                     VStack(alignment: .leading, spacing: PageMetrics.factRowSpacing) {
                         ForEach(fields) { field in
-                            VStack(alignment: .leading, spacing: Spacing.tight) {
-                                name(field, alignment: .bottomLeading)   // by its own value
-                                valueView(field)
-                            }
-                            .modifier(FieldRow(field: field, type: type))
+                            FieldValueView(field: field, value: value(field), focused: $focused, place: .block)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .modifier(FieldRow(field: field, type: type))
                         }
                     }
                 }
@@ -124,19 +125,20 @@ struct PageFields: View {
         .sensoryFeedback(.selection, trigger: library.document.type)
     }
 
-    /// The field's name: tap to edit the field (Kevin, 2026-11-24); hold for the row's
-    /// menu, which also removes it from the type.
-    private func name(_ field: FieldDefinition, alignment: Alignment = .leading) -> some View {
+    /// The field's name beside its value: tap to edit the field (Kevin, 2026-11-24); hold for
+    /// the row's menu, which also removes it from the type.
+    private func name(_ field: FieldDefinition) -> some View {
         Button { library.fieldsRequest = .editField(field.id) } label: {
-            Text(field.name).role(.label).inFactRow(alignment: alignment)
+            Text(field.name).role(.label).inFactRow()
         }
         .buttonStyle(.plain)
         .accessibilityLabel(field.name)
         .accessibilityHint("Edits this field. Touch and hold for more.")
     }
 
+    /// The field's value beside its name.
     private func valueView(_ field: FieldDefinition) -> some View {
-        FieldValueView(field: field, value: value(field), focused: $focused, inRow: true)
+        FieldValueView(field: field, value: value(field), focused: $focused, place: .row)
             .inFactRow()
             .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -164,42 +166,46 @@ private struct FieldRow: ViewModifier {
 }
 
 /// A field's value: the standard control for its kind, without its label
-/// (the name sits beside it).
+/// (the name sits beside it), or with its name over it as part of the control
+/// where the two are stacked (`FactBlock`).
 private struct FieldValueView: View {
+    /// Where the value stands.
+    enum Place {
+        /// In a sample of the control (the Kind picker's), which keeps iOS's own look and size.
+        case sample
+        /// Beside its name in a fact's row on a page: each of its buttons and menus is a row
+        /// tall to the touch.
+        case row
+        /// Under its name in a fact's block on a page (`FactBlock`): the block, name and all,
+        /// is the control's label, so a tap anywhere on the fact changes it.
+        case block
+    }
+
     @Environment(Library.self) private var library
     @Environment(Router.self) private var router
     let field: FieldDefinition
     @Binding var value: FieldValue?
     let focused: FocusState<UUID?>.Binding
-    /// In a fact's row on a page, where each of its buttons and menus is a row tall to the
-    /// touch, and a value reads as it does where the page is read until he taps it: a date in
-    /// words, "Yes" or "No", a name with no arrows beside it. The page is then the same page
-    /// with the keyboard up, not a form (review of the first render, 2026-11-28). A sample of
-    /// the control (the Kind picker's) keeps iOS's own look and size.
-    var inRow = false
+    var place = Place.sample
     /// The calendar is up, to change a date.
     @State private var pickingDate = false
+
+    /// On a page a value reads as it does where the page is read until he taps it: a date in
+    /// words, "Yes" or "No", a name with no arrows beside it. The page is then the same page
+    /// with the keyboard up, not a form (review of the first render, 2026-11-28).
+    private var onPage: Bool { place != .sample }
 
     var body: some View {
         switch field.kind {
         case .text:
-            TextField(field.name, text: text, prompt: Text("Add").font(.body))
-                .role(.value)
-                .accessibilityLabel(field.name)   // VoiceOver read the value alone
-                .focused(focused, equals: field.id)
+            typed(TextField(field.name, text: text, prompt: Text("Add").font(.body)))
         case .longText:
-            TextField(field.name, text: text, prompt: Text("Add").font(.body), axis: .vertical)
-                .role(.value)
-                .accessibilityLabel(field.name)   // VoiceOver read the value alone
-                .focused(focused, equals: field.id)
+            typed(TextField(field.name, text: text, prompt: Text("Add").font(.body), axis: .vertical))
         case .number:
-            TextField(field.name, value: number, format: .number, prompt: Text("Add").font(.body))
-                .role(.value)
-                .accessibilityLabel(field.name)   // VoiceOver read the value alone
-                .keyboardType(.decimalPad)
-                .focused(focused, equals: field.id)
+            typed(TextField(field.name, value: number, format: .number, prompt: Text("Add").font(.body))
+                .keyboardType(.decimalPad))
         case .date:
-            if case .date(let date)? = value, inRow {
+            if case .date(let date)? = value, onPage {
                 // In words, as it reads; tapped, iOS's own calendar under it.
                 Button { pickingDate = true } label: { target(Text(reads).role(.value)) }
                     .buttonStyle(.plain)
@@ -228,9 +234,9 @@ private struct FieldValueView: View {
             }
         case .toggle:
             let isOn = Binding { if case .toggle(true)? = value { true } else { false } } set: { value = .toggle($0) }
-            if inRow {
+            if onPage {
                 Toggle(field.name, isOn: isOn)
-                    .toggleStyle(WordToggleStyle())   // "Yes" or "No", as it reads; a tap changes it
+                    .toggleStyle(WordToggleStyle(stacked: place == .block))   // "Yes" or "No", as it reads; a tap changes it
                     .accessibilityLabel(field.name)
                     .sensoryFeedback(.selection, trigger: value)
             } else {
@@ -251,7 +257,7 @@ private struct FieldValueView: View {
                     }
                 }
                 // (Its page is opened from the name where the page is read; here the name changes it.)
-                if let id = page.wrappedValue, !inRow {
+                if let id = page.wrappedValue, !onPage {
                     Button { router.follow(to: id) } label: {
                         target(Label("Open", systemImage: "arrow.up.right").labelStyle(.iconOnly))
                     }
@@ -265,9 +271,35 @@ private struct FieldValueView: View {
         Typeset.printed(value?.display { id in library.pages.first { $0.id == id }?.heading } ?? "")
     }
 
-    /// A button's or menu's label: a row tall to the touch where it's in a fact's row.
+    /// A value that is typed: in his words' face, named for VoiceOver (which read the value
+    /// alone), and given the keyboard when its fact is asked for. In a fact's block its name
+    /// stands over it, and a tap on the name or beside the value puts the keyboard in it; a tap
+    /// on the value itself is the text field's own, the caret where he tapped.
+    @ViewBuilder private func typed(_ control: some View) -> some View {
+        let control = control
+            .role(.value)
+            .accessibilityLabel(field.name)
+            .focused(focused, equals: field.id)
+        if place == .block {
+            FactBlock { Text(field.name).accessibilityHidden(true) } value: { control }   // (the text field says its name)
+                .background {
+                    Color.clear
+                        .contentShape(.rect)
+                        .onTapGesture { focused.wrappedValue = field.id }
+                }
+        } else {
+            control
+        }
+    }
+
+    /// A button's or menu's label: in a fact's row, a row tall to the touch; in a fact's block,
+    /// the whole block, the fact's name over the value.
     @ViewBuilder private func target(_ label: some View) -> some View {
-        if inRow { label.inFactRow() } else { label }
+        switch place {
+        case .sample: label
+        case .row: label.inFactRow()
+        case .block: FactBlock { Text(field.name) } value: { label }
+        }
     }
 
     /// A pull-down like a menu-style Picker (value in the tint, white here, per
@@ -283,13 +315,13 @@ private struct FieldValueView: View {
             target(HStack(spacing: Spacing.tight) {
                 if let current {
                     // A page's name underlined, as the link it is where the page is read.
-                    Text(Typeset.printed(current)).role(.value).lineLimit(1).underline(field.kind == .page && inRow)
+                    Text(Typeset.printed(current)).role(.value).lineLimit(1).underline(field.kind == .page && onPage)
                 } else {
                     Text("Choose")
                 }
                 // The arrows only where there's nothing chosen yet, or in a sample of the control:
                 // a value on a page reads as it does where the page is read.
-                if current == nil || !inRow { Image(systemName: "chevron.up.chevron.down").imageScale(.small) }
+                if current == nil || !onPage { Image(systemName: "chevron.up.chevron.down").imageScale(.small) }
             })
         }
         .sensoryFeedback(.selection, trigger: selection.wrappedValue)
@@ -350,7 +382,7 @@ struct TypeFieldsSheet: View {
                     if fields.isEmpty {
                         Text("Add a field to give every \(name) page a place for it.")
                     } else {
-                        Text("Removing a field takes it off every \(name) page. What's filled in is kept, and comes back if you add the field again.")
+                        Text("Removing a field takes it off every \(name) page. What’s filled in is kept, and comes back if you add the field again.")
                     }
                 }
                 Section {

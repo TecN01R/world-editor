@@ -13,10 +13,36 @@ enum EditStart: Equatable {
     case writing
 }
 
-/// How far down a page he has scrolled, handed from the page read to the page edited and back,
-/// so the page stays where it is when the keyboard comes and goes (docs/design.md, World).
-@MainActor final class PageScroll {
-    var offset: CGFloat = 0
+/// How far down one of World's screens he has scrolled. A page's is handed from the page read to
+/// the page edited and back, so the page stays where it is when the keyboard comes and goes
+/// (docs/design.md, World); and the fade under the line at the screen's head follows it
+/// (`underRunningHead`).
+@MainActor @Observable final class PageScroll {
+    /// Points down from the screen's top. Not watched: it changes at every frame of a scroll.
+    @ObservationIgnored var offset: CGFloat = 0 {
+        didSet {
+            // In eighths, so the fade is set again nine times as it comes in, not at every frame.
+            let under = (max(0, min(1, offset / Self.comesIn)) * 8).rounded() / 8
+            if under != underHead { underHead = under }
+        }
+    }
+    /// How much of the fade under the screen's head shows, from none to all of it (0 to 1):
+    /// none while the screen rests at its top, all once what heads the screen is going under.
+    private(set) var underHead: CGFloat = 0
+
+    /// How far the screen scrolls while the fade comes in, in points: less than the room above
+    /// a title's letters (`PageMetrics.aboveTitle` and the title's own), so it's all there
+    /// before anything reaches the head.
+    private static let comesIn: CGFloat = 12
+}
+
+extension View {
+    /// Keeps `scroll` up to date with how far down this scroll view is.
+    func tracking(_ scroll: PageScroll) -> some View {
+        onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, offset in
+            scroll.offset = offset
+        }
+    }
 }
 
 /// Edit mode: the whole page with the keyboard up (docs/design.md, World), with real paragraph
@@ -381,14 +407,14 @@ struct PageEditor: UIViewRepresentable {
         }
 
         /// Puts the `@` menu by the caret, in the page's own leaf and clear of the bar over the
-        /// keyboard (docs/design-review.md, 8 and 22): as wide as the page's column, under the
-        /// caret's line where two of its rows fit above the bar, else over the line if there is
-        /// more room there; and no taller than that room, its rows scrolling. iOS places a
-        /// popover against the whole display, and there this one lay across the fold, over the
-        /// bar and down to the keyboard. So it has no arrow, which leaves its place to the page
-        /// (iOS centres such a popover on the point it's given), and the display's margins for
-        /// it are drawn in to the page above the bar, should iOS move it at all. Called whenever
-        /// its place may have changed: its rows, the caret, the page scrolled or laid out again.
+        /// keyboard (docs/design-review.md, 8 and 22): as wide as the page's column, its arrow
+        /// at the caret (Kevin, 2026-11-22, chose the arrow), under the caret's line where two
+        /// of its rows fit, else on the side with more room; and no taller than that room, its
+        /// rows scrolling. The list is given its size and its side here, so it lies where the
+        /// page means it to whatever iOS makes of the rest; the display's margins for it are
+        /// drawn in to the column above the bar besides, should iOS move it at all (left to the
+        /// whole display, iOS laid it across the fold and over the bar). Called whenever its
+        /// place may have changed: its rows, the caret, the page scrolled or laid out again.
         /// Returns whether there is a place for it now.
         @discardableResult private func placeMentionMenu() -> Bool {
             guard let menu = mentionMenu, let tv = textView, let page = tv.superview as? PageView, let window = tv.window,
@@ -398,7 +424,8 @@ struct PageEditor: UIViewRepresentable {
             // view's own coordinates (which scroll with it, as the caret's do).
             let side = (tv.bounds.width - Look.column(tv.bounds.width)) / 2
             let room = tv.convert(page.clearOfBar, from: page).insetBy(dx: side, dy: Spacing.gap)
-            let under = room.maxY - caret.maxY - Spacing.tight, over = caret.minY - Spacing.tight - room.minY
+            // What is left for its rows on each side of the caret's line, past its arrow.
+            let under = room.maxY - caret.maxY - MentionMenu.arrow, over = caret.minY - MentionMenu.arrow - room.minY
             // The caret's line is out of sight, or there is no room either side of it. Scrolled
             // away by hand: no menu until he types on. Otherwise typing has just moved the line
             // and the page is about to bring it back into view: the menu waits where it is for
@@ -409,21 +436,24 @@ struct PageEditor: UIViewRepresentable {
                 return false
             }
             let goesUnder = under >= menu.leastHeight || under >= over
-            let height = menu.height(within: goesUnder ? under : over)
-            let place = CGRect(x: room.minX, y: goesUnder ? caret.maxY + Spacing.tight : caret.minY - Spacing.tight - height,
-                               width: room.width, height: height)
-            // The page above its bar, as far in from each side of the display as it lies:
-            // measured from the display's safe area, which iOS keeps a popover inside too, so
-            // the two are never counted twice and the room is never less than `place` needs.
-            let leaf = page.convert(page.clearOfBar, to: nil), safe = window.safeAreaInsets
-            let margins = UIEdgeInsets(top: max(0, leaf.minY - safe.top), left: max(0, leaf.minX - safe.left),
-                                       bottom: max(0, window.bounds.maxY - leaf.maxY - safe.bottom),
-                                       right: max(0, window.bounds.maxX - leaf.maxX - safe.right))
-            let middle = CGRect(x: place.midX, y: place.midY, width: 0, height: 0)
-            guard menu.preferredContentSize != place.size || popover.sourceRect != middle
+            let size = CGSize(width: room.width, height: menu.height(within: goesUnder ? under : over))
+            let arrow: UIPopoverArrowDirection = goesUnder ? .up : .down   // the arrow points back at the caret
+            // The column above the bar, as margins in from the display's edges. iOS keeps a
+            // popover inside the safe area and above the keyboard by itself and takes these
+            // margins in from there, so they are measured from there too. (Measured from the
+            // display's foot instead, the keyboard's height was taken off twice: the list was
+            // left a strip at the head of the page, 17 pt of it folded, and lay over the
+            // title. Second render, 2026-11-28.)
+            let column = tv.convert(room, to: nil), safe = window.safeAreaInsets
+            let foot = min(window.bounds.maxY - safe.bottom, page.convert(page.keyboardLayoutGuide.layoutFrame, to: nil).minY)
+            let margins = UIEdgeInsets(top: max(0, column.minY - safe.top), left: max(0, column.minX - safe.left),
+                                       bottom: max(0, foot - column.maxY),
+                                       right: max(0, window.bounds.maxX - safe.right - column.maxX))
+            guard menu.preferredContentSize != size || popover.sourceRect != caret || popover.permittedArrowDirections != arrow
                     || popover.popoverLayoutMargins != margins else { return true }
-            menu.preferredContentSize = place.size
-            popover.sourceRect = middle
+            menu.preferredContentSize = size
+            popover.sourceRect = caret
+            popover.permittedArrowDirections = arrow
             popover.popoverLayoutMargins = margins
             popover.containerView?.setNeedsLayout()   // a popover already up moves there
             return true
@@ -449,7 +479,7 @@ struct PageEditor: UIViewRepresentable {
             guard selection.isEmpty, p.link(at: caret.offset) == nil,
                   let mention = Mention.query(in: p.text, caret: caret.offset) else { return [] }
             func item(_ page: WriterCore.Document) -> MentionMenu.Item {
-                MentionMenu.Item(title: page.heading, date: page.modified) { [weak self] in
+                MentionMenu.Item(title: page.heading, kind: library.type(of: page)?.name) { [weak self] in
                     self?.link(to: page.id, title: page.heading, replacing: mention.range, in: caret.index)
                 }
             }

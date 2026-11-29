@@ -99,7 +99,6 @@ struct CompanionPanel: View {
             if nothingSaid, companion.state == .idle, companion.download == nil, !companion.needsDownload {
                 Text("Talk about your world. What you say becomes its pages.")
                     .role(.body)
-                    .foregroundStyle(.ink2)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .readingColumn()
                     .padding(.bottom, Spacing.gap)
@@ -140,19 +139,23 @@ struct CompanionPanel: View {
     /// What it looked up in the real world for a reply, under it: the words that left the
     /// phone, exactly, and the articles it read (iOS's own menu of links, opened in Safari).
     @ViewBuilder private func lookedUp(_ lookup: LookedUp) -> some View {
-        let label = Label("Searched Wikipedia for \u{201C}\(lookup.query)\u{201D}", systemImage: "globe")
-        Group {
-            if lookup.sources.isEmpty {
-                label
-            } else {
-                Menu {
-                    ForEach(lookup.sources, id: \.url) { source in Link(source.title, destination: source.url) }
-                } label: { label.frame(minHeight: Sizing.minimumTarget).contentShape(.rect) }   // a touch target tall
-            }
+        let label = note(Text("Searched Wikipedia for \u{201C}\(lookup.query)\u{201D}"), systemImage: "globe")
+        if lookup.sources.isEmpty {
+            label
+        } else {
+            Menu {
+                ForEach(lookup.sources, id: \.url) { source in Link(source.title, destination: source.url) }
+            } label: { label.frame(minHeight: Sizing.minimumTarget).contentShape(.rect) }   // a touch target tall
         }
-        .font(.footnote)
-        .foregroundStyle(.secondary)
-        .tint(.secondary)
+    }
+
+    /// A note in the conversation (docs/design.md, Type: `ui.note`), under a reply or, for a
+    /// file's name, over his message: the app's small text beside its symbol, which is faint,
+    /// as symbols are. Both are set on the note itself, so it reads the same where it is a
+    /// button's or a menu's label, which would otherwise take the controls' white.
+    private func note(_ words: Text, systemImage: String) -> some View {
+        Label { words } icon: { Image(systemName: systemImage).foregroundStyle(.faint) }
+            .role(.note)
     }
 
     /// A reply. Its latest, unanswered one can be tried again (hold it), and
@@ -194,13 +197,10 @@ struct CompanionPanel: View {
             }
             ForEach(Array((turn.instructions?[turn.question] ?? []).enumerated()), id: \.offset) { _, instruction in
                 Button { router.showing = .instructions } label: {
-                    Label("Added to Instructions: \u{201C}\(instruction)\u{201D}", systemImage: "text.badge.plus")
+                    note(Text("Added to Instructions: \u{201C}\(instruction)\u{201D}"), systemImage: "text.badge.plus")
                         .frame(minHeight: Sizing.minimumTarget)   // a touch target tall
                         .contentShape(.rect)
                 }
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .tint(.secondary)
                 .accessibilityHint("Opens your instructions for the companion")
             }
             if versions.count > 1 {
@@ -212,8 +212,7 @@ struct CompanionPanel: View {
                     versionButton("Next Version", "chevron.right") { show(at + 1) }
                         .disabled(at == versions.count - 1)
                 }
-                .font(.footnote)
-                .foregroundStyle(.secondary)
+                .role(.note)
                 // The first arrow's glyph on the column's edge, where the reply's words begin:
                 // its touch area is a target wide, and stood the glyph a third of that in. No
                 // further out than the margin has room for, however large the text.
@@ -250,9 +249,7 @@ struct CompanionPanel: View {
                 if let picture = document.picture {
                     PictureThumbnail(url: companion.pictures?.appendingPathComponent(picture))
                 } else {
-                    Label(document.name, systemImage: "doc.text")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
+                    note(Text(document.name), systemImage: "doc.text")
                 }
             }
             if !text.isEmpty {
@@ -274,11 +271,13 @@ struct CompanionPanel: View {
     /// How far in from the left the author's messages start, leaving the left to the companion.
     private static let authorInset: CGFloat = 48
 
-    /// An arrow beside "2 of 3", with the HIG's minimum touch size.
+    /// An arrow beside "2 of 3", with the HIG's minimum touch size: faint, as the notes'
+    /// other symbols are, beside the note's words.
     private func versionButton(_ title: LocalizedStringKey, _ symbol: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Label(title, systemImage: symbol)
                 .labelStyle(.iconOnly)
+                .foregroundStyle(.faint)
                 .frame(minWidth: arrowSize, minHeight: arrowSize)
                 .contentShape(.rect)
         }
@@ -320,8 +319,12 @@ struct CompanionPanel: View {
                 let here = lines.filter { $0.page == name }
                 let made = here.first(where: \.isNew)
                 let id = here.lazy.compactMap(\.action.page).first { id in library.pages.contains { $0.id == id } }
+                // The sentences this message put there: marked on the page, and where it opens.
+                let placed = Set(here.compactMap { line -> UUID? in
+                    if case .placed(let placement) = line.action { placement.id } else { nil }
+                })
                 Landing(name: Typeset.printed(name), note: made.map { ["New page", $0.type].compactMap { $0 }.joined(separator: " · ") },
-                        open: id.map { id in { router.show(page: id) } }) {
+                        open: id.map { id in { open(id, at: placed) } }) {
                     ForEach(here, id: \.self) { line in
                         // Each thing his words did has its own Undo, a touch target, beside it.
                         HStack(alignment: .center, spacing: Spacing.gap) {
@@ -332,6 +335,13 @@ struct CompanionPanel: View {
                 }
             }
         }
+    }
+
+    /// Turns World to `page` at the sentences a message put there, which are the ones marked
+    /// on it from then on (`Library.fresh`); to its top where the message put none.
+    private func open(_ page: UUID, at placed: Set<UUID>) {
+        if !placed.isEmpty { library.fresh = placed }
+        router.show(page: page, atWords: !placed.isEmpty)
     }
 
     /// One thing his words did there: a fact as its name and value, his sentence as it stands,
@@ -365,14 +375,18 @@ struct CompanionPanel: View {
             ContentUnavailableView {
                 Label("Download Paused", systemImage: "arrow.down.circle")
             } description: {
-                Text("The connection dropped. It picks up where it left off.")
+                Text("The connection dropped. It picks up where it left off.").role(.body)
             } actions: { resumeDownload }
         case .failed:
             ContentUnavailableView {
                 Label("The Companion Couldn’t Reply", systemImage: "exclamationmark.bubble")
             } actions: { tryAgain }
         case .unavailable(let reason):
-            ContentUnavailableView("Companion Unavailable", systemImage: "bubble.left", description: Text(reason))
+            ContentUnavailableView {
+                Label("Companion Unavailable", systemImage: "bubble.left")
+            } description: {
+                Text(reason).role(.body)
+            }
         case .thinking:
             if partialReply == nil, partialReasoning == nil {   // then its thoughts and words appear in the conversation
                 ContentUnavailableView {
@@ -404,7 +418,7 @@ struct CompanionPanel: View {
                     if companion.reading == nil {
                         Image(systemName: "circle.fill")
                             .font(.footnote)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.faint)
                             .symbolEffect(.pulse, options: .repeating)
                             .accessibilityLabel("Writing")
                     }
@@ -416,12 +430,12 @@ struct CompanionPanel: View {
                 thinking
             }
         case .unavailable(let reason):
-            Text(reason).foregroundStyle(.secondary)
+            Text(reason).role(.body)
         case .failed:
-            Text("The companion couldn't reply.").foregroundStyle(.secondary)
+            Text("The companion couldn’t reply.").role(.body)
             tryAgain
         case .downloadPaused:
-            Text("The download’s connection dropped.").foregroundStyle(.secondary)
+            Text("The download’s connection dropped.").role(.body)
             resumeDownload
         case .idle:
             EmptyView()
@@ -434,22 +448,19 @@ struct CompanionPanel: View {
         return reasoning
     }
 
-    /// What it thought before a reply: collapsed, like the AI apps' "Thinking"
-    /// (a stock disclosure group); open it to read the reasoning.
+    /// What it thought before a reply: collapsed, like the AI apps' "Thinking" (iOS's
+    /// disclosure group, drawn as the other notes under a reply are: `NoteDisclosure`); open
+    /// it to read the reasoning.
     private func reasoning(_ text: String, done: Bool) -> some View {
         DisclosureGroup {
             Text(text)
-                .font(.footnote)
-                .foregroundStyle(.secondary)
+                .role(.note)
                 .frame(maxWidth: .infinity, alignment: .leading)
         } label: {
-            Label(done ? "Thought" : "Thinking…", systemImage: "lightbulb")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
+            note(Text(done ? "Thought" : "Thinking…"), systemImage: "lightbulb")
                 .symbolEffect(.pulse, options: .repeating, isActive: !done)
-                .frame(minHeight: Sizing.minimumTarget)   // a touch target tall
         }
-        .tint(.secondary)
+        .disclosureGroupStyle(NoteDisclosure())
     }
 
     /// The reply so far, once it has any words.
@@ -468,9 +479,7 @@ struct CompanionPanel: View {
             "Reading your world…"
         }
         return ProgressView(value: fraction) {
-            Text(label)
-                .font(.footnote)
-                .foregroundStyle(.secondary)
+            Text(label).role(.note)
         }
         .frame(minWidth: 0, idealWidth: 240, maxWidth: 240, alignment: .leading)
     }
@@ -478,7 +487,7 @@ struct CompanionPanel: View {
     private var thinking: some View {
         Image(systemName: "ellipsis")
             .font(.footnote)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(.faint)
             .symbolEffect(.variableColor.iterative, options: .repeating)
             .accessibilityLabel("Thinking")
     }
@@ -491,8 +500,9 @@ struct CompanionPanel: View {
         } description: {
             // With why it couldn't go ahead last time, if it couldn't (too little free space).
             Text("The companion runs on your phone, so nothing you write leaves it. It needs a one-time download"
-                 + (companion.downloadSize.map { " of \($0.formatted(.byteCount(style: .file)))" } ?? "") + "."
+                 + (companion.downloadSize.map { " of \(Self.fileSize($0))" } ?? "") + "."
                  + (companion.downloadNote.map { "\n\n" + $0 } ?? ""))
+                .role(.body)
         } actions: {
             // Its word in the leaf's own dark: every control is white here, and a prominent
             // button's white shape had a white word on it (review of the first render, 2026-11-28).
@@ -504,12 +514,19 @@ struct CompanionPanel: View {
         }
     }
 
+    /// A file's size as iOS words it ("3.11 GB"), its number held to its unit by a no-break
+    /// space, so a line never ends between the two ("3.11", and "GB." alone under it; review,
+    /// 2026-11-28).
+    private static func fileSize(_ bytes: Int64) -> String {
+        bytes.formatted(.byteCount(style: .file)).replacingOccurrences(of: " ", with: "\u{00A0}")
+    }
+
     /// The model's one-time download, centred like any of iOS's waiting states.
     private func downloading(_ download: Download) -> some View {
         ContentUnavailableView {
             Label("Downloading the Companion", systemImage: "arrow.down.circle")
         } description: {
-            Text("A one-time download. It keeps going if you leave the app.")
+            Text("A one-time download. It keeps going if you leave the app.").role(.body)
         } actions: {
             // The bar, with Foundation's sizes and time left centred under it, as
             // the title and description above are (a stock ProgressView's own
@@ -519,9 +536,8 @@ struct CompanionPanel: View {
             VStack(spacing: 8) {
                 ProgressView(value: Double(download.done), total: Double(max(download.total, 1)))
                 Text(download.detail)
-                    .font(.footnote)
                     .monospacedDigit()
-                    .foregroundStyle(.secondary)
+                    .role(.note)
                     .multilineTextAlignment(.center)
             }
             .frame(minWidth: 0, idealWidth: 280, maxWidth: 280)
@@ -544,5 +560,34 @@ struct CompanionPanel: View {
 
     private func scrollToEnd() {
         withAnimation { position.scrollTo(edge: .bottom) }
+    }
+}
+
+/// A note under a reply that opens to show more, as the companion's thought does: iOS's
+/// disclosure group, drawn as the notes are. The arrow that says it opens stands beside the
+/// note's words, faint and at their size, and points down while it is open. (iOS's own stands
+/// at the row's far edge in the controls' white, heavier than the note it belongs to; review,
+/// 2026-11-28.) The whole row opens and closes it, as iOS's does, and VoiceOver hears which
+/// it is.
+private struct NoteDisclosure: DisclosureGroupStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Button {
+                withAnimation(.smooth(duration: Motion.standard)) { configuration.isExpanded.toggle() }
+            } label: {
+                HStack(spacing: Spacing.tight) {
+                    configuration.label
+                    Image(systemName: configuration.isExpanded ? Symbols.opened : Symbols.opens)
+                        .foregroundStyle(.faint)
+                        .accessibilityHidden(true)
+                }
+                .role(.note)   // the arrow at the note's size
+                .frame(maxWidth: .infinity, minHeight: Sizing.minimumTarget, alignment: .leading)   // a touch target tall
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)   // the note keeps its own colours
+            .accessibilityValue(configuration.isExpanded ? "Expanded" : "Collapsed")
+            if configuration.isExpanded { configuration.content }
+        }
     }
 }

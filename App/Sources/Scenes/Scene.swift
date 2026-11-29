@@ -133,6 +133,14 @@ struct LaunchScene: Sendable {
             world(.page(made.id), .focus)
             scene.caretAtEnd = true
         }
+        /// A page of `lines` in Edit mode, the keyboard up and the caret at the end of the last
+        /// (its `@Ma`, so the @ menu is open).
+        func mention(_ lines: String...) {
+            scene.pages = [Document(id: mentionPage, title: "To Ask", paragraphs: lines.map { Paragraph(text: $0) })]
+            page(mentionPage, .edit)
+            scene.keyboard = true
+            scene.caretAtEnd = true
+        }
         switch name {
         // The conversation
         case "talk": break
@@ -175,12 +183,14 @@ struct LaunchScene: Sendable {
             page(newPage, .edit)
         case "page-mention":
             // Typing a link to Mara: the @ menu is open at the caret.
-            scene.pages = [Document(id: mentionPage, title: "To Ask", paragraphs: [
-                Paragraph(text: "Before the bell rings again:"), Paragraph(text: "Ask @Ma"),
-            ])]
-            page(mentionPage, .edit)
-            scene.keyboard = true
-            scene.caretAtEnd = true
+            mention("Before the bell rings again:", "Ask @Ma")
+        case "page-mention-end":
+            // The same at the end of a line low on the page: the menu stands over the line,
+            // its arrow at the caret, and stays in the column.
+            mention("Before the bell rings again:",
+                    "Who wound the clockwork the night the Petrel was lost.",
+                    "Whether the lamp was lit at all.",
+                    "And what the keeper saw, ask @Ma")
         // Focus mode
         case "focus": focus(threeParagraphs)
         case "focus-controls": focus(threeParagraphs); scene.shows = .focusControls

@@ -10,10 +10,19 @@ public enum PageMetrics {
     /// The least a row of facts is tall, its name and its value centred on it: a touch target,
     /// since where the page is edited each of the two is tapped.
     public static let factRowMinHeight = Sizing.minimumTarget
-    /// Between one row of facts and the next: nothing. Their own height parts them.
+    /// Between one fact and the next, rows or blocks: nothing. Their own height parts them.
     public static let factRowSpacing = 0.0
     /// Between the facts' columns.
     public static let factColumnSpacing = 16.0
+    /// Where a fact's name and value don't fit side by side, the name stands over the value and
+    /// the two are one block, which as a whole is the touch target. From the name's line to the
+    /// value under it.
+    public static let factNameToValue = 4.0
+    /// Above the name and under the value of such a block: what a row keeps above and below its
+    /// name's line. So blocks are parted by their own height, as rows are, a name stands much
+    /// nearer its own value than the fact above it, and a page of blocks starts and ends where
+    /// a page of rows does.
+    public static let factBlockInset = 12.0
     /// Above the writing, after what heads the page.
     public static let aboveWriting = 24.0
     /// Before a heading in the writing, to part it from the section above.

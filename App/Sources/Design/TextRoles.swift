@@ -20,14 +20,16 @@ enum Role {
     case value
     /// A preview line or a quote under a name.
     case line
-    /// A page's name in a note under a reply.
+    /// A page's name among the app's small text: in a note under a reply, under a change in
+    /// Changes, at a screen's head, a page the box found.
     case chip
 
     // The app's own, in San Francisco.
 
     /// The title of one of World's own screens, Connections and Recently Deleted (`ScreenTitle`).
     case screenTitle
-    /// The app's sentences.
+    /// The app's own sentences: an empty screen's, a waiting state's, the line where a reply
+    /// failed. In `ink2`, so they are never taken for his words or the companion's.
     case body
     /// The companion's replies: `body` with more room between lines.
     case reply
@@ -56,12 +58,12 @@ enum Role {
         }
     }
 
-    /// `ink` for his words and what's read at length; `ink2` for the app's small text and a
-    /// preview line.
+    /// `ink` for his words, the companion's replies and a screen's title; `ink2` for what the
+    /// app itself says (its sentences, headings, labels, notes) and a preview line.
     var color: UIColor {
         switch self {
-        case .title, .writing, .name, .value, .chip, .screenTitle, .body, .reply: Ink.ink
-        case .line, .heading, .label, .note: Ink.ink2
+        case .title, .writing, .name, .value, .chip, .screenTitle, .reply: Ink.ink
+        case .line, .body, .heading, .label, .note: Ink.ink2
         }
     }
 

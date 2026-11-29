@@ -22,9 +22,14 @@ extension View {
             .listRowSeparator(.hidden)
     }
 
-    /// A heading of such a list: iOS's own, on the page's left edge as the rows are.
+    /// A heading of such a list: on the page's left edge as the rows are, and in the app's
+    /// own heading (`ui.heading`), as a page's "Mentioned In" is. (iOS's own header is its
+    /// secondary grey, too dim for text this size, and the two headings didn't match: both
+    /// reviews, 2026-11-28. A deviation from stock, listed in docs/stock-deviations.md.)
     func contentsHeading() -> some View {
-        listRowInsets(.horizontal, Spacing.margin)
+        role(.heading)
+            .textCase(nil)
+            .listRowInsets(.horizontal, Spacing.margin)
     }
 }
 

@@ -205,7 +205,7 @@ struct AppleModel: CompanionModel {
             case .available: return nil
             case .unavailable(.appleIntelligenceNotEnabled): return "Turn on Apple Intelligence in Settings to use the companion."
             case .unavailable(.modelNotReady): return "Apple Intelligence is still getting ready. Try again in a little while."
-            case .unavailable: return "Apple Intelligence isn't available on this phone."
+            case .unavailable: return "Apple Intelligence isn’t available on this phone."
             }
             #else
             return "Needs iOS 26 or later."

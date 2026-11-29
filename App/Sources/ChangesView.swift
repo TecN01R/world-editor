@@ -27,7 +27,6 @@ struct ChangesView: View {
                     TimelineRow(mark: .point, top: i > 0) {
                         HStack(alignment: .firstTextBaseline) {
                             Ago(date: turn.filed?.date ?? turn.answered ?? turn.asked)
-                                .font(.subheadline).foregroundStyle(.secondary)
                             Spacer(minLength: 8)
                             UndoPointButton(newest: i == 0, label: Text("what “\(message)” changed")) {
                                 companion.rewindChain(to: turn.id)
@@ -41,8 +40,8 @@ struct ChangesView: View {
                 }
                 if !moments.isEmpty, let first = conversation.turns.first {
                     TimelineRow(mark: .start, bottom: false) {
-                        Text("Conversation began").font(.subheadline)
-                        Ago(date: first.asked).font(.subheadline).foregroundStyle(.secondary)
+                        Text("Conversation began").role(.label)
+                        Ago(date: first.asked)
                     }
                     .accessibilityElement(children: .combine)
                 }
@@ -51,8 +50,14 @@ struct ChangesView: View {
             .environment(\.defaultMinListRowHeight, 0)
             .overlay {
                 if moments.isEmpty {   // all undone while it's open
-                    ContentUnavailableView("No Changes", systemImage: "clock.arrow.circlepath",
-                                           description: Text("What the companion adds to your pages from this conversation shows here."))
+                    ContentUnavailableView {
+                        Label("No Changes", systemImage: "clock.arrow.circlepath")
+                    } description: {
+                        // The app's own sentence, in its role's `ink2`: iOS's own grey here is
+                        // too dim for text this size.
+                        Text("What the companion adds to your pages from this conversation shows here.")
+                            .role(.body)
+                    }
                 }
             }
             .lookBackground()
@@ -80,10 +85,12 @@ struct ChangesView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     change.detail
                     // A change to another page says which (a world conversation's are all elsewhere).
-                    if action.page != page { change.page }
+                    if action.page != page, let name = change.page {
+                        Text(name.words).role(name.isHis ? .chip : .label)
+                    }
                 }
             } icon: {
-                Image(systemName: change.symbol).foregroundStyle(.secondary)
+                Image(systemName: change.symbol).foregroundStyle(.faint)
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(change.spoken)
@@ -117,7 +124,7 @@ struct FieldTimeline: View {
             if elsewhere {
                 TimelineRow(mark: .point, top: false) {
                     value(now)
-                    Text("Now, changed outside this conversation").font(.subheadline).foregroundStyle(.secondary)
+                    Text("Now, changed outside this conversation").role(.label)
                 }
                 .accessibilityElement(children: .combine)
             }
@@ -132,14 +139,14 @@ struct FieldTimeline: View {
                             }
                         }
                     }
-                    Text("“\(change.message)”").font(.authored(.footnote)).foregroundStyle(.secondary).lineLimit(3)
-                    Ago(date: change.date, current: i == 0 && !elsewhere).font(.subheadline).foregroundStyle(.secondary)
+                    Text("“\(change.message)”").role(.line).lineLimit(3)   // what he said, quoted under the value it gave
+                    Ago(date: change.date, current: i == 0 && !elsewhere)
                 }
             }
             if let oldest = history.last {
                 TimelineRow(mark: .start, bottom: false) {
                     value(oldest.action.was)
-                    Text("Before").font(.subheadline).foregroundStyle(.secondary)
+                    Text("Before").role(.label)
                 }
                 .accessibilityElement(children: .combine)
             }
@@ -148,7 +155,7 @@ struct FieldTimeline: View {
         .environment(\.defaultMinListRowHeight, 0)
         .lookBackground()
         .navigationTitle(library.schema.fields.first { $0.id == key.field }?.name ?? "Field")
-        .navigationSubtitle(library.pageName(key.page))
+        .navigationSubtitle(library.pageName(key.page).inline)
         .toolbarVerticalBehavior(.disabled)   // as the Changes it's pushed from
         .overlay {
             if history.isEmpty {   // all undone while it's open
@@ -157,8 +164,14 @@ struct FieldTimeline: View {
         }
     }
 
-    private func value(_ value: FieldValue?) -> Text {
-        value.map { Text(library.filedValue($0)).font(.authored(.body)) } ?? Text("Empty").foregroundStyle(.secondary)
+    /// A value the field held, in his words as the page shows them (`words.value`); for none,
+    /// "Empty": the app's word at a value's size, in its role's `ink2`.
+    @ViewBuilder private func value(_ value: FieldValue?) -> some View {
+        if let value {
+            Text(Typeset.printed(library.filedValue(value))).role(.value)
+        } else {
+            Text("Empty").role(.body)
+        }
     }
 }
 
@@ -220,7 +233,7 @@ extension View {
 }
 
 /// "5 minutes ago" ("Current · 5 minutes ago" for the value a field holds), kept up
-/// to date while it's on screen.
+/// to date while it's on screen: a date, in the app's small label.
 private struct Ago: View {
     let date: Date
     var current = false
@@ -229,19 +242,29 @@ private struct Ago: View {
         TimelineView(.everyMinute) { _ in
             let ago = date.formatted(.relative(presentation: .named, unitsStyle: .wide))
             Text(current ? "Current · \(ago)" : ago)
+                .role(.label)
         }
     }
 }
 
+/// A filed page's name as Changes shows it, and whose words it is: its title is his, set as
+/// print sets it; "Untitled" while it has none (as everywhere) and "Deleted page" are the
+/// app's.
+private struct PageName {
+    var words: String
+    var isHis = false
+
+    /// Within a line of the app's: his in New York at the size around it, the app's own in
+    /// San Francisco.
+    var inline: Text { isHis ? Text(words).fontDesign(.serif) : Text(words) }
+}
+
 extension Library {
-    /// A filed page's name as Changes shows it: its title in New York at the size
-    /// around it; "Untitled" while it has none (as everywhere) and "Deleted page"
-    /// are the app's words, in San Francisco.
-    fileprivate func pageName(_ id: UUID) -> Text {
+    fileprivate func pageName(_ id: UUID) -> PageName {
         switch (pages.first { $0.id == id } ?? recentlyDeleted.first { $0.id == id })?.heading {
-        case nil: Text(Self.deletedPage)
-        case ""?: Text(WriterCore.Document.untitled)
-        case let heading?: Text(heading).fontDesign(.serif)
+        case nil: PageName(words: Self.deletedPage)
+        case ""?: PageName(words: WriterCore.Document.untitled)
+        case let heading?: PageName(words: Typeset.printed(heading), isHis: true)
         }
     }
 }
@@ -275,7 +298,8 @@ private struct UndoPointButton: View {
                             titleVisibility: .visible, presenting: chain) { chain in
             Button("Undo \(chain.count) Changes", role: .destructive) { companion.undo(chain, in: library) }
         } message: { chain in
-            Text(chain.map { summary($0.action) }.joined(separator: "\n"))
+            // His words as print sets them, as the timeline's own lines show them.
+            Text(Typeset.printed(chain.map { summary($0.action) }.joined(separator: "\n")))
         }
         .alert("Changed in Another Conversation", isPresented: $blocked) {
             Button("OK", role: .cancel) {}
@@ -294,10 +318,10 @@ private struct UndoPointButton: View {
 }
 
 /// One change as a line on the timeline: an icon for its kind and what it did, the
-/// author's words and page names in New York, types and fields in San Francisco; a
-/// corrected value shows the one it replaced ("Age: about sixteen → seventeen"). Every
-/// change has one, even one whose page, type or field has since been deleted, so its
-/// point can still be undone.
+/// author's words and page names in New York, as print sets them (as the pages they are on
+/// show them), types and fields in San Francisco; a corrected value shows the one it
+/// replaced ("Age: about sixteen → seventeen"). Every change has one, even one whose page,
+/// type or field has since been deleted, so its point can still be undone.
 private struct Change {
     let symbol: String
     let detail: Text
@@ -307,12 +331,13 @@ private struct Change {
     let field: FieldKey?
     /// The page it changed, to show under it when that isn't the conversation's;
     /// nil for a new page, whose line names it.
-    let page: Text?
+    let page: PageName?
 
     @MainActor init(_ action: FilingRecord.Entry, in library: Library) {
-        func authored(_ s: String) -> Text { Text(s).fontDesign(.serif) }   // New York at the row's own size
+        func authored(_ s: String) -> Text { Text(Typeset.printed(s)).fontDesign(.serif) }   // New York at the row's own size
         func value(_ v: FieldValue) -> Text { authored(library.filedValue(v)) }
-        let page = action.page.map(library.pageName) ?? Text(Library.deletedPage)
+        let name = action.page.map(library.pageName) ?? PageName(words: Library.deletedPage)
+        let page = name.inline
         switch action {
         case .created(let created, _):
             symbol = "doc.badge.plus"
@@ -356,7 +381,7 @@ private struct Change {
         if case .created = action {
             self.page = nil
         } else {
-            self.page = page.font(.subheadline).foregroundStyle(.secondary)
+            self.page = name
         }
         if let page = action.page, let field = action.field {
             self.field = FieldKey(page: page, field: field)

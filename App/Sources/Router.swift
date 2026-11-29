@@ -27,6 +27,10 @@ final class Router {
     var showing: Showing?
     /// Counts what the box has sent: the conversation comes to its end at each.
     var sent = 0
+    /// The page World was turned to for the words a message put there (the name over them
+    /// tapped in the conversation, or the words landing beside it): where the page is read,
+    /// those words are brought into view (`EntryView`), which takes this back.
+    var revealing: UUID?
 
     /// The world `place` is kept under; nil in a scene, which keeps nothing.
     private var world: String?
@@ -57,18 +61,21 @@ final class Router {
     // MARK: Moving
 
     /// Turns to `page` from outside World: what his words did in the conversation, a name the
-    /// box found, a result from outside the app. Back from it is the front page.
-    func show(page: UUID) {
+    /// box found, a result from outside the app. Back from it is the front page. With `atWords`,
+    /// it is turned to for the words a message put there, and is read at them (`revealing`).
+    func show(page: UUID, atWords: Bool = false) {
         if page != self.page { editing = nil }
         place.reveal(page: page)
+        if atWords, editing == nil { revealing = page }
     }
 
     /// World turns to `page` beside the conversation, where both leaves are in view: the page
-    /// his words just went to. Talk stays the leaf in front, so folding the Duo still shows the
-    /// conversation; a page being edited is left alone.
+    /// his words just went to, at those words. Talk stays the leaf in front, so folding the Duo
+    /// still shows the conversation; a page being edited is left alone.
     func showBeside(page: UUID) {
-        guard editing == nil, !focus, page != self.page else { return }
-        place.world = [.page(page)]
+        guard editing == nil, !focus else { return }
+        if page != self.page { place.world = [.page(page)] }
+        revealing = page
     }
 
     /// Follows a name to its page from within World: Back retraces the way.

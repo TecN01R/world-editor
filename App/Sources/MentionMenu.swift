@@ -1,15 +1,16 @@
 import UIKit
 
 /// Pages to link while typing `@`, in a popover at the caret, as Apple Notes
-/// shows for `>>`: this page first, then the rest with their dates, and
-/// "Create page" when nothing matches by name. The keyboard stays up and
-/// typing carries on; the text view keeps the caret. The page says where the
-/// popover goes and how big it is (`PageEditor`), so it stays in the page's own
-/// leaf and clear of the bar over the keyboard.
+/// shows for `>>`: this page first, then the rest, each with its kind where it
+/// has one, and "Create page" when nothing matches by name. The keyboard stays
+/// up and typing carries on; the text view keeps the caret. The page says where
+/// the popover goes, how big it is and which way its arrow points (`PageEditor`),
+/// so it stays in the page's own leaf and clear of the bar over the keyboard.
 final class MentionMenu: UITableViewController, UIPopoverPresentationControllerDelegate {
     struct Item {
         let title: String
-        var date: Date? = nil
+        /// The page's kind ("Character"), beside its name.
+        var kind: String? = nil
         var creates = false
         /// For "Create page", the name typed after @, shown in New York.
         var creating: String? = nil
@@ -39,6 +40,9 @@ final class MentionMenu: UITableViewController, UIPopoverPresentationControllerD
         return rows >= 1 ? rows * rowHeight : room
     }
 
+    /// The room a popover's arrow takes between the caret and the list, in points.
+    static let arrow: CGFloat = 13
+
     /// A row as iOS's list sets it at the default text size (measured on the Duo's simulator,
     /// iOS 27.2: 52 pt), growing with the text size.
     private var rowHeight: CGFloat { UIFontMetrics.default.scaledValue(for: 52, compatibleWith: traitCollection) }
@@ -47,9 +51,9 @@ final class MentionMenu: UITableViewController, UIPopoverPresentationControllerD
         super.init(style: .plain)
         modalPresentationStyle = .popover
         popoverPresentationController?.delegate = self
-        // No arrow: iOS then centres the popover on the point it's given, which the page
-        // works out; with one, iOS finds the place itself, against the whole display.
-        popoverPresentationController?.permittedArrowDirections = []
+        // Its arrow at the caret (Kevin, 2026-11-22). The page says which side of the caret's
+        // line it lies on, and keeps it in its own leaf (`PageEditor`'s `placeMentionMenu`).
+        popoverPresentationController?.permittedArrowDirections = [.up, .down]
     }
     required init?(coder: NSCoder) { fatalError() }
 
@@ -84,7 +88,10 @@ final class MentionMenu: UITableViewController, UIPopoverPresentationControllerD
         } else {
             content.text = item.title
         }
-        content.secondaryText = item.date.map(Self.format)
+        // The kind is the app's label, as on the page itself.
+        content.secondaryText = item.kind
+        content.secondaryTextProperties.font = Role.label.font
+        content.secondaryTextProperties.color = Role.label.color
         content.image = item.creates ? UIImage(systemName: "plus.circle") : nil
         content.imageProperties.tintColor = .label
         cell.contentConfiguration = content
@@ -106,12 +113,5 @@ final class MentionMenu: UITableViewController, UIPopoverPresentationControllerD
 
     override func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
         sections[indexPath.section][indexPath.row].action()
-    }
-
-    /// A time for today, a short date otherwise, as Notes lists them.
-    private static func format(_ date: Date) -> String {
-        Calendar.current.isDateInToday(date)
-            ? date.formatted(date: .omitted, time: .shortened)
-            : date.formatted(.dateTime.month(.defaultDigits).day().year(.twoDigits))   // 9/18/26
     }
 }

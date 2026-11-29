@@ -27,6 +27,9 @@ struct WorldMapView: View {
     @ScaledMetric(relativeTo: .headline) private var cardWidth: CGFloat = 156
     @ScaledMetric(relativeTo: .headline) private var cardHeight: CGFloat = 90   // the kind, then a name on two lines
     @ScaledMetric(relativeTo: .headline) private var gap: CGFloat = 28
+    /// How thick a line between two cards is: growing with the cards, so that with the whole
+    /// world zoomed out to fit, the lines show as well at any text size.
+    @ScaledMetric(relativeTo: .headline) private var lineWidth: CGFloat = 1.5
 
     var body: some View {
         VStack(spacing: 0) {
@@ -72,15 +75,21 @@ struct WorldMapView: View {
         let reach = Sizing.minimumTarget / min(cardWidth, cardHeight)
         return ZoomingScroll(size: size, reach: reach) { withinReach in
             ZStack(alignment: .topLeading) {
-                Canvas { context, _ in
-                    for line in map.lines {
-                        let ends = line.compactMap { centres[$0] }
-                        guard ends.count == 2 else { continue }
-                        var path = Path()
-                        path.move(to: ends[0])
-                        path.addLine(to: ends[1])
+                // Each line a shape of its own, under the cards. (They were drawn in one
+                // `Canvas`, which draws only the part of itself it takes to be on the display,
+                // and takes itself to be at full size there, whatever the scroll view has
+                // zoomed it to (`ZoomingScroll`). With the whole world zoomed out into view, the
+                // lines past the display's width of the content, about 470 pt, were never drawn:
+                // at an accessibility text size, all but the first. Review, 2026-11-28.)
+                ForEach(map.lines, id: \.self) { line in
+                    let ends = line.compactMap { centres[$0] }
+                    if ends.count == 2 {
+                        Path { path in
+                            path.move(to: ends[0])
+                            path.addLine(to: ends[1])
+                        }
                         // The stronger of the two rules: the lines still show with the whole world in view.
-                        context.stroke(path, with: .color(.ruleStrong), lineWidth: 1.5)
+                        .stroke(Color.ruleStrong, lineWidth: lineWidth)
                     }
                 }
                 .accessibilityHidden(true)   // the cards say what they're linked to by being there
@@ -98,7 +107,8 @@ struct WorldMapView: View {
     /// world closer (`ZoomingScroll`), and VoiceOver, which needs no aim, still opens the page
     /// from it.
     private func cardView(_ card: WorldMap.Card, opens: Bool) -> some View {
-        let title = card.title.isEmpty ? WriterCore.Document.untitled : card.title
+        // His words, as print sets them, as the front page's rows have them.
+        let title = Typeset.printed(card.title.isEmpty ? WriterCore.Document.untitled : card.title)
         let new = library.unseen.contains(card.id)
         let shown = !new || reduceMotion || arrived.contains(card.id)
         return Group {

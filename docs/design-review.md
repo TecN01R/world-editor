@@ -25,9 +25,9 @@ A picture is only a first pass at motion and behaviour: what a still can't show 
 
 **Each screen**
 7. What the leaf is for is the first and largest thing on it. The box is the same on every leaf: +, the field, one last button.
-8. Nothing clipped, overlapping, or cut off mid-word; nothing under the keyboard; nothing of one leaf showing on the other or under the clock. What scrolls under the box shows through it only softened.
+8. Nothing clipped, overlapping, or cut off mid-word; nothing under the keyboard; nothing of one leaf showing on the other or under the clock. What scrolls under the box shows through it only softened, and nothing shows beside it; what scrolls up under the line at a screen's head dissolves over a line's height, and at rest nothing there is faded.
 9. Every control is at least 44 pt in both directions (inline links aside).
-10. Every control has a VoiceOver label; an icon button has a title.
+10. Every control has a VoiceOver label; an icon button has a title. A screen with another over it, and everything under Focus mode, is out of the accessibility tree (the tree leaves out what is hidden from VoiceOver, so what is in it can be reached; `ci/check_ui.py` fails a front page found under another screen).
 11. An empty screen names what's missing and says how it fills: by talking.
 12. His words are in `ink`; the app's small text in `ink2`; nothing under 24 pt in `faint`.
 
@@ -36,7 +36,7 @@ A picture is only a first pass at motion and behaviour: what a still can't show 
 14. A line holds about 36 to 40 characters folded and 60 to 66 unfolded (the median of full lines), never over 68 by that measure; one line of narrow letters may run longer.
 15. Ragged right; no stack of three hyphens; no single short word alone on a last line where pushing out could avoid it.
 16. Punctuation as print sets it: curly quotes, true dashes, ellipses.
-17. Read and Edit agree: the title and kind sit within 1 pt of each other, and the writing is set in the same column, type size and line height (its lines may break at different words where reading shows print's punctuation).
+17. Read and Edit agree: the title and kind sit within 1 pt of each other, the writing starts as far under the title, and it is set in the same column, type size and line height (its lines may break at different words where reading shows print's punctuation).
 18. His words are New York and the app's are San Francisco, never mixed within one role.
 
 **Large text and contrast**
@@ -46,7 +46,7 @@ A picture is only a first pass at motion and behaviour: what a still can't show 
 **Folded and unfolded**
 21. The same two leaves in both: folded shows the one in front, unfolded both, Talk on the left. Nothing else differs between them.
 22. Unfolded, the leaves meet at the fold, in the middle of the display, neither lying across it; each leaf's column is centred in its leaf.
-23. What his words did stands straight under what he said and above the reply, a page at a time, each line with its Undo.
+23. What his words did stands straight under what he said and above the reply, a page at a time, each line with its Undo. Its page's name, tapped, turns World to that page with the sentence marked and in view.
 
 **Against the last set**
 24. Nothing changed that wasn't meant to.
@@ -56,7 +56,7 @@ A picture is only a first pass at motion and behaviour: what a still can't show 
 Checked by hand in the simulator's run or on the phone, and by UI tests as they are added:
 - A sideways swipe turns between Talk and World, folded; the line at a page's head goes back the way he came.
 - Each leaf keeps its place when the other is in front; the app reopens where he left off.
-- Unfolded, World turns to the page his words went to as they land; sending from World, folded, turns to Talk.
+- Unfolded, World turns to the page his words went to as they land, and the page scrolls to them; sending from World, folded, turns to Talk.
 - The box finds a page as its name is typed, and choosing it clears a search but leaves a sentence.
 - Folding, unfolding and rotating keep the text, the scroll position and the keyboard.
 - A reply that is still being written doesn't jump the conversation about.

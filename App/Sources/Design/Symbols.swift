@@ -19,4 +19,9 @@ enum Symbols {
     static let fields = "list.bullet.rectangle"
     /// A new name for something.
     static let rename = "pencil"
+    /// A kind for a page that has none.
+    static let kind = "square.text.square"
+    /// A note that opens to show more (the companion's thought), and the same one open.
+    static let opens = "chevron.forward"
+    static let opened = "chevron.down"
 }

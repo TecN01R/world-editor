@@ -97,6 +97,14 @@ def name(e):
     return short(e.get("AXLabel") or e.get("title") or e.get("AXValue") or e.get("AXUniqueId") or "(no label)")
 
 
+# What the tree knows three of the app's screens by (rule 10, a screen under another): the
+# hint of the front page's menu of worlds (`FrontPage`), the start of the label of the line at
+# a screen's head (`RunningHead`), and Focus mode's way out (`FocusControls`).
+WORLD_MENU_HINT = "Switches, creates and manages worlds"
+BACK_TO = "Back to "
+EXIT_FOCUS = "Exit Focus"
+
+
 def check(tree, pans=False, pose=None):
     elements = flatten(tree)
     if not elements:
@@ -138,6 +146,18 @@ def check(tree, pans=False, pose=None):
         return keyboard_top is not None and frame(e)[1] >= keyboard_top
 
     found = []
+    # Rule 10: a screen with another over it isn't VoiceOver's to read (docs/design.md, World).
+    # The front page is known by its menu of worlds, a screen over it by the line at its head,
+    # Focus mode by its Exit. (The tree leaves out what is hidden from VoiceOver: the leaf that
+    # isn't in front is never in it. The front page stayed in it under a page through two
+    # renders, 2026-11-28, and was only seen by a reviewer reading the tree.)
+    front_page = any(e.get("type") == "PopUpButton" and e.get("help") == WORLD_MENU_HINT for e, _ in elements)
+    headed_screen = any(e.get("type") == "Button" and (e.get("AXLabel") or "").startswith(BACK_TO) for e, _ in elements)
+    focus_mode = any(e.get("type") == "Button" and e.get("AXLabel") == EXIT_FOCUS for e, _ in elements)
+    if front_page and (headed_screen or focus_mode):
+        found.append("rule 10: the front page is in the accessibility tree under the screen over it")
+    if focus_mode and headed_screen:
+        found.append("rule 10: the screen under Focus mode is in the accessibility tree")
     labelled_frames = {tuple(round(v) for v in frame(e)) for e, _ in elements
                        if (e.get("AXLabel") or e.get("title")) and e.get("type") != "Group"}
     seen_targets = set()
@@ -175,7 +195,10 @@ def check(tree, pans=False, pose=None):
         # (The buttons of a sheet's own bar are iOS's, at iOS's size: 40 pt on the Duo.)
         stock = (kind in STOCK_SIZED or e.get("AXLabel") in STOCK_SIZED_LABELS
                  or any(label == SHEET_BAR for _, label in ancestors))
-        if kind in CONTROLS and not stock and e.get("enabled", True) and rounded not in seen_targets:
+        # (Not on the canvas that pans and zooms, Connections: it opens with the whole web in
+        # view, its cards a picture where they're smaller than a touch target; a tap anywhere
+        # brings that place to full size, where a card is a button again.)
+        if kind in CONTROLS and not stock and not pans and e.get("enabled", True) and rounded not in seen_targets:
             seen_targets.add(rounded)
             if w < TARGET - 0.5 or h < TARGET - 0.5:
                 found.append(f"rule 9: {kind} “{name(e)}” is {w:.0f}×{h:.0f}, under {TARGET} pt, {where(e)}")
@@ -190,7 +213,9 @@ FOLDED_CHARS, FOLDED_COLUMN = (36, 40), 400   # columns narrower than this are t
 FULL_CHARS, FULL_COLUMN = (60, 66), 570
 # Read and edited: the same page, compared for rule 17.
 PAIRS = {"page-read": "page-edit", "page-read-chapter": "page-edit-chapter",
-         "page-read-long-title": "page-edit-long-title"}
+         "page-read-long-title": "page-edit-long-title", "page-read-notes": "page-edit-typing"}
+# Edited pages that have scrolled to their caret: compared only by what scrolling leaves alone.
+SCROLLED = {"page-edit-typing"}
 VARIANTS = ("-large", "-contrast")
 WITHIN = 1
 # A page's median line length is judged from this many full lines: three were too few to tell
@@ -337,8 +362,7 @@ def check_drawn(pose, metrics, image):
 
 
 def check_pairs(measured):
-    """Rule 17: each page read and edited, in one pose and variant. The writing's place down the
-    page isn't compared: the editor has its Add Field or Add Type row, which reading hasn't."""
+    """Rule 17: each page read and edited, in one pose and variant."""
     found = []
     for stem, read in sorted(measured.items()):
         scene, v = variant(stem)
@@ -348,13 +372,25 @@ def check_pairs(measured):
         edited = measured.get(other)
         if edited is None:
             continue
+        scrolled = PAIRS[scene] in SCROLLED
+        # Scrolled, the title and the kind's line have moved up the screen with the page.
+        title_keys = ("x", "width", "height") if scrolled else ("x", "y", "width", "height")
         a, b = read.get("title"), edited.get("title")
-        if a and b and any(abs(a[k] - b[k]) > WITHIN for k in ("x", "y", "width", "height")):
+        if a and b and any(abs(a[k] - b[k]) > WITHIN for k in title_keys):
             found.append((other, f"rule 17: the title is at {a['x']:g},{a['y']:g} size {a['width']:g}×{a['height']:g} "
                                  f"read ({stem}) and {b['x']:g},{b['y']:g} size {b['width']:g}×{b['height']:g} edited"))
         a, b = read.get("kind"), edited.get("kind")
-        if a and b and abs(a["y"] - b["y"]) > WITHIN:
+        if a and b and not scrolled and abs(a["y"] - b["y"]) > WITHIN:
             found.append((other, f"rule 17: the kind's line starts at {a['y']:g} read ({stem}) and {b['y']:g} edited"))
+        # The writing starts as far under the title: what stands between them (the kind's line,
+        # the facts) takes the same room read and edited, so nothing moves when Edit begins.
+        # From the title's top, which scrolling doesn't change. (A page of no kind was 16 pt
+        # longer edited at the large text size, and no reviewer saw it: 2026-11-28.)
+        above = [m["writing"]["y"] - m["title"]["y"] for m in (read, edited)
+                 if m.get("title") and "y" in (m.get("writing") or {})]
+        if len(above) == 2 and abs(above[0] - above[1]) > WITHIN:
+            found.append((other, f"rule 17: the writing starts {above[0]:g} pt under the title's top read ({stem}) "
+                                 f"and {above[1]:g} edited"))
         # The writing is set alike: the same column, type and line height. Its lines needn't
         # break at the same words, since reading shows print's punctuation (a curly quote, a
         # true dash) where the editor shows what was typed; but about as many lines.

@@ -197,9 +197,11 @@ final class Library {
                    : FilingPrompt(open: page, pages: pages, schema: schema, asked: asked, message: message)
     }
 
-    /// The words his last message put into pages (their placements): marked where a page is
-    /// read, so what has just landed shows, and the rest of the page reads as print. Until the
-    /// next message that places anything; not kept across launches.
+    /// The words of his to show on the pages they went to (their placements): those his last
+    /// message put there, or those of the message whose page he turned to from the
+    /// conversation. They are marked where a page is read, so what has just landed shows, and
+    /// the rest of the page reads as print. Until the next message that places anything, or the
+    /// next such message he turns to; not kept across launches.
     var fresh: Set<UUID> = []
 
     /// Files what the model read out of `message` (`Filer` keeps only the
