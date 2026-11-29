@@ -16,7 +16,7 @@ A picture is only a first pass at motion and behaviour: what a still can't show 
 ## Rules
 
 **The same everywhere** (contact sheets)
-1. No bar, tab, drawer or toolbar button on any leaf: only the box at the foot, and on a World screen that isn't the front page, the line at its head that leads back. Sheets keep iOS's own bar.
+1. No bar across a leaf, no tab or drawer: the box at the foot, on a World screen that isn't the front page the line at its head that leads back, and the app's few controls in the Duo's column, where iOS places them. Sheets keep iOS's own bar.
 2. One title treatment per kind of screen: the front page's is the world's name; a page's own title is its first line under its head; Talk has none.
 3. Content starts at the same left edge on every leaf, text and controls alike, and nothing touches the display's edge, the clock's column, the camera or the fold.
 4. The same role looks the same everywhere: a heading, a page's row (name, then one line), a note under a reply, an empty state.
@@ -24,7 +24,7 @@ A picture is only a first pass at motion and behaviour: what a still can't show 
 6. Grey and white only. Red only on a delete. No other hue.
 
 **Each screen**
-7. What the leaf is for is the first and largest thing on it. The box is the same on every leaf: +, the field, one last button.
+7. What the leaf is for is the first and largest thing on it. The box is the same on every leaf: +, the field, Send.
 8. Nothing clipped, overlapping, or cut off mid-word; nothing under the keyboard; nothing of one leaf showing on the other or under the clock. What scrolls under the box shows through it only softened, and nothing shows beside it; what scrolls up under the line at a screen's head dissolves over a line's height, and at rest nothing there is faded.
 9. Every control is at least 44 pt in both directions (inline links aside).
 10. Every control has a VoiceOver label; an icon button has a title. A screen with another over it, and everything under Focus mode, is out of the accessibility tree (the tree leaves out what is hidden from VoiceOver, so what is in it can be reached; `ci/check_ui.py` fails a front page found under another screen).
@@ -54,7 +54,7 @@ A picture is only a first pass at motion and behaviour: what a still can't show 
 ## What a still can't show
 
 Checked by hand in the simulator's run or on the phone, and by UI tests as they are added:
-- A sideways swipe turns between Talk and World, folded; the line at a page's head goes back the way he came.
+- The column's first button turns between Talk and World, folded; a row on the front page swiped, or held, deletes it, and a sideways swipe never turns the leaf; the line at a page's head goes back the way he came.
 - Each leaf keeps its place when the other is in front; the app reopens where he left off.
 - Unfolded, World turns to the page his words went to as they land, and the page scrolls to them; sending from World, folded, turns to Talk.
 - The box finds a page as its name is typed, and choosing it clears a search but leaves a sentence.

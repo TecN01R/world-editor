@@ -32,6 +32,16 @@ final class Companion {
     /// version keeps its own), for this session only: shown collapsed, never saved
     /// or sent back to the model (its makers' advice).
     private(set) var thoughts: [String: String] = [:]
+    /// The page World shows beside the conversation, or showed last where one leaf shows at a
+    /// time (`Router.page`): the page he is looking at. It goes with his message to the reply,
+    /// as the open page did when each page had a conversation of its own (Kevin, 2026-11-26:
+    /// "obviously the companion should get the open page's text"; 2026-11-29: "The
+    /// conversation isn't context aware based on the page I'm on?").
+    var inView: UUID?
+    /// The page in view when each message was sent, so "she", "it" or "this" in it is read as
+    /// that page, whenever the message is read (not kept across launches).
+    private var inViewWhenSaid: [UUID: UUID] = [:]
+
     /// Its conversation is on screen (the world's, in `Leaves`). Opening it prepares the
     /// open conversation's reply, if one is due (`prepareSoon`); leaving it files what they
     /// said that's still to be (`fileWaiting`), if a reply had stopped that.
@@ -332,9 +342,10 @@ final class Companion {
     /// The reply's prompt: the conversation (`kept`: the most of it, in characters, that it keeps),
     /// the open page as it is now, and the author's instructions.
     private func prompt(about page: WriterCore.Document, in library: Library, kept: Int = .max) -> CompanionPrompt {
-        let isWorld = conversation.aboutWorld   // a conversation about the whole world: no page open
-        let open = isWorld ? nil : CompanionPrompt.Page(page, schema: library.schema) { id in
-            library.pages.first { $0.id == id }?.heading
+        let isWorld = conversation.aboutWorld   // a conversation about the whole world, its page in view beside it
+        let shown = isWorld ? inView.flatMap { id in library.pages.first { $0.id == id } } : page
+        let open = shown.map { shown in
+            CompanionPrompt.Page(shown, schema: library.schema) { id in library.pages.first { $0.id == id }?.heading }
         }
         return CompanionPrompt.plain(conversation, page: open, world: isWorld ? library.world.name : nil,
                                      instructions: instructions, pictures: model.seesPictures ? pictures : nil,
@@ -404,6 +415,7 @@ final class Companion {
     /// companion's reply.
     func answer(_ text: String, attached: [Conversation.Attached] = [], page: WriterCore.Document, in library: Library) {
         conversation.answer(text, attached: attached)
+        if let said = conversation.turns.last?.id, let inView { inViewWhenSaid[said] = inView }
         // The page as they sent it: filing, before the reply or after it, changes only what's still so.
         if let i = conversation.turns.indices.last, let now = library.pages.first(where: { $0.id == page.id }) {
             conversation.turns[i].seen = now.values
@@ -600,7 +612,9 @@ final class Companion {
         let place = (elsewhere ? "SWEEP conversation \(page.uuidString.prefix(8)), " : "")
             + "turn \((talk.turns.firstIndex { $0.id == turn.id } ?? 0) + 1) of \(talk.turns.count)"
         // Who they were last talking about, as the model is told and as its answer is then taken.
-        let focus = aboutWorld ? Filer.focus(before: turn.id, in: talk, pages: library.pages) : []
+        // The page he was looking at as he said it first: "this", "she", "it" mean it.
+        let looking = inViewWhenSaid[turn.id].map { [$0] } ?? []
+        let focus = aboutWorld ? looking + Filer.focus(before: turn.id, in: talk, pages: library.pages).filter { !looking.contains($0) } : []
         let prompt = library.filingPrompt(for: doc, aboutWorld: aboutWorld, asked: turn.question, message: message,
                                           focus: focus, saidBefore: Filer.said(before: turn.id, in: talk))
         let began = ContinuousClock.now

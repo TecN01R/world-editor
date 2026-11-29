@@ -19,6 +19,21 @@ enum Symbols {
     static let fields = "list.bullet.rectangle"
     /// A new name for something.
     static let rename = "pencil"
+    /// The two leaves (`ColumnBar`).
+    static let talk = "bubble.left"
+    static let world = "book"
+    /// A new page.
+    static let newPage = "square.and.pencil"
+    /// Connections, the web of his world.
+    static let connections = "point.3.connected.trianglepath.dotted"
+    /// Looking things up on Wikipedia.
+    static let lookUp = "globe"
+    /// Changes, what his words did, over time.
+    static let changes = "clock.arrow.circlepath"
+    /// His instructions for the companion.
+    static let instructions = "text.document"
+    /// Taking a deleted page back.
+    static let recover = "arrow.uturn.backward"
     /// A kind for a page that has none.
     static let kind = "square.text.square"
     /// A note that opens to show more (the companion's thought), and the same one open.

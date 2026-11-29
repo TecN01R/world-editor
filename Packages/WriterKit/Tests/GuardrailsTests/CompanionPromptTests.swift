@@ -461,6 +461,13 @@ final class ConversationTests: XCTestCase {
         XCTAssertEqual(CompanionPrompt.plain(talk, page: untitled).system, "The writer has an untitled page open.")
         XCTAssertEqual(CompanionPrompt.plain(talk, world: "Tidewater").system,
                        "The writer is talking about their world \u{201C}Tidewater\u{201D} as a whole.")
+        // The world's conversation with a page open in World beside it: both said, and the page goes with the message.
+        XCTAssertEqual(CompanionPrompt.plain(talk, page: ilsa, world: "Tidewater").system,
+                       "The writer is talking about their world \u{201C}Tidewater\u{201D} as a whole, "
+                       + "with their page \u{201C}Ilsa\u{201D} open beside the conversation.")
+        XCTAssertEqual(CompanionPrompt.plain(talk, page: untitled, world: "Tidewater").system,
+                       "The writer is talking about their world \u{201C}Tidewater\u{201D} as a whole, "
+                       + "with an untitled page open beside the conversation.")
         // The writer's instructions, if any, after the line on what's open; alone when nothing is.
         XCTAssertEqual(CompanionPrompt.plain(talk, page: ilsa, instructions: "Be brief.").system,
                        "The writer has their page \u{201C}Ilsa\u{201D} open.\n\nThe writer's instructions for you:\nBe brief.")

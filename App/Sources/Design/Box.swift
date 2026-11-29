@@ -6,18 +6,14 @@ import WriterCore
 
 /// The box (docs/design.md, The box): the one row at the foot of the display, the same on
 /// every leaf. It is how he talks, how he finds, and how he goes anywhere (Kevin, 2026-11-24:
-/// "companion always at the bottom"; "I like search at the very bottom at all times"): **+**,
-/// the field, and one last button that sends once there's something to send and otherwise, where
-/// one leaf shows, turns to the other. As he types, the pages whose names begin with it stand
-/// over the field.
+/// "companion always at the bottom"; "I like search at the very bottom at all times"): **+**
+/// (something for it to see or read), the field, and Send. As he types, the pages whose names
+/// begin with it stand over the field.
 struct Box: View {
     @Environment(Library.self) private var library
     @Environment(Companion.self) private var companion
     @Environment(Router.self) private var router
     @Environment(\.dynamicTypeSize) private var textSize
-    /// One leaf shows at a time, so the last button turns to the other.
-    let oneLeaf: Bool
-
     @State private var message = ""
     /// Files chosen to go with the next message (`AttachedFile`), and why one couldn't be read.
     @State private var attached: [Conversation.Attached] = []
@@ -37,7 +33,7 @@ struct Box: View {
 
     var body: some View {
         // Always there, on every leaf: while the model isn't on the phone yet it still finds
-        // his pages and turns the leaf, and Send waits for the download the conversation shows.
+        // his pages, and Send waits for the download the conversation shows.
         VStack(alignment: .leading, spacing: Spacing.gap) {
             found
             waitingFiles
@@ -89,40 +85,21 @@ struct Box: View {
             .accessibilityLabel("Message")   // the placeholder alone gives VoiceOver no name for it
     }
 
-    /// The last button: Send once there's something to send, as ChatGPT and Messages have it;
-    /// otherwise, where one leaf shows, the other leaf. With something to send it is Send and
-    /// stays Send, plain while a reply is still being written, so what the button does never
-    /// changes under his thumb. Where both leaves show there is no leaf to turn to: it is Send
-    /// throughout, plain until there's something to send, so the field keeps one width.
-    @ViewBuilder private var last: some View {
-        if hasSomething || !oneLeaf {
-            // White with a dark arrow once it can send, as ChatGPT's Send; until then plain
-            // glass with a faint arrow, as the other round button is. (Dimming the white one
-            // didn't show: the glass was as bright at 40%; second render, 2026-11-28.)
-            Button(action: send) {
-                Image(systemName: "arrow.up")
-                    .fontWeight(.semibold)
-                    .foregroundStyle(canSend ? AnyShapeStyle(.surface) : AnyShapeStyle(.faint))
-                    .frame(width: round, height: round)
-            }
-            .glassEffect(canSend ? .regular.tint(.emphasis).interactive() : .regular, in: .circle)
-            .accessibilityLabel("Send")
-            .accessibilityShowsLargeContentViewer { Label("Send", systemImage: "arrow.up") }
-            .disabled(!canSend)
-            .transition(.scale.combined(with: .opacity))
-        } else {
-            let toWorld = router.place.tab == .talk
-            Button { router.turn(to: toWorld ? .world : .talk) } label: {
-                Label(toWorld ? "World" : "Talk", systemImage: toWorld ? "book" : "bubble.left")
-                    .labelStyle(.iconOnly)
-                    .frame(width: round, height: round)
-                    .contentShape(.circle)
-            }
-            .glassEffect(.regular.interactive(), in: .circle)
-            .tint(.primary)
-            .accessibilityHint(toWorld ? "Shows your world" : "Shows the conversation")
-            .accessibilityShowsLargeContentViewer { Label(toWorld ? "World" : "Talk", systemImage: toWorld ? "book" : "bubble.left") }
+    /// Send, at the row's end: white with a dark arrow once it can send, as ChatGPT's Send;
+    /// until then plain glass with a faint arrow, as the other round button is. (Dimming the
+    /// white one didn't show: the glass was as bright at 40%; second render, 2026-11-28.) The
+    /// leaves turn in the Duo's column (`ColumnBar`), so the field keeps one width throughout.
+    private var last: some View {
+        Button(action: send) {
+            Image(systemName: "arrow.up")
+                .fontWeight(.semibold)
+                .foregroundStyle(canSend ? AnyShapeStyle(.surface) : AnyShapeStyle(.faint))
+                .frame(width: round, height: round)
         }
+        .glassEffect(canSend ? .regular.tint(.emphasis).interactive() : .regular, in: .circle)
+        .accessibilityLabel("Send")
+        .accessibilityShowsLargeContentViewer { Label("Send", systemImage: "arrow.up") }
+        .disabled(!canSend)
     }
 
     /// Its reply is waiting for an answer, or nothing has been said yet (the author may begin).
@@ -205,26 +182,15 @@ struct Box: View {
                 Button("Scan Documents", systemImage: "doc.viewfinder") { scanning = true }
             }
             Button("Choose File", systemImage: "folder") { attaching = true }
-            Section([Companion.modelName, companion.modelVersion, Self.appVersion].compactMap { $0 }.joined(separator: " · ")) {
-                Toggle(isOn: Binding { companion.looksUp } set: { companion.looksUp = $0 }) {
-                    Label("Look Things Up", systemImage: "globe")
-                    Text("On Wikipedia, for questions about the real world")
-                }
-                Button("Changes", systemImage: "clock.arrow.circlepath") { router.showing = .changes }
-                    .disabled(!companion.conversation.turns.contains { !($0.filed?.isEmpty ?? true) })
-                Button("Instructions…", systemImage: "text.document") { router.showing = .instructions }
-                ShareLink("Share Conversation", item: transcript)
-                    .disabled(companion.conversation.turns.isEmpty)
-            }
         } label: {
-            Label("Attach and Options", systemImage: "plus")
+            Label("Attach", systemImage: "plus")
                 .labelStyle(.iconOnly)
                 .frame(width: round, height: round)
                 .contentShape(.circle)
         }
         .glassEffect(.regular.interactive(), in: .circle)
         .tint(.primary)
-        .accessibilityHint("Attach a picture or a file, and the conversation’s options")
+        .accessibilityHint("A picture or a file, for the companion to see or read")
         .fileImporter(isPresented: $attaching, allowedContentTypes: AttachedFile.types,
                       allowsMultipleSelection: true, onCompletion: attach)
         .fullScreenCover(isPresented: $scanning) {
@@ -251,23 +217,6 @@ struct Box: View {
                  + "\((companion.picturesDownloadSize ?? 0).formatted(.byteCount(style: .file))), over Wi\u{2011}Fi. "
                  + "Its model was trained on words, so how well it sees is for you to judge.")
         }
-    }
-
-    /// "World Editor 0.1.0 (1)".
-    private static let appVersion: String? = {
-        guard let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String else { return nil }
-        let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String
-        return "World Editor \(version)" + (build.map { " (\($0))" } ?? "")
-    }()
-
-    /// The conversation as plain text, to paste anywhere: who said what, and which model replied.
-    private var transcript: String {
-        let header = "World Editor companion on “\(library.world.name)” (\(Companion.modelName))"
-        let turns = companion.conversation.turns.flatMap { turn -> [String] in
-            let files = (turn.attached ?? []).map { "[Attached: \($0.name)] " }.joined()
-            return (turn.question.isEmpty ? [] : ["Companion: \(turn.question)"]) + (turn.answer.map { ["Me: " + files + $0] } ?? [])
-        }
-        return ([header] + turns).joined(separator: "\n\n")
     }
 
     // MARK: What goes with the next message

@@ -27,6 +27,9 @@ struct CompanionInstructions: View {
                 Section {
                     Button("Clear", role: .destructive) { instructions = "" }
                         .disabled(instructions.isEmpty)
+                } footer: {
+                    // What is answering, for when something it says needs looking into.
+                    Text([Companion.modelName, companion.modelVersion, Self.appVersion].compactMap { $0 }.joined(separator: " · "))
                 }
             }
             .lookBackground()
@@ -45,6 +48,13 @@ struct CompanionInstructions: View {
             instructions = companion.instructions ?? ""
         }
     }
+
+    /// "World Editor 0.1.0 (1)".
+    private static let appVersion: String? = {
+        guard let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String else { return nil }
+        let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String
+        return "World Editor \(version)" + (build.map { " (\($0))" } ?? "")
+    }()
 
     private func save() {
         let text = instructions.trimmingCharacters(in: .whitespacesAndNewlines)

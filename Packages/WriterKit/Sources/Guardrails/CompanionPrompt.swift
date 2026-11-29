@@ -376,7 +376,11 @@ public struct CompanionPrompt: Equatable, Sendable {
             turns[last].text += "\n\n" + shown(page, maxCharacters: min(pageCharacters, maxTurnCharacters / 2))
         }
         let open: String?
-        if let page {
+        if let page, let world {
+            let name = page.name.isEmpty ? "an untitled page" : "their page \u{201C}\(oneLine(page.name, maxCharacters: 80))\u{201D}"
+            open = "The writer is talking about their world \u{201C}\(oneLine(world, maxCharacters: 80))\u{201D} as a whole, "
+                + "with \(name) open beside the conversation."
+        } else if let page {
             open = page.name.isEmpty ? "The writer has an untitled page open."
                                      : "The writer has their page \u{201C}\(oneLine(page.name, maxCharacters: 80))\u{201D} open."
         } else if let world {

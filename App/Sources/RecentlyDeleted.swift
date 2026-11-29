@@ -4,8 +4,8 @@ import WriterCore
 
 /// Recently Deleted, one of World's own screens (docs/design.md, World), reached from the foot
 /// of the front page: its title where a page has one, then the pages he deleted, newest first,
-/// each kept for 30 days. Tapping one offers to recover it or delete it now, and so does
-/// swiping it.
+/// each kept for 30 days. Tapping one offers to recover it or delete it now, and so do
+/// swiping it and holding it.
 struct RecentlyDeleted: View {
     @Environment(Library.self) private var library
     @Environment(Router.self) private var router
@@ -53,6 +53,11 @@ struct RecentlyDeleted: View {
         .swipeActions(allowsFullSwipe: false) {
             Button("Recover") { library.recover(page.id) }
             Button("Delete Now") { choosing = page }
+        }
+        // Held, the same two (Kevin, 2026-11-29: "there's no long press").
+        .contextMenu {
+            Button("Recover", systemImage: Symbols.recover) { library.recover(page.id) }
+            Button("Delete Now", systemImage: Symbols.delete, role: .destructive) { choosing = page }
         }
         .confirmationDialog(name, isPresented: Binding { choosing?.id == page.id } set: { if !$0 { choosing = nil } },
                             titleVisibility: .visible) {

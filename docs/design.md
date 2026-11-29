@@ -62,13 +62,18 @@ The whole app is two leaves and the box under them.
 
 - **Talk**, on the left: the world's one conversation.
 - **World**, on the right: his world as it stands. It opens on the world's front page; a name he follows turns to that page.
-- **Folded** (466 pt across) one leaf shows at a time, and a sideways swipe turns between them, as the Home Screen's pages turn; the box's last button does the same. Within World, a name turns to its page and the line at a page's head leads back the way he came.
+- **Folded** (466 pt across) one leaf shows at a time, and the first button in the Duo's column turns to the other. Not a sideways swipe: that is a row's, to delete it (Kevin, 2026-11-29: "I can't seem to delete anything by swiping because it just changes to chat"). Within World, a name turns to its page and the line at a page's head leads back the way he came.
 - **Unfolded** (951 pt across) both show, meeting at the fold: Talk has the display's left half, World what is left beside the clock's column. World then follows the conversation: the page his words last went to turns up beside them as they land.
 - **Unfolded and turned upright** is too narrow for two (334 pt each): one leaf at a time, as folded. Two leaves need a display 900 pt across.
 - Folding and unfolding change only how wide a leaf is. Nothing is made again: his place in the conversation, the text he's typing, the keyboard and the page all stay. (Apple, Designing for iPhone Duo: "Avoid extreme layout changes as people fold the device".)
 - **Where he left off:** the leaf in front and World's trail are kept per world and restored before the first frame (`Place`). Editing and Focus mode are not restored.
-- No navigation bar, tab bar, toolbar or drawer anywhere. iOS keeps its column at the trailing edge all the same (84 pt, where the clock is): the leaves have the rest, and nothing of the app stands in it. (A deviation from stock, listed in docs/stock-deviations.md with why.)
-- Where one leaf shows, the other is out of VoiceOver's way too; the box's last button turns to it.
+- No bar across the screen, no tab bar or drawer. iOS keeps a column at the trailing edge in every pose (84 pt, where the clock is), and puts a bar's buttons there, one under another from under the clock: the app's few controls that aren't his words stand there, placed by iOS (Kevin, 2026-11-29: "The UI also makes horrible use of the side area on the Duo"):
+  - folded, the other leaf (World from Talk, Talk from World);
+  - New Page, which opens in World ready to write on;
+  - iOS's own overflow menu: Connections, Recently Deleted, Look Things Up (a toggle), Changes, Instructions…, Share Conversation.
+  Hidden in Focus mode, as every bar is. While a page is typed in, folded, the keyboard leaves room for three; there are three.
+- Where one leaf shows, the other is out of VoiceOver's way too; the column's first button turns to it.
+- Anything in a list (a page on the front page, one in Recently Deleted) is swiped to delete it, or held for the same actions, as in Notes.
 
 ## The box
 
@@ -76,17 +81,18 @@ One row at the foot of the display, over both leaves when folded and under Talk 
 
 | Part | What it does |
 |---|---|
-| **+** | a menu: Photo Library, Take Photo, Scan Documents, Choose File; then Look Things Up (a toggle), Changes, Instructions…, Share Conversation |
+| **+** | a menu of what it can see or read: Photo Library, Take Photo, Scan Documents, Choose File |
 | **the field** | what he says: New York, growing to six lines, then scrolling. Its placeholder is the app's only instruction: "Say or ask anything" |
-| **the last button** | Send once there's something to send (dimmed while a reply is still being written: he can type, and send when it has finished); otherwise, where one leaf shows, the other leaf (World from Talk, Talk from World). Unfolded, with no leaf to turn to, it is Send throughout, dimmed until there's something to send, so the box keeps one shape |
+| **Send** | white once there's something to send; plain, with a faint arrow, until then and while a reply is still being written (he can type, and send when it has finished). The leaves turn in the column, so the box keeps one shape |
 
 - **It finds as he types.** Pages whose names begin with what he is typing, or have a name within them that does ("Tamsin" in "Old Tamsin"), stand in a row over the field, as many as fit, best first; so do those the last word of a sentence finds, once it is three letters long. A name tapped turns World to that page. Little words ("the", "of") and ordinary words inside a long title find nothing. If the field held only the search, it's cleared; a sentence he was writing is left alone. (How he works 7.)
-- **It is there before the companion is:** while its model is still to download, the box finds and turns the leaf as ever, and Send waits.
+- **It is there before the companion is:** while its model is still to download, the box finds as ever, and Send waits.
 - At the accessibility text sizes the field's text goes on growing and the two round buttons stop at a quarter over a touch target, as a bar's buttons do (held, they show large); the placeholder is then "Say anything".
 - What scrolls under the box fades out before it reaches the field; unfolded, where World has no box, the same fade stands at its foot.
 - **Sending from World** turns to Talk, where his message and what came of it show. Unfolded, nothing turns: both are in view.
 - **While he edits a page's own writing** the keyboard is the page's: the box steps aside for the bar of Bold, Italic and lists, with Focus and Done at its end. (Kevin, 2026-11-23: "the focus button should move either into the same bar as the formatting OR in its own button in line and next to it".)
-- Every part is a stock control with a VoiceOver label; the last button names what it will do.
+- Every part is a stock control with a VoiceOver label.
+- **The page in front of World goes with what he says** (Kevin, 2026-11-29: "The conversation isn't context aware based on the page I'm on?"): the companion is told which page is open beside the conversation and reads it whole with his message, as it read the open page when each page had a conversation of its own; and "this", "she", "it" in what he says are read into that page first.
 
 ## Talk
 
@@ -105,7 +111,7 @@ One row at the foot of the display, over both leaves when folded and under Talk 
 **The front page** is the world at a glance, set as a book's contents:
 - its name, as a title; tapped, the menu of worlds (the stock menu: another world, New World, Rename, Delete);
 - then his pages under each kind, the kind most lately added to first, and within it the page most lately added to first (by his own writing on it, or by words of his that went into it from the conversation): a page's name, and under it one line of his own writing from it. A dot stands by a page that has grown since he last opened it. No cards, rules between rows or disclosure arrows. A kind's heading is set as a page's own headings are (the app's heading, not iOS's dimmer list header) and, held, has its options (its fields, its name, deleting it); a page swiped goes to Recently Deleted;
-- then, quietly at the foot: New Page, Connections, Recently Deleted.
+- New Page, Connections and Recently Deleted are in the column.
 
 **A page** is read as a wiki's entry is:
 - at its head, one small line, a backward arrow and a name, that leads back the way he came: to the page before, and from the first to the front page, by the world's name. It stays at the top while the page scrolls, and what scrolls up under it dissolves over the height of a line, so no line is seen cut through its letters; at rest, nothing is under it and nothing is faded. Connections and Recently Deleted have the same line;
@@ -226,7 +232,8 @@ The page, read or edited, and the conversation share one column.
 | Part | What it is |
 |---|---|
 | `Leaves` | the two leaves and how they turn, folded and unfolded |
-| `Box` | the box: +, the field, the last button, and the names it finds |
+| `Box` | the box: +, the field, Send, and the names it finds |
+| `ColumnBar` | the app's controls in the Duo's column, placed by iOS |
 | `.sheetScaffold` | a sheet's bar and height, for browsing or for editing |
 | `RunningHead`, `ScreenTitle` | the line at the head of a World screen: back the way he came; the title of one of World's own screens |
 | `TitleMenu` | the front page's title, the world's name, with its menu |

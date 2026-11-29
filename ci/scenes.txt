@@ -35,7 +35,7 @@ talk-to-page         | core | closed open | default                | -scene talk
 world-to-talk        | core | closed      | default                | -scene world | Talk
 world-to-page        | core | closed      | default                | -scene world | Mara, Keeps the lighthouse.
 world-to-new-page    | core | closed      | default                | -scene world-empty | New Page
-world-to-connections | core | closed      | default                | -scene world-empty | Connections
+world-more           | core | closed open | default                | -scene world | More
 page-back            | core | closed      | default                | -scene page-read | Back to Breakwater
 page-tap-to-edit     | core | closed open | default                | -scene page-read-notes | Writing
 

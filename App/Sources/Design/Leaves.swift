@@ -6,10 +6,11 @@ import WriterCore
 
 /// The whole app: two leaves and the box under them (docs/design.md, The two leaves). Talk, the
 /// world's one conversation, on the left; World, his world as it stands, on the right. Folded,
-/// one leaf shows and a sideways swipe turns to the other, as the Home Screen's pages turn;
-/// unfolded, both show, meeting at the fold. There is no bar, tab or drawer: everything he can
-/// press is in the box or is one of his own words (Kevin, 2026-11-27: "I can't know I'm using an
-/// app"; 2026-11-28: "radical, new, zero cognitive load, doesn't feel like an app").
+/// one leaf shows and the column's button turns to the other (`ColumnBar`); unfolded, both
+/// show, meeting at the fold. There is no bar across the screen, no tab or drawer: what he can
+/// press is in the box, in the Duo's column, or is one of his own words (Kevin, 2026-11-27: "I
+/// can't know I'm using an app"; 2026-11-28: "radical, new, zero cognitive load, doesn't feel
+/// like an app").
 ///
 /// The two leaves are the same two views in both poses, side by side in one row that scrolls
 /// across by pages: folding and unfolding change only how wide a leaf is, so nothing is made
@@ -99,15 +100,19 @@ struct Leaves: View {
             .defaultScrollAnchor(router.place.tab == .world ? .trailing : .leading)
             .scrollIndicators(.hidden)
             .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
-            // Both in view: nothing to turn. A page being typed in keeps its leaf.
-            .scrollDisabled(two || router.editing != nil)
+            // The leaves turn by the column's button only (`ColumnBar`), never by a swipe: a
+            // sideways swipe is a row's, to delete it, and the leaves took it first (Kevin,
+            // 2026-11-29: "I can't seem to delete anything by swiping because it just changes
+            // to chat"). Turned by the router, the row still scrolls to the leaf, animated.
+            .scrollDisabled(true)
+            .columnBar(two: two)
             // A scroll view draws past its sides: the leaf not in front would show under the
             // clock. Cut at the sides only; top and bottom still run under the box and the edges.
             .mask { Rectangle().ignoresSafeArea(edges: .vertical) }
             .safeAreaBar(edge: .bottom) {
                 // While a page's own writing has the keyboard the box steps aside (docs/design.md, The box).
                 if router.editing == nil, !router.focus {
-                    Box(oneLeaf: !two)
+                    Box()
                         // What scrolls under the box fades out before it reaches the field, as
                         // under ChatGPT's (first render, 2026-11-28: a page's lines ran on behind
                         // the glass and below it, and neither could be read).
@@ -116,7 +121,7 @@ struct Leaves: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
-            // The router says which leaf is in front; a swipe says so to the router.
+            // The router says which leaf is in front.
             .onChange(of: router.place.tab) { _, leaf in
                 if shown != leaf { withAnimation(.smooth(duration: Motion.standard)) { shown = leaf } }
             }
@@ -150,6 +155,7 @@ struct Leaves: View {
         // or leaves itself (a new page, the open page deleted, another world opened) is shown or
         // left by the router. Each side is changed only when it differs from the other.
         .onChange(of: router.page, initial: true) { _, page in
+            companion.inView = page   // the page he's looking at goes with what he says
             if library.selection != page { library.selection = page }
         }
         .onChange(of: library.selection, initial: true) { _, page in

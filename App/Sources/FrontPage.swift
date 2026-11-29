@@ -6,9 +6,10 @@ import WriterCore
 /// (Kevin, 2026-11-27, of a list with a Types section: "This looks awful and not inviting or
 /// relaxing or frictionless"). Its name, as a title, which is the menu of worlds; then his pages
 /// under each kind, the kind most lately added to first (`WorldContents`): a page's name, and
-/// under it one line of his own writing, with a dot while it has grown since he last opened it;
-/// then, quietly at the foot, New Page, Connections and Recently Deleted. iOS's own plain list,
-/// so a page is deleted by swiping it; the box under the leaves finds one by its name.
+/// under it one line of his own writing, with a dot while it has grown since he last opened it.
+/// New Page, Connections and Recently Deleted are in the Duo's column (`ColumnBar`). iOS's own
+/// plain list, so a page is deleted by swiping it or holding it; the box under the leaves finds
+/// one by its name.
 struct FrontPage: View {
     @Environment(Library.self) private var library
     @Environment(Companion.self) private var companion
@@ -55,15 +56,6 @@ struct FrontPage: View {
                     ForEach(section.pages) { row($0) }
                 }
             }
-            Section {
-                foot("New Page", above: Spacing.section, action: newPage)
-                    .keyboardShortcut("n")
-                foot("Connections") { router.open(.connections) }
-                    .accessibilityHint("How the people, places and things of your world connect")
-                if !library.recentlyDeleted.isEmpty {
-                    foot("Recently Deleted") { router.open(.recentlyDeleted) }
-                }
-            }
         }
         .contentsList()
         .modifier(WorldDialogs(renamingWorld: $renamingWorld, deletingWorld: $deletingWorld,
@@ -108,27 +100,11 @@ struct FrontPage: View {
         .swipeActions {
             Button("Delete", systemImage: Symbols.delete, role: .destructive) { library.delete(page.id) }
         }
-    }
-
-    /// One of the plain buttons at the foot, quietly (docs/design.md, World): the app's own
-    /// words in its small label, not a control's white; the row's whole width, a touch target tall.
-    private func foot(_ title: LocalizedStringKey, above: CGFloat = 0, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(title)
-                .role(.label)
-                .frame(maxWidth: .infinity, minHeight: Sizing.minimumTarget, alignment: .leading)
-                .contentShape(.rect)
+        // Held, as a note in Notes is held (Kevin, 2026-11-29: "there's no long press").
+        .contextMenu {
+            Button("Open", systemImage: Symbols.open) { router.follow(to: page.id) }
+            Button("Delete", systemImage: Symbols.delete, role: .destructive) { library.delete(page.id) }
         }
-        .buttonStyle(.plain)   // its words keep their own colour
-        .contentsRow(above: above, below: 0)
-    }
-
-    /// A new page, open ready to write on: the keyboard in its title (`PageEditor.begin`).
-    private func newPage() {
-        library.newPage()
-        guard let page = library.selection else { return }
-        router.follow(to: page)   // which opens it to be read...
-        router.editing = page     // ...so Edit is asked for after
     }
 
     /// The heading over a section: its kind in the plural; over the pages of no kind, "Other
