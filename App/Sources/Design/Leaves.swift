@@ -92,6 +92,9 @@ struct Leaves: View {
                         .overlay(alignment: .bottom) {
                             if two { Self.fade.frame(height: Self.footFade).ignoresSafeArea(edges: .bottom) }
                         }
+                        .overlay(alignment: .leading) {
+                            if !two, router.editing == nil, !router.focus { edgeBack }
+                        }
                         .id(Place.Tab.world)
                 }
                 .scrollTargetLayout()
@@ -102,13 +105,16 @@ struct Leaves: View {
             .defaultScrollAnchor(router.place.tab == .world ? .trailing : .leading)
             .scrollIndicators(.hidden)
             .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
-            // The leaves turn by the column's button only (`ColumnBar`), never by a swipe: a
-            // sideways swipe is a row's, to delete it, and the leaves took it first (Kevin,
-            // 2026-11-29: "I can't seem to delete anything by swiping because it just changes
-            // to chat"). Turned by the router, the row still scrolls to the leaf, animated.
-            // SwiftUI hands this down to every scroll view inside: each leaf turns it back on
-            // for its own (the conversation, the pages, the lists).
-            .scrollDisabled(true)
+            // Folded, a swipe turns the leaves only where no row wants it (Kevin, 2026-11-29: "I
+            // can't seem to delete anything by swiping because it just changes to chat", then "I
+            // liked the idea of swiping between pages and chat as long as it seems more
+            // discoverable"). From Talk, which has no rows to delete, a swipe anywhere brings
+            // World in, following the finger. In World the row stands still, so a swipe left is a
+            // row's again, to delete it; a swipe right from the leading edge goes back, as iOS's
+            // Back does (`edgeBack`). The column's button turns them too, sliding the row across,
+            // which shows where the other leaf lies. SwiftUI hands this down to every scroll view
+            // inside: each leaf turns it back on for its own (the conversation, the pages).
+            .scrollDisabled(two || router.place.tab == .world || router.editing != nil || router.focus)
             .columnBar(two: two)
             // A scroll view draws past its sides: the leaf not in front would show under the
             // clock. Cut at the sides only; top and bottom still run under the box and the edges.
@@ -205,6 +211,25 @@ struct Leaves: View {
         #endif
         // Entering Focus mode, its controls show and then fade on their usual timer.
         .onChange(of: router.focus) { _, focus in router.focusControls = focus }
+    }
+
+    /// World's leading edge, folded: a swipe right from it goes back, as iOS's Back does from
+    /// a screen's edge: along World's trail, and from its front page to Talk, which lies to its
+    /// left. The margin's width, where nothing of a page stands; VoiceOver goes back by its own
+    /// gesture (`underRunningHead`) and turns by the column's button.
+    private var edgeBack: some View {
+        Color.clear
+            .frame(width: Spacing.margin)
+            .frame(maxHeight: .infinity)
+            .contentShape(.rect)
+            .gesture(DragGesture(minimumDistance: Spacing.row).onEnded { drag in
+                let across = drag.translation.width
+                guard across > Spacing.section, across > abs(drag.translation.height) else { return }
+                withAnimation(.smooth(duration: Motion.standard)) {
+                    if router.place.world.isEmpty { router.turn(to: .talk) } else { router.back() }
+                }
+            })
+            .accessibilityHidden(true)
     }
 
     /// Where the words of his newest message went, once they have been read into his pages: the

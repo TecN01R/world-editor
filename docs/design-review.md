@@ -54,7 +54,7 @@ A picture is only a first pass at motion and behaviour: what a still can't show 
 ## What a still can't show
 
 Checked by hand in the simulator's run or on the phone, and by UI tests as they are added:
-- The column's first button turns between Talk and World, folded; a row on the front page swiped, or held, deletes it, and a sideways swipe never turns the leaf; the line at a page's head goes back the way he came.
+- The column's first button turns between Talk and World, folded, sliding across; a swipe left in Talk brings World in; in World a row swiped left, or held, deletes it, and a swipe right from the leading edge goes back along the trail and from the front page to Talk; the line at a page's head goes back the way he came.
 - Each leaf keeps its place when the other is in front; the app reopens where he left off.
 - Unfolded, World turns to the page his words went to as they land, and the page scrolls to them; sending from World, folded, turns to Talk.
 - The box finds a page as its name is typed, and choosing it clears a search but leaves a sentence.
