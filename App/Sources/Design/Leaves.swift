@@ -141,6 +141,8 @@ struct Leaves: View {
                         .frame(maxWidth: .infinity, alignment: .trailing)
                 }
             }
+            // What a drawer lies over is out of VoiceOver's way, as a covered screen is.
+            .accessibilityHidden(router.drawer != nil)
             // The drawers, over the leaves and the box, the whole height of the display.
             .overlay { drawers(width: min((two ? talkWidth : across) - Self.peeks, Self.drawerWidth)) }
             // The page's leaf always has a page where the world has any: the one he last talked
@@ -185,9 +187,11 @@ struct Leaves: View {
             companion.inView = page   // the page he's looking at goes with what he says
             if library.selection != page { library.selection = page }
         }
-        .onChange(of: library.selection, initial: true) { _, page in
+        .onChange(of: library.selection, initial: true) { old, page in
             if page != router.page {
-                if let page { router.show(page: page) } else { router.back() }
+                // Back only for a page the library has left: at first, with nothing selected
+                // yet, it would take away the page `openSomePage` has just opened.
+                if let page { router.show(page: page) } else if old != nil { router.back() }
             }
             if page != router.editing { router.editing = nil }
         }

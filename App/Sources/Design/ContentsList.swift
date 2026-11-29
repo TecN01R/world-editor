@@ -14,6 +14,17 @@ extension View {
             .lookBackground()
     }
 
+    /// A drawer's list (`SideDrawer`), both drawers alike: plain, on the drawer's own raised
+    /// grey, softened where it scrolls under the foot. Nothing at its top: no bar lies over a
+    /// drawer, and iOS's edge effect there drew a band across the drawer's head and the clock's
+    /// column (render, 2026-11-29).
+    func drawerList() -> some View {
+        listStyle(.plain)
+            .scrollContentBackground(.hidden)
+            .scrollEdgeEffectHidden(true, for: .top)
+            .scrollEdgeEffectStyle(.soft, for: .bottom)
+    }
+
     /// A row of such a list: on the page's left edge, with no rule under it, `above` and `below`
     /// it (half the room between rows each, unless said). The margin is set here: in a leaf,
     /// which is in no navigation container, iOS gives a list's rows none.

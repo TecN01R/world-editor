@@ -70,7 +70,7 @@ struct FrontPage: View {
                 }
             }
         }
-        .contentsList()
+        .drawerList()
         .modifier(WorldDialogs(renamingWorld: $renamingWorld, deletingWorld: $deletingWorld,
                                worldName: $worldName, worldError: $worldError))
         .alert("Rename Type", isPresented: Binding { renaming != nil } set: { if !$0 { renaming = nil } },

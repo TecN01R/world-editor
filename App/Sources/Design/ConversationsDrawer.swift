@@ -31,8 +31,7 @@ struct ConversationsDrawer: View {
                 .contentsRow(above: 0, below: Spacing.row)
                 ForEach(companion.worldConversations, id: \.page) { row($0) }
             }
-            .listStyle(.plain)
-            .scrollContentBackground(.hidden)
+            .drawerList()
         }
         .alert("Rename Conversation", isPresented: Binding { renaming != nil } set: { if !$0 { renaming = nil } },
                presenting: renaming) { talk in
