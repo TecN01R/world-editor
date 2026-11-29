@@ -32,6 +32,9 @@ enum Symbols {
     static let changes = "clock.arrow.circlepath"
     /// His instructions for the companion.
     static let instructions = "text.document"
+    /// The page in view, going with his message; and left out of it.
+    static let withMessage = "eye"
+    static let leftOut = "eye.slash"
     /// Taking a deleted page back.
     static let recover = "arrow.uturn.backward"
     /// A kind for a page that has none.

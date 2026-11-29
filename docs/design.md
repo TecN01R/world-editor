@@ -92,7 +92,7 @@ One row at the foot of the display, over both leaves when folded and under Talk 
 - **Sending from World** turns to Talk, where his message and what came of it show. Unfolded, nothing turns: both are in view.
 - **While he edits a page's own writing** the keyboard is the page's: the box steps aside for the bar of Bold, Italic and lists, with Focus and Done at its end. (Kevin, 2026-11-23: "the focus button should move either into the same bar as the formatting OR in its own button in line and next to it".)
 - Every part is a stock control with a VoiceOver label.
-- **The page in front of World goes with what he says** (Kevin, 2026-11-29: "The conversation isn't context aware based on the page I'm on?"): the companion is told which page is open beside the conversation and reads it whole with his message, as it read the open page when each page had a conversation of its own; and "this", "she", "it" in what he says are read into that page first.
+- **The page in front of World goes with what he says** (Kevin, 2026-11-29: "The conversation isn't context aware based on the page I'm on?"): the companion is told which page is open beside the conversation and reads it whole with his message, as it read the open page when each page had a conversation of its own; and "this", "she", "it" in what he says are read into that page first. Which page that is shows over the field, as the files going with a message do and as VS Code shows the file a question is about (Kevin, 2026-11-29): an eye and the page's name. Tapped, it is left out of what he says next, the eye struck through, until another page is in view.
 
 ## Talk
 

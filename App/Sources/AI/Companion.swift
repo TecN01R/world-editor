@@ -37,7 +37,15 @@ final class Companion {
     /// as the open page did when each page had a conversation of its own (Kevin, 2026-11-26:
     /// "obviously the companion should get the open page's text"; 2026-11-29: "The
     /// conversation isn't context aware based on the page I'm on?").
-    var inView: UUID?
+    var inView: UUID? {
+        didSet { if inView != oldValue { leavesOutInView = false } }   // another page: with the message again
+    }
+    /// He has said to leave the page in view out of his next messages (the chip over the box,
+    /// as VS Code's current file is left out; Kevin, 2026-11-29: "Like you know in VS Code it
+    /// shows the context you could do that for the page you're on"). Until another page is in view.
+    var leavesOutInView = false
+    /// The page that goes with what he says: the one in view, unless he left it out.
+    var withMessage: UUID? { leavesOutInView ? nil : inView }
     /// The page in view when each message was sent, so "she", "it" or "this" in it is read as
     /// that page, whenever the message is read (not kept across launches).
     private var inViewWhenSaid: [UUID: UUID] = [:]
@@ -344,7 +352,7 @@ final class Companion {
     /// `inView`), and the author's instructions.
     private func prompt(about page: WriterCore.Document, in library: Library, kept: Int = .max) -> CompanionPrompt {
         let isWorld = conversation.aboutWorld   // a conversation about the whole world
-        let shown = isWorld ? inView.flatMap { id in library.pages.first { $0.id == id } } : page
+        let shown = isWorld ? withMessage.flatMap { id in library.pages.first { $0.id == id } } : page
         let open = shown.map {
             CompanionPrompt.Page($0, schema: library.schema) { id in library.pages.first { $0.id == id }?.heading }
         }
@@ -416,7 +424,7 @@ final class Companion {
     /// companion's reply.
     func answer(_ text: String, attached: [Conversation.Attached] = [], page: WriterCore.Document, in library: Library) {
         conversation.answer(text, attached: attached)
-        if let said = conversation.turns.last?.id, let inView { inViewWhenSaid[said] = inView }
+        if let said = conversation.turns.last?.id, let withMessage { inViewWhenSaid[said] = withMessage }
         // The page as they sent it: filing, before the reply or after it, changes only what's still so.
         if let i = conversation.turns.indices.last, let now = library.pages.first(where: { $0.id == page.id }) {
             conversation.turns[i].seen = now.values

@@ -234,9 +234,11 @@ struct Box: View {
         } else if let note = companion.picturesNote {
             Text(note).role(.note)
         }
-        if !attached.isEmpty || !beingRead.isEmpty {
+        let inView = companion.inView.flatMap { id in library.pages.first { $0.id == id } }
+        if inView != nil || !attached.isEmpty || !beingRead.isEmpty {
             ScrollView(.horizontal) {
                 HStack(spacing: Spacing.gap) {
+                    if let inView { withMessage(inView) }
                     ForEach(Array(beingRead.enumerated()), id: \.offset) { _, name in
                         waiting {
                             ProgressView().controlSize(.mini)
@@ -259,6 +261,29 @@ struct Box: View {
             }
             .scrollIndicators(.hidden)
         }
+    }
+
+    /// The page in view, which goes with what he says (`Companion.withMessage`), shown as the
+    /// files going with it are, as VS Code shows the file a question is about: its name, and an
+    /// eye. Tapped, it's left out of what he says next, the eye struck through, until another
+    /// page is in view (Kevin, 2026-11-29: "Like you know in VS Code it shows the context you
+    /// could do that for the page you're on").
+    private func withMessage(_ page: WriterCore.Document) -> some View {
+        let leftOut = companion.leavesOutInView
+        return Button { companion.leavesOutInView.toggle() } label: {
+            waiting {
+                Image(systemName: leftOut ? Symbols.leftOut : Symbols.withMessage)
+                    .foregroundStyle(.faint)
+                Text(Typeset.printed(page.displayName))
+                    .role(.chip)
+                    .strikethrough(leftOut, color: .ink2)
+                    .lineLimit(1)
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Goes with your message: \(page.displayName)")
+        .accessibilityValue(leftOut ? "Left out" : "Included")
+        .accessibilityHint(leftOut ? "Sends it with your next message" : "Leaves it out of your next message")
     }
 
     /// One waiting file's capsule.
