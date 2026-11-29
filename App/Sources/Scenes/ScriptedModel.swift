@@ -21,8 +21,8 @@ struct ScriptedModel: CompanionModel {
         case downloadOffer
         /// It isn't on the phone, and its download, once started, stays at 40%.
         case downloading
-        /// Filing the author's words goes on and on, so what's still to be filed shows as
-        /// being filed.
+        /// Reading the author's last words into his pages goes on and on, so they show as
+        /// being read, with no reply yet.
         case filing
     }
 
@@ -80,8 +80,9 @@ struct ScriptedModel: CompanionModel {
     }
 
     /// Nothing found, at once; in `filing`, never done. The companion marks the message as being
-    /// read before it asks (`filingTurn`), so "Adding to your pages…" is under its reply by the
-    /// time the hold tells the scene, which waits half a second more.
+    /// read before it asks (`filingTurn`), so "Adding to your pages…" is under what he said by
+    /// the time the hold tells the scene, which waits half a second more; no reply is asked
+    /// for until his words have been read (`Companion.fileFirst`), so none comes.
     func file(_ prompt: FilingPrompt) async throws -> Filings {
         guard script == .filing else { return Filings() }
         try await Self.hold()

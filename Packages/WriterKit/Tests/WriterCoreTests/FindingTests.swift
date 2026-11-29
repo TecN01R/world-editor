@@ -63,6 +63,17 @@ final class FindingTests: XCTestCase {
         XCTAssertEqual(names("down on the coa"), ["Map of the Coast"])
     }
 
+    func testInsideANameOnlyANameFindsIt() {
+        pages.append(Document(title: "Chapter two, in which Old Tamsin is rowed out to the lighthouse she made", modified: old))
+        // "ma" begins "made", an ordinary word of the chapter's title: not offered.
+        XCTAssertEqual(names("ma"), ["Marrow Market", "Mara Venn"])
+        XCTAssertEqual(names("row"), [])
+        // "Tamsin" is a name within it, and finds both.
+        XCTAssertEqual(names("tam"), ["Old Tamsin", "Chapter two, in which Old Tamsin is rowed out to the lighthouse she made"])
+        // The title's own start still finds it, capital or not.
+        XCTAssertEqual(names("chapter t"), ["Chapter two, in which Old Tamsin is rowed out to the lighthouse she made"])
+    }
+
     func testCaseAndAccentsDontCount() {
         XCTAssertEqual(names("cafe"), ["Café Élan"])
         XCTAssertEqual(names("elan"), ["Café Élan"])

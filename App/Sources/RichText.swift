@@ -22,9 +22,10 @@ enum RichText {
     }
 
     /// `text` with `attributes`, its fonts adjusted for each run, its `@` links marked, and
-    /// the words placed from the author's messages marked and highlighted.
+    /// the words placed from the author's messages marked and highlighted: all of them, or
+    /// only those of the placements in `fresh` (where a page is read: what has just landed).
     static func attributed(_ text: String, runs: [StyleRun], links: [PageLink] = [], placed: [PlacedRun] = [],
-                           attributes: [NSAttributedString.Key: Any]) -> NSMutableAttributedString {
+                           fresh: Set<UUID>? = nil, attributes: [NSAttributedString.Key: Any]) -> NSMutableAttributedString {
         let s = NSMutableAttributedString(string: text, attributes: attributes)
         if let base = attributes[.font] as? UIFont {
             for run in runs where run.location + run.length <= s.length {
@@ -35,10 +36,12 @@ enum RichText {
             s.addAttribute(.link, value: url(link.page), range: NSRange(location: link.location, length: link.length))
         }
         for run in placed where run.location + run.length <= s.length {
-            s.addAttributes([.placed: run.placement.uuidString,
-                             .textHighlightStyle: NSAttributedString.TextHighlightStyle.default,
-                             .textHighlightColorScheme: NSAttributedString.TextHighlightColorScheme.default],
-                            range: NSRange(location: run.location, length: run.length))
+            let range = NSRange(location: run.location, length: run.length)
+            s.addAttribute(.placed, value: run.placement.uuidString, range: range)
+            if fresh?.contains(run.placement) ?? true {
+                s.addAttributes([.textHighlightStyle: NSAttributedString.TextHighlightStyle.default,
+                                 .textHighlightColorScheme: NSAttributedString.TextHighlightColorScheme.default], range: range)
+            }
         }
         return s
     }
@@ -52,9 +55,11 @@ enum RichText {
         for key in notContinued { tv.typingAttributes[key] = nil }
     }
 
-    /// The paragraph as the text views show it.
-    static func attributed(_ p: Paragraph, attributes: [NSAttributedString.Key: Any]) -> NSMutableAttributedString {
-        attributed(p.text, runs: p.runs, links: p.links, placed: p.placed, attributes: attributes)
+    /// The paragraph as the text views show it: every placed word highlighted where it's
+    /// edited, only those of `fresh` where it's read.
+    static func attributed(_ p: Paragraph, fresh: Set<UUID>? = nil,
+                           attributes: [NSAttributedString.Key: Any]) -> NSMutableAttributedString {
+        attributed(p.text, runs: p.runs, links: p.links, placed: p.placed, fresh: fresh, attributes: attributes)
     }
 
     // MARK: Edit menu

@@ -78,9 +78,11 @@ One row at the foot of the display, over both leaves when folded and under Talk 
 |---|---|
 | **+** | a menu: Photo Library, Take Photo, Scan Documents, Choose File; then Look Things Up (a toggle), Changes, Instructions…, Share Conversation |
 | **the field** | what he says: New York, growing to six lines, then scrolling. Its placeholder is the app's only instruction: "Say or ask anything" |
-| **the last button** | Send once there's something to send (dimmed while a reply is still being written: he can type, and send when it has finished); otherwise, where one leaf shows, the other leaf (World from Talk, Talk from World) |
+| **the last button** | Send once there's something to send (dimmed while a reply is still being written: he can type, and send when it has finished); otherwise, where one leaf shows, the other leaf (World from Talk, Talk from World). Unfolded, with no leaf to turn to, it is Send throughout, dimmed until there's something to send, so the box keeps one shape |
 
-- **It finds as he types.** Pages whose names begin with what he is typing, or with the last word of a sentence once it is three letters long, stand in a row over the field: a name tapped turns World to that page. Little words ("the", "of") find nothing. If the field held only the search, it's cleared; a sentence he was writing is left alone. (How he works 7.)
+- **It finds as he types.** Pages whose names begin with what he is typing, or have a name within them that does ("Tamsin" in "Old Tamsin"), stand in a row over the field, as many as fit, best first; so do those the last word of a sentence finds, once it is three letters long. A name tapped turns World to that page. Little words ("the", "of") and ordinary words inside a long title find nothing. If the field held only the search, it's cleared; a sentence he was writing is left alone. (How he works 7.)
+- **It is there before the companion is:** while its model is still to download, the box finds and turns the leaf as ever, and Send waits.
+- At the accessibility text sizes the field's text goes on growing and the two round buttons stop at a quarter over a touch target, as a bar's buttons do (held, they show large); the placeholder is then "Say anything".
 - What scrolls under the box fades out before it reaches the field.
 - **Sending from World** turns to Talk, where his message and what came of it show. Unfolded, nothing turns: both are in view.
 - **While he edits a page's own writing** the keyboard is the page's: the box steps aside for the bar of Bold, Italic and lists, with Focus and Done at its end. (Kevin, 2026-11-23: "the focus button should move either into the same bar as the formatting OR in its own button in line and next to it".)
@@ -91,9 +93,10 @@ One row at the foot of the display, over both leaves when folded and under Talk 
 - The world's whole conversation in one column, oldest first, opened at its end. A quiet line of the date where a day begins. Earlier conversations of the world, from before there was one, stand above in the order they were had.
 - **What he said:** on the right, raised, in New York.
 - **What his words did:** straight under what he said, at the left, before the reply. One entry for each page his words went to: the page's name, then his sentence as it now stands there, or the fact as a name and its value (a corrected value shows the old one struck through beside the new). A rule down its left edge, no fill. Tapping it turns World to that page, with the sentence marked; each has its own Undo. While his words are being read: "Adding to your pages…". When nothing came of them, nothing shows.
-- **What the companion said:** at the left, plain, San Francisco, with its Markdown shown (headings, lists, tables), written as it comes.
+- **What the companion said:** at the left, plain, San Francisco, with its Markdown shown (headings, lists, tables), written as it comes. Under it, quietly: what it looked up, and what it added to his instructions. While it thinks, "Thinking…" can be opened to read the thought, and "Thought" after (Kevin, 2026-11-24: "That was cool being able to see that").
+- **A reply tried again** (hold it: Try Again) keeps each try: "‹ 2 of 3 ›" under it, and a swipe, turn between them, and the one showing when he answers is the one the conversation goes on from (Kevin, 2026-11-24).
 - A reply never moves what he's reading: sending brings the conversation to its end, and the reply grows below.
-- An empty world shows the field and one line over it: "Talk about your world. What you say becomes its pages."
+- An empty world shows one line over the field, at the margin: "Talk about your world. What you say becomes its pages." Its front page says "No Pages Yet", and that they are made from what he says.
 
 **The order of things after he sends.** If what he said states anything (`Filer.states`), it is read into his pages first, on the model's second lane, and the reply follows; a question is answered at once and read after. (Principle 3. On the Duo a statement is read in two to four seconds and a reply's first words take about five, so his words reach the page before the reply begins.)
 
@@ -120,7 +123,7 @@ One row at the foot of the display, over both leaves when folded and under Talk 
 - **Plain statements become facts** as well: a field and its value, in his words. A later statement that corrects one replaces it ("actually it's a bireme"), and the earlier value is kept in the page's changes.
 - **A guess only adds.** "She" or "the guild" sent to the page just talked about fills an empty field or places its sentence; it never replaces or renames.
 - **Install 3: what he is still wondering stays with its page,** in his words: a what-if, a "maybe", a question about a thing he has a page for is kept on that page under what he has settled, never as a fact. And **each page lists the moments in the conversation it was spoken of,** each leading back there. (How he works 4, 5.)
-- Status lines say what is happening in plain words, never a bare "Thinking…".
+- Status lines say what is happening in plain words: "Adding to your pages…", "Searched Wikipedia for …".
 - No totals, streaks, progress bars, badges or notifications.
 
 ## The few controls outside the box
@@ -132,6 +135,7 @@ One row at the foot of the display, over both leaves when folded and under Talk 
 | Editing a page | Bold, Italic, lists; Focus (while the writing has the keyboard); Done, in one bar over the keyboard, at its trailing end. The kind's line is a menu: the page's type, Add Field, the type's fields |
 | Focus mode | Exit Focus and Done, two circles at the top trailing corner of the writing, shown on entering and on a tap, then fading (docs/focus-mode.md) |
 | What his words did | Undo |
+| A reply | held: Copy, Try Again; tried again: ‹ 2 of 3 › under it. Its thought, what it looked up and what it added to his instructions open from their lines |
 | Sheets (Changes, Instructions, pickers) | iOS's own bar: Close, or Cancel and Done |
 
 ### Measured on the Duo

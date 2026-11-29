@@ -14,6 +14,7 @@ struct Box: View {
     @Environment(Library.self) private var library
     @Environment(Companion.self) private var companion
     @Environment(Router.self) private var router
+    @Environment(\.dynamicTypeSize) private var textSize
     /// One leaf shows at a time, so the last button turns to the other.
     let oneLeaf: Bool
 
@@ -35,32 +36,37 @@ struct Box: View {
     @ScaledMetric(relativeTo: .body) private var height: CGFloat = Sizing.minimumTarget
 
     var body: some View {
-        // Nothing to say until the model is on the phone: the conversation shows its download.
-        if ready {
-            VStack(alignment: .leading, spacing: Spacing.gap) {
-                found
-                waitingFiles
-                GlassEffectContainer {
-                    HStack(alignment: .bottom, spacing: Spacing.gap) {
-                        plus
-                        field
-                        last
-                    }
-                    .animation(.smooth(duration: Motion.quick), value: hasSomething)   // Send grows in, rather than popping
+        // Always there, on every leaf: while the model isn't on the phone yet it still finds
+        // his pages and turns the leaf, and Send waits for the download the conversation shows.
+        VStack(alignment: .leading, spacing: Spacing.gap) {
+            found
+            waitingFiles
+            GlassEffectContainer {
+                HStack(alignment: .bottom, spacing: Spacing.gap) {
+                    plus
+                    field
+                    last
                 }
+                .animation(.smooth(duration: Motion.quick), value: hasSomething)   // Send grows in, rather than popping
             }
-            .alert("Couldn\u{2019}t Attach the File", isPresented: Binding { unreadable != nil } set: { if !$0 { unreadable = nil } }) {
-                Button("OK", role: .cancel) {}
-            } message: {
-                Text(unreadable ?? "")
-            }
-            .readingColumn()   // under the leaf's column
-            .padding(.vertical, Spacing.inset)
         }
+        .alert("Couldn\u{2019}t Attach the File", isPresented: Binding { unreadable != nil } set: { if !$0 { unreadable = nil } }) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(unreadable ?? "")
+        }
+        .readingColumn()   // under the leaf's column
+        .padding(.vertical, Spacing.inset)
     }
 
     /// The model is on the phone.
     private var ready: Bool { companion.download == nil && companion.state != .downloadPaused && !companion.needsDownload }
+
+    /// How big the two round buttons are: the row's height, but no more than a quarter over a
+    /// touch target. At the accessibility text sizes they stop there, as a bar's buttons do
+    /// (the field's own text goes on growing), so the field keeps its room: at 80 pt each they
+    /// left it "Say or a…" (review of the first render, 2026-11-28).
+    private var round: CGFloat { min(height, Sizing.minimumTarget * 1.25) }
 
     /// What the conversation is about: the world as a whole (a stand-in page, `Library.worldSubject`).
     private var subject: WriterCore.Document? { router.conversation.map(library.worldSubject) }
@@ -69,7 +75,10 @@ struct Box: View {
 
     /// What he types is his (New York); the placeholder, the app's only instruction, is the app's.
     private var field: some View {
-        TextField("Message", text: $message, prompt: Text("Say or ask anything").font(Font(Role.body.font)), axis: .vertical)
+        // (At the accessibility sizes the instruction is the three words that fit the field.)
+        TextField("Message", text: $message,
+                  prompt: Text(textSize.isAccessibilitySize ? "Say anything" : "Say or ask anything").font(Font(Role.body.font)),
+                  axis: .vertical)
             .font(Font(Role.writing.font))
             .foregroundStyle(.ink)
             .lineLimit(1...6)
@@ -83,31 +92,34 @@ struct Box: View {
     /// The last button: Send once there's something to send, as ChatGPT and Messages have it;
     /// otherwise, where one leaf shows, the other leaf. With something to send it is Send and
     /// stays Send, dimmed while a reply is still being written, so what the button does never
-    /// changes under his thumb.
+    /// changes under his thumb. Where both leaves show there is no leaf to turn to: it is Send
+    /// throughout, dimmed until there's something to send, so the field keeps one width.
     @ViewBuilder private var last: some View {
-        if hasSomething {
+        if hasSomething || !oneLeaf {
             Button(action: send) {
                 Image(systemName: "arrow.up")
                     .fontWeight(.semibold)
                     .foregroundStyle(.surface)   // dark on white, as ChatGPT's Send
-                    .frame(width: height, height: height)
+                    .frame(width: round, height: round)
             }
             .glassEffect(.regular.tint(.emphasis).interactive(), in: .circle)
             .accessibilityLabel("Send")
+            .accessibilityShowsLargeContentViewer { Label("Send", systemImage: "arrow.up") }
             .disabled(!canSend)
             .opacity(canSend ? 1 : Self.dimmed)
             .transition(.scale.combined(with: .opacity))
-        } else if oneLeaf {
+        } else {
             let toWorld = router.place.tab == .talk
             Button { router.turn(to: toWorld ? .world : .talk) } label: {
-                Label(toWorld ? "World" : "Conversation", systemImage: toWorld ? "book" : "bubble.left")
+                Label(toWorld ? "World" : "Talk", systemImage: toWorld ? "book" : "bubble.left")
                     .labelStyle(.iconOnly)
-                    .frame(width: height, height: height)
+                    .frame(width: round, height: round)
                     .contentShape(.circle)
             }
             .glassEffect(.regular.interactive(), in: .circle)
             .tint(.primary)
             .accessibilityHint(toWorld ? "Shows your world" : "Shows the conversation")
+            .accessibilityShowsLargeContentViewer { Label(toWorld ? "World" : "Talk", systemImage: toWorld ? "book" : "bubble.left") }
         }
     }
 
@@ -121,7 +133,7 @@ struct Box: View {
         !message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !attached.isEmpty
     }
 
-    private var canSend: Bool { canWrite && subject != nil && hasSomething }
+    private var canSend: Bool { ready && canWrite && subject != nil && hasSomething }
 
     /// How faint Send is while it waits for the reply being written.
     private static let dimmed = 0.4
@@ -208,7 +220,7 @@ struct Box: View {
         } label: {
             Label("Attach and Options", systemImage: "plus")
                 .labelStyle(.iconOnly)
-                .frame(width: height, height: height)
+                .frame(width: round, height: round)
                 .contentShape(.circle)
         }
         .glassEffect(.regular.interactive(), in: .circle)

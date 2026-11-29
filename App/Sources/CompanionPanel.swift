@@ -88,9 +88,21 @@ struct CompanionPanel: View {
                     downloading(download)
                 } else if companion.needsDownload {
                     downloadOffer
-                } else if nothingSaid {
+                } else if nothingSaid, companion.state != .idle {
                     empty
                 }
+            }
+        }
+        // A world with nothing said in it yet: one line over the field, where he starts
+        // (docs/design.md, Talk), at the margin as everything is.
+        .overlay(alignment: .bottomLeading) {
+            if nothingSaid, companion.state == .idle, companion.download == nil, !companion.needsDownload {
+                Text("Talk about your world. What you say becomes its pages.")
+                    .role(.body)
+                    .foregroundStyle(.ink2)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .readingColumn()
+                    .padding(.bottom, Spacing.gap)
             }
         }
         // Sent from the box (`Box`): the conversation comes to its end, and the reply grows below.
@@ -121,7 +133,7 @@ struct CompanionPanel: View {
     /// reading size and not dimmed, so a long one reads comfortably.
     private func words(_ text: String) -> some View {
         Text(Self.markdown(text))
-            .foregroundStyle(Color(Look.ink))
+            .foregroundStyle(.ink)   // brighter with Increase Contrast, as a page's words are
             .frame(maxWidth: .infinity, alignment: .leading)
     }
 
@@ -202,6 +214,9 @@ struct CompanionPanel: View {
                 }
                 .font(.footnote)
                 .foregroundStyle(.secondary)
+                // The first arrow's glyph on the column's edge, where the reply's words begin:
+                // its touch area is a target wide, and stood the glyph a third of that in.
+                .padding(.leading, -arrowSize / 3)
                 // One adjustable element for VoiceOver: swipe up or down to change version.
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("Version")
@@ -242,7 +257,7 @@ struct CompanionPanel: View {
             if !text.isEmpty {
                 Text(text)
                     .font(.authored(.body))
-                    .foregroundStyle(Color(Look.ink))
+                    .foregroundStyle(.ink)   // brighter with Increase Contrast, as a page's words are
                     .padding(.horizontal, 14)
                     .padding(.vertical, 10)
                     .background(Color(Look.raised), in: .rect(cornerRadius: 20))
@@ -304,7 +319,7 @@ struct CompanionPanel: View {
                 let here = lines.filter { $0.page == name }
                 let made = here.first(where: \.isNew)
                 let id = here.lazy.compactMap(\.action.page).first { id in library.pages.contains { $0.id == id } }
-                Landing(name: name, note: made.map { ["New page", $0.type].compactMap { $0 }.joined(separator: " · ") },
+                Landing(name: Typeset.printed(name), note: made.map { ["New page", $0.type].compactMap { $0 }.joined(separator: " · ") },
                         open: id.map { id in { router.show(page: id) } }) {
                     ForEach(here, id: \.self) { line in
                         // Each thing his words did has its own Undo, a touch target, beside it.
@@ -322,9 +337,11 @@ struct CompanionPanel: View {
     /// the kind given, a new name; "changed since" when a later message changed it.
     private func landingLine(_ line: FilingLine, from turn: UUID) -> LandingLine {
         let changed = companion.conversation.changedLater(line.action, in: turn, elsewhere: companion.others)
-        var shown = LandingLine(label: line.label, words: line.words, was: line.was)
+        // His words as print sets them, as the page they are on shows them (a straight
+        // apostrophe here beside a curly one there read as two names; review, 2026-11-28).
+        var shown = LandingLine(label: line.label, words: line.words.map(Typeset.printed), was: line.was.map(Typeset.printed))
         if case .renamed(_, let was, _) = line.action {
-            shown = LandingLine(label: "Renamed, was", words: was.isEmpty ? WriterCore.Document.untitled : was)
+            shown = LandingLine(label: "Renamed, was", words: was.isEmpty ? WriterCore.Document.untitled : Typeset.printed(was))
         } else if line.isNew {
             shown = LandingLine(label: "Made from what you said")
         }
@@ -342,11 +359,7 @@ struct CompanionPanel: View {
     @ViewBuilder private var empty: some View {
         switch companion.state {
         case .idle:
-            // The one line over the field of a world with nothing said in it yet.
-            Text("Talk about your world. What you say becomes its pages.")
-                .role(.body)
-                .multilineTextAlignment(.center)
-                .readingColumn()
+            EmptyView()   // the one line over the field instead (`body`)
         case .downloadPaused:
             ContentUnavailableView {
                 Label("Download Paused", systemImage: "arrow.down.circle")
@@ -480,9 +493,13 @@ struct CompanionPanel: View {
                  + (companion.downloadSize.map { " of \($0.formatted(.byteCount(style: .file)))" } ?? "") + "."
                  + (companion.downloadNote.map { "\n\n" + $0 } ?? ""))
         } actions: {
-            Button("Download") { companion.startDownload(page: subject, in: library) }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)   // a touch target tall
+            // Its word in the leaf's own dark: every control is white here, and a prominent
+            // button's white shape had a white word on it (review of the first render, 2026-11-28).
+            Button { companion.startDownload(page: subject, in: library) } label: {
+                Text("Download").foregroundStyle(.surface)
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.large)   // a touch target tall
         }
     }
 

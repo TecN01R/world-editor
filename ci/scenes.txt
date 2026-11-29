@@ -31,11 +31,11 @@ talk-composing       | full | closed open | default                | -scene talk
 talk-long            | full | closed open | default                | -scene talk-long
 talk-finding         | core | closed open | default large          | -scene talk-finding
 talk-to-world        | core | closed      | default                | -scene talk | World
-talk-to-page         | core | closed open | default                | -scene talk | The Clockmakers' Guild
+talk-to-page         | core | closed open | default                | -scene talk-thinking | Map of the Coast
 world-to-talk        | core | closed      | default                | -scene world | Conversation
 world-to-page        | core | closed      | default                | -scene world | Mara, Keeps the lighthouse.
-world-to-new-page    | core | closed      | default                | -scene world | New Page
-world-to-connections | core | closed      | default                | -scene world | Connections
+world-to-new-page    | core | closed      | default                | -scene world-empty | New Page
+world-to-connections | core | closed      | default                | -scene world-empty | Connections
 page-back            | core | closed      | default                | -scene page-read | Back to Breakwater
 page-tap-to-edit     | core | closed open | default                | -scene page-read | Writing
 
@@ -50,6 +50,7 @@ page-read-chapter    | core | closed open | default large          | -scene page
 page-read-rumour     | full | closed open | default                | -scene page-read-rumour
 page-read-long-title | core | closed open | default large          | -scene page-read-long-title
 page-read-notes      | core | closed open | default large          | -scene page-read-notes
+page-read-landed     | core | closed open | default                | -scene page-read-landed
 
 page-edit            | core | closed open | default large contrast | -scene page-edit
 page-edit-typing     | core | closed open | default large          | -scene page-edit-typing

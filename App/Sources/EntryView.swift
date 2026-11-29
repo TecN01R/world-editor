@@ -126,9 +126,10 @@ struct EntryView: View {
         let paragraphs = readParagraphs
         // Not in a column yet: the text view sets it for the one it's given (`ReadingTextView`).
         return ReadingType(columnWidth: 0, displayScale: 0).text(of: paragraphs) { paragraph, attributes in
-            // With the words placed from what he said marked, as the editor marks them
-            // (docs/ai-charter.md: "marked as placed"): read and edited, the page is the same.
-            let text = RichText.attributed(paragraph, attributes: attributes)
+            // The words his last message put here are marked, so what has just landed shows
+            // (`Library.fresh`); the rest reads as print. Every placed word is marked where the
+            // page is edited, and listed in Changes (docs/ai-charter.md: "marked as placed").
+            let text = RichText.attributed(paragraph, fresh: library.fresh, attributes: attributes)
             var at = 0
             for piece in WikiEntry.pieces(of: paragraph.text, linking: library.pages, except: page.id) {
                 let range = NSRange(location: at, length: piece.text.utf16.count)

@@ -197,6 +197,11 @@ final class Library {
                    : FilingPrompt(open: page, pages: pages, schema: schema, asked: asked, message: message)
     }
 
+    /// The words his last message put into pages (their placements): marked where a page is
+    /// read, so what has just landed shows, and the rest of the page reads as print. Until the
+    /// next message that places anything; not kept across launches.
+    var fresh: Set<UUID> = []
+
     /// Files what the model read out of `message` (`Filer` keeps only the
     /// author's own words, and replaces nothing) and saves it. The pages it changed are on
     /// disk when it returns, before the caller saves the message's record: if the app closes
@@ -226,6 +231,10 @@ final class Library {
             commit(pages, schema)
             flushAll()   // not left to the save a moment later, which the record would be saved ahead of
             unseen.formUnion(record.actions.compactMap(\.page).filter { $0 != selection })   // the open page is seen
+            let placed = Set(record.actions.compactMap { action -> UUID? in
+                if case .placed(let placement) = action { placement.id } else { nil }
+            })
+            if !placed.isEmpty { fresh = placed }
         }
         return record
     }

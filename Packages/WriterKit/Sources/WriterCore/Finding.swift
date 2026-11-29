@@ -18,8 +18,8 @@ public enum Finding {
     /// The pages `typed` finds among `pages`, best first, `limit` at most. The whole of what
     /// he typed is tried as the start of a name or of a word in one; then, if he's writing a
     /// sentence, its last word (three letters or more, and not a little word such as "the").
-    /// A little word inside a name finds nothing either: "the" finds "The Lighthouse" by its
-    /// start, not "Map of the Coast". Case and accents don't count. Among equals, the page
+    /// Inside a name only a name finds it (a word written with a capital), and never a little
+    /// word: "the" finds "The Lighthouse" by its start, not "Map of the Coast". Case and accents don't count. Among equals, the page
     /// most lately changed comes first. Deleted and untitled pages are never found.
     public static func pages(for typed: String, in pages: [Document], limit: Int = 4) -> [Document] {
         let whole = folded(typed.trimmingCharacters(in: .whitespacesAndNewlines))
@@ -31,11 +31,11 @@ public enum Finding {
         let triesLastWord = lastWord.count >= fewestLettersWriting && lastWord != whole && !little.contains(lastWord)
         var found: [(page: Document, rank: Int)] = []
         for page in pages where page.deleted == nil {
-            let name = folded(page.trimmedTitle)
-            guard !name.isEmpty else { continue }
-            if let rank = Self.rank(of: whole, in: name) {
+            let title = page.trimmedTitle
+            guard !title.isEmpty else { continue }
+            if let rank = Self.rank(of: whole, in: title) {
                 found.append((page, rank))
-            } else if triesLastWord, let rank = Self.rank(of: lastWord, in: name) {
+            } else if triesLastWord, let rank = Self.rank(of: lastWord, in: title) {
                 found.append((page, 2 + rank))   // after anything the whole of it found
             }
         }
@@ -48,14 +48,17 @@ public enum Finding {
     public static func isOnlySearch(_ typed: String, for page: Document) -> Bool {
         let whole = folded(typed.trimmingCharacters(in: .whitespacesAndNewlines))
         guard whole.count >= fewestLetters else { return false }
-        return rank(of: whole, in: folded(page.trimmedTitle)) != nil
+        return rank(of: whole, in: page.trimmedTitle) != nil
     }
 
-    /// How well `start` finds `name`: 0 as the start of the name, 1 as the start of a word in
-    /// it, nil not at all.
-    private static func rank(of start: String, in name: String) -> Int? {
-        if name.hasPrefix(start) { return 0 }
-        if name.split(separator: " ").contains(where: { $0.hasPrefix(start) && !little.contains(String($0)) }) { return 1 }
+    /// How well `start` finds the page named `title`: 0 as the start of the name, 1 as the
+    /// start of a name within it (a word he wrote with a capital: "Tamsin" in "Old Tamsin",
+    /// "Guild" in "The Clockmakers' Guild"), nil not at all. An ordinary word inside a long
+    /// title finds nothing ("made" in a chapter's title was offered for "ma"; review, 2026-11-28).
+    private static func rank(of start: String, in title: String) -> Int? {
+        if folded(title).hasPrefix(start) { return 0 }
+        let names = title.split(separator: " ").filter { $0.first?.isUppercase == true }.map { folded(String($0)) }
+        if names.contains(where: { $0.hasPrefix(start) && !little.contains($0) }) { return 1 }
         return nil
     }
 

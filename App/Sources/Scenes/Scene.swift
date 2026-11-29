@@ -38,6 +38,8 @@ struct LaunchScene: Sendable {
     var conversation: UUID?
     var newConversation = false
     var script = ScriptedModel.Script.ready
+    /// The words his last message put into pages (`Library.fresh`), marked where a page is read.
+    var fresh: Set<UUID> = []
     /// Pages made for this scene alone, written beside the fixture's.
     var pages: [Document] = []
 
@@ -96,6 +98,7 @@ struct LaunchScene: Sendable {
 
     /// Opens the scene's page, with the caret where it says.
     @MainActor func open(in library: Library) {
+        library.fresh = fresh
         if let id = start.page {
             library.selection = id
             if caretAtEnd, let page = library.pages.first(where: { $0.id == id }), let last = page.paragraphs.indices.last {
@@ -139,7 +142,8 @@ struct LaunchScene: Sendable {
         case "talk-failed": scene.conversation = ID.conversationYesterday; scene.script = .failed
         case "talk-download-offer": scene.script = .downloadOffer
         case "talk-downloading": scene.script = .downloading
-        case "talk-filing": scene.script = .filing
+        // His last words being read into his pages, before their reply is asked for.
+        case "talk-filing": scene.conversation = ID.conversationYesterday; scene.script = .filing
         case "talk-composing": scene.keyboard = true; scene.typed = "the keeper's lamp went out the night"
         case "talk-long": scene.conversation = ID.conversationLastMonth
         case "talk-finding": scene.keyboard = true; scene.typed = "ma"   // the box finds pages by their names
@@ -155,6 +159,8 @@ struct LaunchScene: Sendable {
         case "page-read-rumour": page(ID.masterCorwen)
         case "page-read-long-title": page(ID.chapterTwo)
         case "page-read-notes": page(ID.harbourNotes)
+        // The page his words have just gone to, the sentence they put there marked.
+        case "page-read-landed": page(ID.clockmakersGuild); scene.fresh = [ID.placement(7)]
         // A page, in Edit mode: the keyboard is up (a scene's is raised as a tap would raise it)
         case "page-edit": page(ID.mara, .edit); scene.keyboard = true
         case "page-edit-typing": page(ID.harbourNotes, .edit); scene.keyboard = true; scene.caretAtEnd = true

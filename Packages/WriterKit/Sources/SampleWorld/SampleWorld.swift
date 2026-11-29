@@ -152,7 +152,7 @@ public enum SampleWorld {
         static func turn(_ index: Int, of conversation: UUID) -> UUID { part(6, index, of: conversation) }
 
         /// The id of the `number`th placement of the author's words by filing (`Placement`).
-        static func placement(_ number: Int) -> UUID { id(7, number) }
+        public static func placement(_ number: Int) -> UUID { id(7, number) }
 
         /// The `number`th thing of one `kind`: 0 a world, 1 a kind of page, 2 a field, 3 a page,
         /// 5 a conversation, 7 a placement.

@@ -411,26 +411,21 @@ final class Companion {
         }
         save()
         stopFiling()
-        // What he said is read into his pages first when it states anything, and the reply
-        // follows: the world answers first (docs/design.md, Talk; on the Duo a statement is read
-        // in two to four seconds, before a reply's first words would have come). A question is
-        // answered at once and read after, as every message was before 2026-11-28.
-        let sent = conversation.turns.last
-        let stated = sent?.answer.map(Filer.states) == true ? sent : nil
-        preparing?.cancel()
-        preparing = Task {
-            if let stated { await fileFirst(stated, in: library) }
-            await ask(about: page, in: library)
-        }
+        askNow(about: page, in: library)
     }
 
-    /// Reads what he just said into his pages before its reply is asked for: that message
-    /// only; anything older still waiting is read after the reply, with the rest. Skipped
-    /// while the model isn't on the phone, and dropped with the reply it leads (`preparing`).
-    private func fileFirst(_ turn: Conversation.Turn, in library: Library) async {
+    /// Reads what he last said into his pages before its reply is asked for, when it states
+    /// anything and hasn't been read: the world answers first (docs/design.md, Talk; on the Duo
+    /// a statement is read in two to four seconds, before a reply's first words would have
+    /// come). That message only: anything older still waiting is read after the reply, with
+    /// the rest. A question is answered at once, as every message was before 2026-11-28.
+    /// Skipped while the model isn't on the phone, and dropped with the reply it leads.
+    private func fileFirst(in library: Library) async {
+        guard let said = conversation.turns.last, said.filed == nil, !skipped.contains(said.id),
+              said.answer.map(Filer.states) == true else { return }
         await filing?.value   // one stopped for this message, winding up
         guard !Task.isCancelled, model.isInstalled, !needsDownload, download == nil else { return }
-        _ = await file(turn, of: conversation, in: library)
+        _ = await file(said, of: conversation, in: library)
     }
 
     /// Drops whatever was being prepared and asks now.
@@ -444,6 +439,9 @@ final class Companion {
         guard replyDue, conversation.page == page.id, !needsDownload else { return }
         if let reason = await model.unavailableReason { state = .unavailable(reason); return }
         seesPictures = model.seesPictures   // a damaged file is removed, and its download offered again
+        await fileFirst(in: library)
+        // Dropped meanwhile (another page opened, or asked again): whoever dropped it asks.
+        guard !Task.isCancelled, replyDue, conversation.page == page.id else { return }
         state = .thinking
         // The reply as it's written is this ask's until a newer one takes over: an ask
         // dropped for another (asking again, another page) leaves the newer one's alone.

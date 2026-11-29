@@ -204,7 +204,9 @@ shoot() {
   elif [ -n "$tap" ]; then
     local tries=0
     until axe tap --label "$tap" --udid "$UDID" >/dev/null 2>&1; do
-      (( ++tries < 4 )) || { echo "   $name: couldn't tap “$tap”"; break; }
+      # (Braces: a curly quote straight after the name was read as part of it on the runner,
+      # and the unbound "variable" ended the whole shard at the first tap that failed, 2026-11-28.)
+      (( ++tries < 4 )) || { echo "   ${name}: couldn't tap “${tap}”"; break; }
       sleep 1
     done
     sleep 1   # the menu's animation
