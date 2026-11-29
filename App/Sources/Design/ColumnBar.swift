@@ -1,7 +1,7 @@
 import SwiftUI
 import WriterCore
 
-/// The Duo's column (docs/design.md, The column): the strip at the display's trailing edge that
+/// The Duo's column (docs/design.md, The two leaves): the strip at the display's trailing edge that
 /// iOS keeps in every pose, where the clock is, and where iOS itself puts a bar's buttons, one
 /// under another from under the clock. The app's few controls that aren't words of his stand
 /// there, placed by iOS: folded, the other leaf; New Page; and iOS's own overflow menu with

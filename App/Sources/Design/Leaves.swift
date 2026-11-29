@@ -72,10 +72,11 @@ struct Leaves: View {
             ScrollView(.horizontal) {
                 HStack(alignment: .top, spacing: 0) {
                     // Where one leaf shows, the other is out of VoiceOver's way as well as out of
-                    // sight: the box's last button turns to it. Talk is hidden while it isn't in
+                    // sight: the column's first button turns to it. Talk is hidden while it isn't in
                     // front and otherwise left alone: saying "not hidden" of a leaf is handed
                     // down to every element in it, over what each says of itself.
                     talk
+                        .scrollDisabled(false)   // see `.scrollDisabled(true)` below
                         .frame(width: talkWidth)
                         .accessibilityHidden(true, isEnabled: !two && router.place.tab != .talk)
                         .id(Place.Tab.talk)
@@ -83,6 +84,7 @@ struct Leaves: View {
                     // it isn't in front: said of the leaf from here, nothing its screens say of
                     // themselves is heard, `covered`.)
                     WorldLeaf(inFront: two || router.place.tab == .world)
+                        .scrollDisabled(false)
                         .frame(width: worldWidth)
                         // Beside the conversation World has no box over its foot: what scrolls
                         // down to the display's edge fades out there too, as it does behind the
@@ -104,6 +106,8 @@ struct Leaves: View {
             // sideways swipe is a row's, to delete it, and the leaves took it first (Kevin,
             // 2026-11-29: "I can't seem to delete anything by swiping because it just changes
             // to chat"). Turned by the router, the row still scrolls to the leaf, animated.
+            // SwiftUI hands this down to every scroll view inside: each leaf turns it back on
+            // for its own (the conversation, the pages, the lists).
             .scrollDisabled(true)
             .columnBar(two: two)
             // A scroll view draws past its sides: the leaf not in front would show under the

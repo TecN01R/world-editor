@@ -340,12 +340,13 @@ final class Companion {
     }
 
     /// The reply's prompt: the conversation (`kept`: the most of it, in characters, that it keeps),
-    /// the open page as it is now, and the author's instructions.
+    /// the open page as it is now (for the world's conversation, the page in view beside it,
+    /// `inView`), and the author's instructions.
     private func prompt(about page: WriterCore.Document, in library: Library, kept: Int = .max) -> CompanionPrompt {
-        let isWorld = conversation.aboutWorld   // a conversation about the whole world, its page in view beside it
+        let isWorld = conversation.aboutWorld   // a conversation about the whole world
         let shown = isWorld ? inView.flatMap { id in library.pages.first { $0.id == id } } : page
-        let open = shown.map { shown in
-            CompanionPrompt.Page(shown, schema: library.schema) { id in library.pages.first { $0.id == id }?.heading }
+        let open = shown.map {
+            CompanionPrompt.Page($0, schema: library.schema) { id in library.pages.first { $0.id == id }?.heading }
         }
         return CompanionPrompt.plain(conversation, page: open, world: isWorld ? library.world.name : nil,
                                      instructions: instructions, pictures: model.seesPictures ? pictures : nil,

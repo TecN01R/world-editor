@@ -73,7 +73,7 @@ The whole app is two leaves and the box under them.
   - iOS's own overflow menu: Connections, Recently Deleted, Look Things Up (a toggle), Changes, Instructions…, Share Conversation.
   Hidden in Focus mode, as every bar is. While a page is typed in, folded, the keyboard leaves room for three; there are three.
 - Where one leaf shows, the other is out of VoiceOver's way too; the column's first button turns to it.
-- Anything in a list (a page on the front page, one in Recently Deleted) is swiped to delete it, or held for the same actions, as in Notes.
+- Anything in a list (a page on the front page, one in Recently Deleted) is swiped to delete it, or held for the same actions, as in Notes. Delete is iOS's red, the look's one colour; any other swipe action is grey.
 
 ## The box
 
@@ -140,7 +140,8 @@ One row at the foot of the display, over both leaves when folded and under Talk 
 
 | Where | Control |
 |---|---|
-| The front page | the world's name (its menu); New Page, Connections, Recently Deleted at the foot |
+| The front page | the world's name (its menu); a page swiped or held: Delete (held: Open too) |
+| The Duo's column | folded, the other leaf; New Page; iOS's overflow menu: Connections, Recently Deleted, Look Things Up, Changes, Instructions…, Share Conversation |
 | A page | the line at its head (back the way he came); his words themselves (tap to edit; names to follow) |
 | Editing a page | Bold, Italic, lists; Focus (while the writing has the keyboard); Done, in one bar over the keyboard, at its trailing end. The kind's line is a menu: the page's type, Add Field, the type's fields |
 | Focus mode | Exit Focus and Done, two circles at the top trailing corner of the writing, shown on entering and on a tap, then fading (docs/focus-mode.md) |

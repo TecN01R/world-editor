@@ -89,7 +89,8 @@ struct FrontPage: View {
 
     /// A page: its name and how it begins, as print sets them. All of its name (`displayTitle`):
     /// the row wraps it, to two lines and then an ellipsis, or to as many as it takes at the
-    /// accessibility text sizes. Tapped, World turns to it; swiped, it goes to Recently Deleted.
+    /// accessibility text sizes. Tapped, World turns to it; swiped, or held and deleted, it goes
+    /// to Recently Deleted.
     private func row(_ page: WriterCore.Document) -> some View {
         Button { router.follow(to: page.id) } label: {
             EntityRow(name: Typeset.printed(page.displayTitle), line: Typeset.printed(page.preview),
@@ -99,6 +100,7 @@ struct FrontPage: View {
         .contentsRow()
         .swipeActions {
             Button("Delete", systemImage: Symbols.delete, role: .destructive) { library.delete(page.id) }
+                .swipeAction(deletes: true)
         }
         // Held, as a note in Notes is held (Kevin, 2026-11-29: "there's no long press").
         .contextMenu {

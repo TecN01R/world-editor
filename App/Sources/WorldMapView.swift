@@ -14,7 +14,7 @@ import WriterCore
 ///
 /// Called Connections, not a map: it isn't geography (Kevin, 2026-11-27, of a map: "I'd have to
 /// know the geology and geography of the world and I don't yet"). One of World's own screens,
-/// reached from the foot of the front page, under the line that leads back (`WorldLeaf`) and its
+/// reached from the overflow menu in the Duo's column (`ColumnBar`), under the line that leads back (`WorldLeaf`) and its
 /// own title.
 struct WorldMapView: View {
     @Environment(Library.self) private var library

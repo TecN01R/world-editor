@@ -71,4 +71,11 @@ extension View {
 
     /// Links in this text in his words' own colour: a link is underlined, not coloured.
     func inkLinks() -> some View { tint(.ink) }
+
+    /// A row's swipe action in its own colour, where the app's white tint would draw it white
+    /// on white (Kevin, 2026-11-29, of Delete: "Weird delete indicator"): Delete in iOS's red,
+    /// the look's one exception; any other action in a raised grey, its symbol white on it.
+    func swipeAction(deletes: Bool = false) -> some View {
+        tint(deletes ? Color(uiColor: .systemRed) : .raised2)
+    }
 }

@@ -43,7 +43,7 @@ struct Box: View {
                     field
                     last
                 }
-                .animation(.smooth(duration: Motion.quick), value: hasSomething)   // Send grows in, rather than popping
+                .animation(.smooth(duration: Motion.quick), value: hasSomething)   // Send whitens smoothly, rather than at once
             }
         }
         .alert("Couldn\u{2019}t Attach the File", isPresented: Binding { unreadable != nil } set: { if !$0 { unreadable = nil } }) {

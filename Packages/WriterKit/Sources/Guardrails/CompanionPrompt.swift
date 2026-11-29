@@ -357,8 +357,8 @@ public struct CompanionPrompt: Equatable, Sendable {
     /// The model on its own (Kevin's trial, 2026-11-24: "remove all your rules and context and
     /// prompts so I can see how this actually works as a model"): none of the full prompt's
     /// instructions or examples, only the conversation, and since 2026-11-25 one line on
-    /// which page is open (`page`), or, about the whole world, which world (`world`),
-    /// then the writer's standing `instructions`, if they have any (`Instructions`; none at first).
+    /// which page is open (`page`), or, about the whole world, which world (`world`) and since
+    /// 2026-11-29 the page open beside the conversation, if any; then the writer's standing `instructions`, if they have any (`Instructions`; none at first).
     /// Since 2026-11-26 the open page itself, as it is now (Kevin: "obviously the companion should
     /// get the open page's text"), goes with the writer's latest message, as a document they
     /// attached does (`shown`): the turns before it stay as the model last read them, so a page
@@ -375,18 +375,13 @@ public struct CompanionPrompt: Equatable, Sendable {
         if let page, let last = turns.lastIndex(where: { $0.speaker == .author }) {
             turns[last].text += "\n\n" + shown(page, maxCharacters: min(pageCharacters, maxTurnCharacters / 2))
         }
-        let open: String?
-        if let page, let world {
-            let name = page.name.isEmpty ? "an untitled page" : "their page \u{201C}\(oneLine(page.name, maxCharacters: 80))\u{201D}"
-            open = "The writer is talking about their world \u{201C}\(oneLine(world, maxCharacters: 80))\u{201D} as a whole, "
-                + "with \(name) open beside the conversation."
-        } else if let page {
-            open = page.name.isEmpty ? "The writer has an untitled page open."
-                                     : "The writer has their page \u{201C}\(oneLine(page.name, maxCharacters: 80))\u{201D} open."
-        } else if let world {
-            open = "The writer is talking about their world \u{201C}\(oneLine(world, maxCharacters: 80))\u{201D} as a whole."
-        } else {
-            open = nil
+        let pageName = page.map { $0.name.isEmpty ? "an untitled page" : "their page \u{201C}\(oneLine($0.name, maxCharacters: 80))\u{201D}" }
+        let worldName = world.map { "their world \u{201C}\(oneLine($0, maxCharacters: 80))\u{201D}" }
+        let open: String? = switch (pageName, worldName) {
+        case let (page?, world?): "The writer is talking about \(world) as a whole, with \(page) open beside the conversation."
+        case let (page?, nil): "The writer has \(page) open."
+        case let (nil, world?): "The writer is talking about \(world) as a whole."
+        case (nil, nil): nil
         }
         let system = [open, Instructions.shown(instructions)].compactMap { $0 }.joined(separator: "\n\n")
         return CompanionPrompt(system: system, turns: turns)

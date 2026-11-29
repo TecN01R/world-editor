@@ -14,8 +14,9 @@
 #             the app's container when its screen is final, which is when the shot is taken,
 #             with Documents/scene-metrics.json beside it: the page's type, measured.
 #   tap       a control's label to tap before the shot, for an open menu or a leaf turned to
-#             (the box's last button, a page's name in what his words did) (optional); or
-#             `fold:<n>`: the device folded and unfolded n times under the screen first, and
+#             (the column's button, a page's name in what his words did) (optional);
+#             `swipe:<label>`: the row whose label begins so, swiped open from its trailing end;
+#             or `fold:<n>`: the device folded and unfolded n times under the screen first, and
 #             turned on its side and back after every fifth
 #
 
@@ -36,6 +37,7 @@ world-to-talk        | core | closed      | default                | -scene worl
 world-to-page        | core | closed      | default                | -scene world | Mara, Keeps the lighthouse.
 world-to-new-page    | core | closed      | default                | -scene world-empty | New Page
 world-more           | core | closed open | default                | -scene world | More
+world-swipe          | core | closed open | default                | -scene world | swipe:Mara, Keeps
 page-back            | core | closed      | default                | -scene page-read | Back to Breakwater
 page-tap-to-edit     | core | closed open | default                | -scene page-read-notes | Writing
 
