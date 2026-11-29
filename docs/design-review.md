@@ -16,16 +16,16 @@ A picture is only a first pass at motion and behaviour: what a still can't show 
 ## Rules
 
 **The same everywhere** (contact sheets)
-1. The same kind of screen has the same bar: Back first, at most one pinned action, the rest in iOS's own •••. No hand-made ⋯ or Back.
-2. One title treatment per kind of screen: a list's title large; a page's own title as its first line, none in the bar.
-3. Content starts at the same left edge on every screen, text and controls alike, and nothing touches the screen's edge, the side column, the Dynamic Island or the fold.
+1. No bar, tab, drawer or toolbar button on any leaf: only the box at the foot, and on a World screen that isn't the front page, the line at its head that leads back. Sheets keep iOS's own bar.
+2. One title treatment per kind of screen: the front page's is the world's name; a page's own title is its first line under its head; Talk has none.
+3. Content starts at the same left edge on every leaf, text and controls alike, and nothing touches the display's edge, the clock's column, the camera or the fold.
 4. The same role looks the same everywhere: a heading, a page's row (name, then one line), a note under a reply, an empty state.
 5. One symbol per meaning; outline, one colour.
 6. Grey and white only. Red only on a delete. No other hue.
 
 **Each screen**
-7. What the screen is for is the first and largest thing on it; one pinned action at most.
-8. Nothing clipped, overlapping, or cut off mid-word; nothing under the keyboard.
+7. What the leaf is for is the first and largest thing on it. The box is the same on every leaf: +, the field, one last button.
+8. Nothing clipped, overlapping, or cut off mid-word; nothing under the keyboard; nothing of one leaf showing on the other or under the clock. What scrolls under the box shows through it only softened.
 9. Every control is at least 44 pt in both directions (inline links aside).
 10. Every control has a VoiceOver label; an icon button has a title.
 11. An empty screen names what's missing and says how it fills: by talking.
@@ -40,21 +40,24 @@ A picture is only a first pass at motion and behaviour: what a still can't show 
 18. His words are New York and the app's are San Francisco, never mixed within one role.
 
 **Large text and contrast**
-19. At the accessibility size nothing is clipped; rows wrap instead of truncating; the bars still work.
+19. At the accessibility size nothing is clipped; rows wrap instead of truncating; the box still works and still leaves room to read.
 20. With Increase Contrast, text brightens and nothing disappears.
 
 **Folded and unfolded**
-21. The same content in the same order in both. Unfolded may show one more level beside it, never a different arrangement.
-22. One column is centred on the unfolded display; two things side by side meet at the fold, in the middle, neither lying across it.
+21. The same two leaves in both: folded shows the one in front, unfolded both, Talk on the left. Nothing else differs between them.
+22. Unfolded, the leaves meet at the fold, in the middle of the display, neither lying across it; each leaf's column is centred in its leaf.
+23. What his words did stands straight under what he said and above the reply, a page at a time, each line with its Undo.
 
 **Against the last set**
-23. Nothing changed that wasn't meant to.
+24. Nothing changed that wasn't meant to.
 
 ## What a still can't show
 
 Checked by hand in the simulator's run or on the phone, and by UI tests as they are added:
-- Back and the swipe back return to where he was, with its scroll position.
-- Each tab keeps its place when switching; the app reopens where he left off.
+- A sideways swipe turns between Talk and World, folded; the line at a page's head goes back the way he came.
+- Each leaf keeps its place when the other is in front; the app reopens where he left off.
+- Unfolded, World turns to the page his words went to as they land; sending from World, folded, turns to Talk.
+- The box finds a page as its name is typed, and choosing it clears a search but leaves a sentence.
 - Folding, unfolding and rotating keep the text, the scroll position and the keyboard.
 - A reply that is still being written doesn't jump the conversation about.
 - Undo takes back exactly what its line says.

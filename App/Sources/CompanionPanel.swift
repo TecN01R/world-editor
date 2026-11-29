@@ -141,6 +141,7 @@ struct CompanionPanel: View {
         .font(.footnote)
         .foregroundStyle(.secondary)
         .tint(.secondary)
+        .frame(minHeight: Sizing.minimumTarget)   // a touch target where it's a menu
     }
 
     /// A reply. Its latest, unanswered one can be tried again (hold it), and
@@ -305,7 +306,8 @@ struct CompanionPanel: View {
                 Landing(name: name, note: made.map { ["New page", $0.type].compactMap { $0 }.joined(separator: " · ") },
                         open: id.map { id in { router.show(page: id) } }) {
                     ForEach(here, id: \.self) { line in
-                        HStack(alignment: .firstTextBaseline, spacing: Spacing.gap) {
+                        // Each thing his words did has its own Undo, a touch target, beside it.
+                        HStack(alignment: .center, spacing: Spacing.gap) {
                             landingLine(line, from: turn)
                             undo(line, from: turn)
                         }

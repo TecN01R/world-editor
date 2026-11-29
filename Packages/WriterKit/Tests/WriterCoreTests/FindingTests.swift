@@ -48,6 +48,21 @@ final class FindingTests: XCTestCase {
         XCTAssertEqual(names("old ta"), ["Old Tamsin"])
     }
 
+    func testLittleWordsFindNothingWhileHeWrites() {
+        pages.append(Document(title: "Map of the Coast", modified: old))
+        // "the" as a word of his sentence, or begun: no name comes up for it.
+        XCTAssertEqual(names("she went out to the"), [])
+        XCTAssertEqual(names("she went out to th"), [])
+        // A little word inside a name doesn't find it; the name's own start does.
+        XCTAssertEqual(names("of"), [])
+        XCTAssertEqual(names("the c"), ["The Clockmakers\u{2019} Guild"])
+        XCTAssertEqual(names("the"), ["The Clockmakers\u{2019} Guild"])
+        // Two letters of a sentence's last word are too few; three find.
+        XCTAssertEqual(names("she went to see ta"), [])
+        XCTAssertEqual(names("she went to see tam"), ["Old Tamsin"])
+        XCTAssertEqual(names("down on the coa"), ["Map of the Coast"])
+    }
+
     func testCaseAndAccentsDontCount() {
         XCTAssertEqual(names("cafe"), ["Café Élan"])
         XCTAssertEqual(names("elan"), ["Café Élan"])

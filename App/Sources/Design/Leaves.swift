@@ -26,6 +26,16 @@ struct Leaves: View {
     /// narrow for two reading columns, and shows one, as folded.
     static let widthForTwo: CGFloat = 900
 
+    /// Behind the box: clear at its top, the leaf's background from a third of the way down.
+    private static var fade: some View {
+        let background = Color(Look.background)
+        return LinearGradient(stops: [.init(color: background.opacity(0), location: 0),
+                                      .init(color: background.opacity(0.92), location: 0.35),
+                                      .init(color: background, location: 1)],
+                              startPoint: .top, endPoint: .bottom)
+            .allowsHitTesting(false)
+    }
+
     /// In Focus mode everything but the writing hides (the status bar, the home indicator)
     /// until a tap outside the text brings it back. VoiceOver users keep the controls.
     private var chromeHidden: Bool { router.focus && !router.focusControls && !voiceOver }
@@ -69,6 +79,10 @@ struct Leaves: View {
                 // While a page's own writing has the keyboard the box steps aside (docs/design.md, The box).
                 if router.editing == nil, !router.focus {
                     Box(oneLeaf: !two)
+                        // What scrolls under the box fades out before it reaches the field, as
+                        // under ChatGPT's (first render, 2026-11-28: a page's lines ran on behind
+                        // the glass and below it, and neither could be read).
+                        .background { Self.fade.ignoresSafeArea(edges: .bottom) }
                         .frame(width: talkWidth)   // under Talk when both show
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -82,6 +96,11 @@ struct Leaves: View {
             }
             // Folded again: the leaf he last acted in is the one in front.
             .onChange(of: two) { shown = router.place.tab }
+            // Both in view, World follows the conversation: the page his words just went to
+            // turns up beside them as they land (docs/design.md, The two leaves).
+            .onChange(of: landed) { _, landed in
+                if two, let landed { router.showBeside(page: landed.page) }
+            }
         }
         .lookBackground()
         // Focus mode takes the whole display, over both leaves.
@@ -148,6 +167,25 @@ struct Leaves: View {
         // Entering Focus mode, its controls show and then fade on their usual timer.
         .onChange(of: router.focus) { _, focus in router.focusControls = focus }
     }
+
+    /// Where the words of his newest message went, once they have been read into his pages: the
+    /// first page they reached that is still there. Only what was read just now counts, so
+    /// opening a world, or a conversation whose last message landed long ago, turns nothing.
+    private var landed: Landed? {
+        guard let turn = companion.conversation.turns.last(where: { $0.answer != nil }), let record = turn.filed,
+              let date = record.date, date.timeIntervalSinceNow > -Self.justNow,
+              let page = record.actions.lazy.compactMap(\.page).first(where: { id in library.pages.contains { $0.id == id } })
+        else { return nil }
+        return Landed(turn: turn.id, page: page)
+    }
+
+    private struct Landed: Equatable {
+        var turn: UUID
+        var page: UUID
+    }
+
+    /// How lately a message must have been read for World to turn to where it went, in seconds.
+    private static let justNow: TimeInterval = 30
 
     /// Talk: the world's one conversation, once it has been found.
     @ViewBuilder private var talk: some View {

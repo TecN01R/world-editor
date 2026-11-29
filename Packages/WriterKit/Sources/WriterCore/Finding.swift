@@ -7,11 +7,20 @@ import Foundation
 public enum Finding {
     /// The fewest letters that find anything: one letter matches half the world.
     public static let fewestLetters = 2
+    /// The fewest letters of a sentence's last word that find anything: he is writing, not
+    /// looking, so names come up only once a word is well begun.
+    public static let fewestLettersWriting = 3
+    /// Words too common to find a page by: "the" would find every page with "the" in its name,
+    /// each time he writes it.
+    static let little: Set<String> = ["a", "an", "and", "as", "at", "by", "for", "from", "in", "is", "it", "of", "on", "or",
+                                      "the", "to", "with"]
 
     /// The pages `typed` finds among `pages`, best first, `limit` at most. The whole of what
     /// he typed is tried as the start of a name or of a word in one; then, if he's writing a
-    /// sentence, its last word. Case and accents don't count. Among equals, the page most
-    /// lately changed comes first. Deleted and untitled pages are never found.
+    /// sentence, its last word (three letters or more, and not a little word such as "the").
+    /// A little word inside a name finds nothing either: "the" finds "The Lighthouse" by its
+    /// start, not "Map of the Coast". Case and accents don't count. Among equals, the page
+    /// most lately changed comes first. Deleted and untitled pages are never found.
     public static func pages(for typed: String, in pages: [Document], limit: Int = 4) -> [Document] {
         let whole = folded(typed.trimmingCharacters(in: .whitespacesAndNewlines))
         guard whole.count >= fewestLetters else { return [] }
@@ -19,7 +28,7 @@ public enum Finding {
         let lastWord = typed.last?.isWhitespace == false
             ? folded(String(typed.split(whereSeparator: isBetweenWords).last ?? ""))
             : ""
-        let triesLastWord = lastWord.count >= fewestLetters && lastWord != whole
+        let triesLastWord = lastWord.count >= fewestLettersWriting && lastWord != whole && !little.contains(lastWord)
         var found: [(page: Document, rank: Int)] = []
         for page in pages where page.deleted == nil {
             let name = folded(page.trimmedTitle)
@@ -46,7 +55,7 @@ public enum Finding {
     /// it, nil not at all.
     private static func rank(of start: String, in name: String) -> Int? {
         if name.hasPrefix(start) { return 0 }
-        if name.split(separator: " ").contains(where: { $0.hasPrefix(start) }) { return 1 }
+        if name.split(separator: " ").contains(where: { $0.hasPrefix(start) && !little.contains(String($0)) }) { return 1 }
         return nil
     }
 

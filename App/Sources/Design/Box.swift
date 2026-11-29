@@ -77,6 +77,7 @@ struct Box: View {
             .padding(.vertical, Spacing.gap)
             .frame(minHeight: height)
             .glassEffect(.regular.interactive(), in: .rect(cornerRadius: height / 2))
+            .accessibilityLabel("Message")   // the placeholder alone gives VoiceOver no name for it
     }
 
     /// The last button: Send once there's something to send, as ChatGPT and Messages have it;

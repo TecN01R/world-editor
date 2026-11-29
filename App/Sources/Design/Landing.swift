@@ -15,7 +15,7 @@ struct Landing<Lines: View>: View {
     @ViewBuilder let lines: () -> Lines
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Spacing.tight) {
+        VStack(alignment: .leading, spacing: 0) {   // the heading and each line's Undo are touch targets tall: no more between them
             heading
             lines()
         }
@@ -35,9 +35,14 @@ struct Landing<Lines: View>: View {
             if let note { Text(note).role(.label) }
         }
         if let open {
-            Button(action: open) { label.contentShape(.rect) }
-                .buttonStyle(.plain)
-                .accessibilityHint("Opens \(name)")
+            // A touch target tall, all of it the button's.
+            Button(action: open) {
+                label
+                    .frame(minHeight: Sizing.minimumTarget, alignment: .leading)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint("Opens \(name)")
         } else {
             label
         }

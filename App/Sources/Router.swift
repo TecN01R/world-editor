@@ -63,6 +63,14 @@ final class Router {
         place.reveal(page: page)
     }
 
+    /// World turns to `page` beside the conversation, where both leaves are in view: the page
+    /// his words just went to. Talk stays the leaf in front, so folding the Duo still shows the
+    /// conversation; a page being edited is left alone.
+    func showBeside(page: UUID) {
+        guard editing == nil, !focus, page != self.page else { return }
+        place.world = [.page(page)]
+    }
+
     /// Follows a name to its page from within World: Back retraces the way.
     func follow(to page: UUID) {
         if page != self.page { editing = nil }

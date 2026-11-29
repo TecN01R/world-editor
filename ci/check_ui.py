@@ -138,6 +138,10 @@ def check(tree, pans=False, pose=None):
         x, y, w, h = frame(e)
         if kind == "Group" or w <= 0 or h <= 0 or system(e, ancestors):
             continue
+        # The leaf that isn't in front (docs/design.md, The two leaves) lies wholly past the
+        # screen's side, one swipe away: it has scenes of its own, and isn't checked in this one.
+        if x + w <= 1 or x >= width - 1:
+            continue
         if kind in CONTROLS and any(a in CONTROLS and label for a, label in ancestors):
             continue   # part of the labelled control it sits in
         rounded = tuple(round(v) for v in (x, y, w, h))

@@ -148,6 +148,39 @@ controls needed to keep unknown areas unpainted. Larger, newer models
 (SDXL, SD3.x, FLUX) don't fit an iPhone's memory comfortably and offer less
 spatial control at this size. Apple Image Playground can't be constrained.
 
+**The comparison against his own ChatGPT history** (2026-11-28; `eval/`, its numbers in
+git-ignored `private/model-pick/`). Kevin, 2026-11-27: "pick the model that best reproduces
+those results and that user experience on device". 261 of his world-building turns from 40
+conversations were replayed through seven stock models that fit the phone, each run as the
+app runs its model, and scored against what ChatGPT actually replied by reference-based
+measures (no AI judge, no rubric of ours), with intervals from a paired bootstrap by
+conversation. On this computer's GPU:
+
+| Model | embedding, net of floor | BERTScore F | ROUGE-L | words a reply | writes, tokens/s | first word, s |
+|---|---|---|---|---|---|---|
+| ChatGPT's own replies (the reference) | | | | 373 | | |
+| Nemotron 3.5 Bolt E4B (on the phone) | 0.489 | 0.581 | 0.156 | 323 | 52 | 3.3 |
+| Qwen3.5-4B | 0.493 | 0.585 | 0.150 | 440 | 60 | 3.6 |
+| Ling-3.0-tiny | 0.491 | 0.583 | 0.163 | 459 | 150 | 1.9 |
+| Spark-X2.6-4B | 0.488 | 0.581 | 0.152 | 556 | 58 | 3.9 |
+| Gemma 4 E4B | 0.479 | 0.577 | 0.150 | 454 | 63 | 2.9 |
+| Gemma 4 E2B (the deliberately weaker one) | 0.468 | 0.578 | 0.151 | 449 | 110 | 1.5 |
+| K2-Horizon-3.7B | 0.460 | 0.572 | 0.141 | 554 | 49 | 3.1 |
+
+What it says: Nemotron is separated above Gemma 4 E4B, E2B and K2-Horizon on nearly every
+measure; Qwen3.5-4B, Ling-3.0-tiny and Spark are not separated from it either way on most
+(Qwen a little closer by BERTScore, Nemotron and Ling by ROUGE-L). The measures can tell a
+stronger model from a weaker one only on raw embedding, so they do not rank the leaders:
+his blind reading does (four models and ChatGPT's own replies, names hidden, ranked as
+Chatbot Arena ranks its models). Spark hit the reply-length guard on 13% of items and
+K2-Horizon often skipped its thinking; neither is in the reading. Ling writes three times
+as fast as Nemotron and starts sooner, so if he reads it as no worse, it meets the bar
+(faster and stronger) on the phone, to be measured there.
+
+Filling the model's context with the conversation, in place of the app's cut to its newest
+24,000 characters, changed nothing that could be measured (BERTScore F +0.002 on the 137
+items the cut touched) and made the first word a third slower: the cut stays.
+
 ## Obligations
 
 - **OpenMDW-1.1** (Nemotron 3.5 Bolt E4B): use, change and share freely,
