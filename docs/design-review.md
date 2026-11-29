@@ -4,9 +4,9 @@ How a screen is checked before it reaches Kevin's phone (CLAUDE.md, "Workflow").
 
 ## How
 
-1. Push. CI renders every scene in `ci/scenes.txt` on the Duo simulator and publishes them on the `ci-screenshots` branch, with each screen's accessibility tree and what `ci/check_ui.py` found.
+1. Push. CI renders the scenes in `ci/scenes.txt` on the Duo simulator and publishes them on the `ci-screenshots` branch, with each screen's accessibility tree and what `ci/check_ui.py` found. A push that changes only the app renders the core scenes; the render an install rests on is a full one (every scene): a push that changes the design system or `ci/`, or a run by hand (`gh workflow run ci.yml --ref main`).
 2. `ci/fetch_screenshots.sh` copies them into `build/shots/current` and keeps the set before as `build/shots/previous`.
-3. Look in this order: `missing.txt` and `checks.txt`; the contact sheets (`sheets/`), where differences between screens show; each screen; the type crops (`crops/`); the large-text shots; then the previous set, for anything that changed and wasn't meant to.
+3. Look in this order: `missing.txt` and `checks.txt`; the contact sheets (`sheets/`), where differences between screens show; each screen; the type crops (`crops/`); the large-text shots; then the previous set, for anything that changed and wasn't meant to: `ci/compare_shots.py <reviewed set> <new set>` lists every picture that differs and where, and each one is looked at, not only the screens the change was for.
 4. Write each finding as: the scene, the place on it, the rule's number, and how bad (blocker, major, minor). A finding that can't name a rule is dropped or becomes a new rule here first. Sizes and positions come from the accessibility tree, not from the eye.
 5. A second reviewer who hasn't seen the change repeats step 3.
 6. No blocker or major finding left: record the pass (`ci/review_gate.sh pass`), and the install script lets the build through.
