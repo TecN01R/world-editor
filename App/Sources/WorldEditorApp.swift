@@ -46,15 +46,7 @@ struct WorldEditorApp: App {
 
     var body: some Scene {
         WindowGroup {
-            #if DEBUG
-            if let probe = Probe.current {
-                ProbeRoot(probe: probe)   // a test screen for the Duo in the app's place (Scenes/Probes.swift)
-            } else {
-                root
-            }
-            #else
             root
-            #endif
         }
         .onChange(of: phase) { _, phase in
             if phase != .active { library.flushAll() }   // never lose the last edits
@@ -85,15 +77,16 @@ final class Library {
     var selection: UUID? {
         didSet {
             guard oldValue != selection else { return }
-            cursor = selection.flatMap(searchCursor) ?? (0, 0)
+            cursor = (0, 0)
             if let old = oldValue { flush(old); discardIfEmpty(old) }
             if let selection { unseen.remove(selection) }
         }
     }
 
-    /// Pages the companion made or added to that the author hasn't opened since: marked in the
-    /// pages list until they do, so each arrives as a new part of the world (Kevin, 2026-11-27,
-    /// of watching the world grow as the pull to come back: "Yes, that"). Kept per world.
+    /// Pages the companion made or added to that the author hasn't opened since: marked on the
+    /// front page, in Connections and under Mentioned In until they do, so each arrives as a new
+    /// part of the world (Kevin, 2026-11-27, of watching the world grow as the pull to come
+    /// back: "Yes, that"). Kept per world.
     var unseen: Set<UUID> = [] {
         didSet {
             guard unseen != oldValue else { return }
@@ -115,18 +108,6 @@ final class Library {
 
     /// Caret position shared by both editors so switching modes keeps your place.
     var cursor = (paragraph: 0, offset: 0)
-    /// The pages list's search, so a result opens at its match, not the top.
-    var searchQuery = ""
-    /// Spotlight's results for it, best first, and its suggested completions.
-    var searchResults: [PageIndex.Result] = []
-    var searchSuggestions: [String] = []
-
-    private func searchCursor(_ id: UUID) -> (paragraph: Int, offset: Int)? {
-        guard !searchQuery.isEmpty, let page = pages.first(where: { $0.id == id }),
-              let passage = searchResults.first(where: { $0.page == id })?.paragraph,
-              let i = page.paragraphs.firstIndex(where: { $0.id == passage }) else { return nil }
-        return (i, page.offset(of: searchQuery, inParagraph: i) ?? 0)
-    }
 
     /// A sheet or alert the page's fields asked for, shown by the editor.
     enum FieldsRequest: Identifiable, Hashable {
@@ -345,7 +326,7 @@ final class Library {
     private var pendingSaves: [UUID: Task<Void, Never>] = [:]
 
     /// A conversation about the whole world stands for no page: it goes by its own id
-    /// (the drawer's Conversations; Kevin, 2026-11-24).
+    /// (Kevin, 2026-11-24).
     func worldSubject(_ conversation: UUID) -> WriterCore.Document {
         WriterCore.Document(id: conversation, title: world.name)
     }
@@ -429,7 +410,6 @@ final class Library {
         let talk = conversationStore?.scan().unreadable ?? []
         if !talk.isEmpty { unread.append(Self.count(talk.count, "conversation")) }
         unreadable = unread
-        searchQuery = ""
         PageIndex.start(with: pages.map { ($0, fieldText($0)) })
     }
 
@@ -489,15 +469,6 @@ final class Library {
         pages.insert(page, at: min(1, pages.count))   // just behind the open page
         scheduleSave(page)
         return page.id
-    }
-
-    /// Pages with an `@` link to `id`, most recent first.
-    func mentions(of id: UUID) -> [WriterCore.Document] {
-        // A link in a field the page's type no longer shows doesn't count (its value is kept, unseen).
-        pages.filter { page in
-            page.id != id && (page.paragraphs.contains { $0.links.contains { $0.page == id } }
-                              || fields(of: page).contains { page.values[$0.id] == .page(id) })
-        }
     }
 
     /// Moves a page to Recently Deleted (an empty one just goes).

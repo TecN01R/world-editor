@@ -30,11 +30,18 @@ struct WorldLeaf: View {
                 screen(trail[depth], scroll: scrolls.scroll(at: depth, of: trail))
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                     .id(trail[depth])
+                    // Another screen taking this one's place at the same depth (the page his
+                    // words just went to, beside the conversation): the new one in from the
+                    // trailing edge, the old one out by the leading edge.
                     .transition(reduceMotion ? .opacity : .asymmetric(insertion: .move(edge: .trailing), removal: .move(edge: .leading)))
                     .underRunningHead(name(before: depth, in: trail)) { router.back() }
                     .lookBackground()   // over the screen it came from
                     .covered(depth != trail.count - 1)
                     .zIndex(Double(depth + 1))
+                    // The screen itself, with its head, turned to or gone back from: in from the
+                    // trailing edge and back out by it. (Not the same transition as the one
+                    // above: that one is the content's under the head, for a change of page at
+                    // one depth; this is the whole element's, as the trail grows or shrinks.)
                     .transition(reduceMotion ? .opacity : .move(edge: .trailing))
             }
         }

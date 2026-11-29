@@ -26,6 +26,33 @@ final class WorldContentsTests: XCTestCase {
         XCTAssertEqual(outline(changed), ["Character: Mara, Old Tamsin", "Place: The Lighthouse, Iron Abbey"])
     }
 
+    func testWordsFiledIntoAPageBringItAndItsKindToTheTop() {
+        let mara = page("Mara", character, changed: 30), tamsin = page("Old Tamsin", character, changed: 40)
+        let pages = [mara, page("The Lighthouse", place, changed: 50), tamsin, page("Iron Abbey", place, changed: 10)]
+        // He has just said something about Mara: filing leaves her own date alone.
+        let grown = [mara.id: Date(timeIntervalSince1970: 70)]
+        XCTAssertEqual(WorldContents(pages: pages, schema: schema, grown: grown).sections.map { $0.pages.map(\.title) },
+                       [["Mara", "Old Tamsin"], ["The Lighthouse", "Iron Abbey"]])
+        // Words that went in before he last wrote on a page don't move it back.
+        let earlier = [tamsin.id: Date(timeIntervalSince1970: 5)]
+        XCTAssertEqual(WorldContents(pages: pages, schema: schema, grown: earlier).sections.map { $0.pages.map(\.title) },
+                       [["The Lighthouse", "Iron Abbey"], ["Old Tamsin", "Mara"]])
+    }
+
+    func testWhenEachPageLastGrewIsTheLatestRecordStillOnIt() {
+        let mara = UUID(), guild = UUID(), field = UUID()
+        func record(_ entries: [FilingRecord.Entry], at time: TimeInterval?) -> FilingRecord {
+            var record = FilingRecord(entries: entries)
+            record.date = time.map(Date.init(timeIntervalSince1970:))
+            return record
+        }
+        let records = [record([.value(page: mara, field: field, value: .text("selkie"))], at: 10),
+                       record([.value(page: mara, field: field, value: .text("61")), .typed(page: guild, type: UUID())], at: 20),
+                       record([.value(page: guild, field: field, value: .text("nine"))], at: nil),   // kept before dates were
+                       record([], at: 90)]                                                             // read, nothing found
+        XCTAssertEqual(FilingRecord.grown(by: records), [mara: Date(timeIntervalSince1970: 20), guild: Date(timeIntervalSince1970: 20)])
+    }
+
     func testPagesOfNoKindComeAfterTheKinds_HoweverLatelyChanged() {
         let gone = PageType(name: "Deleted since")
         let pages = [page("Harbour Notes", changed: 90), page("Mara", character, changed: 30),

@@ -135,13 +135,12 @@ struct CompanionPanel: View {
             } else {
                 Menu {
                     ForEach(lookup.sources, id: \.url) { source in Link(source.title, destination: source.url) }
-                } label: { label }
+                } label: { label.frame(minHeight: Sizing.minimumTarget).contentShape(.rect) }   // a touch target tall
             }
         }
         .font(.footnote)
         .foregroundStyle(.secondary)
         .tint(.secondary)
-        .frame(minHeight: Sizing.minimumTarget)   // a touch target where it's a menu
     }
 
     /// A reply. Its latest, unanswered one can be tried again (hold it), and
@@ -184,6 +183,8 @@ struct CompanionPanel: View {
             ForEach(Array((turn.instructions?[turn.question] ?? []).enumerated()), id: \.offset) { _, instruction in
                 Button { router.showing = .instructions } label: {
                     Label("Added to Instructions: \u{201C}\(instruction)\u{201D}", systemImage: "text.badge.plus")
+                        .frame(minHeight: Sizing.minimumTarget)   // a touch target tall
+                        .contentShape(.rect)
                 }
                 .font(.footnote)
                 .foregroundStyle(.secondary)
@@ -432,6 +433,7 @@ struct CompanionPanel: View {
                 .font(.footnote)
                 .foregroundStyle(.secondary)
                 .symbolEffect(.pulse, options: .repeating, isActive: !done)
+                .frame(minHeight: Sizing.minimumTarget)   // a touch target tall
         }
         .tint(.secondary)
     }
@@ -480,6 +482,7 @@ struct CompanionPanel: View {
         } actions: {
             Button("Download") { companion.startDownload(page: subject, in: library) }
                 .buttonStyle(.borderedProminent)
+                .controlSize(.large)   // a touch target tall
         }
     }
 
@@ -510,6 +513,7 @@ struct CompanionPanel: View {
     private var tryAgain: some View {
         Button("Try Again", systemImage: "arrow.clockwise", action: retry)
             .buttonStyle(.bordered)
+            .controlSize(.large)   // a touch target tall
     }
 
     private var resumeDownload: some View {

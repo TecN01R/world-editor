@@ -52,7 +52,8 @@ SYSTEM_GROUPS = {"Toolbar", "Tab Bar", "Typing Predictions", "Typing Predict"}
 KEYBOARD_KEYS = {"space", "return", "shift", "delete", "numbers", "Dictate", "Emoji"}
 # Stock controls whose own size iOS fixes.
 STOCK_SIZED = {"CheckBox", "Switch", "Link"}
-STOCK_SIZED_LABELS = {"Date Picker"}
+STOCK_SIZED_LABELS = {"Date Picker", "Sheet Grabber"}
+SHEET_BAR = "Nav bar"
 # Scenes whose content is a canvas that pans both ways: what's off its sides is only out of view.
 PANNING = ("connections",)
 # Test screens for the Duo (App/Sources/Scenes/Probes.swift): not the app's, so not checked.
@@ -67,7 +68,9 @@ def flatten(node, ancestors=(), out=None):
             flatten(child, ancestors, out)
         return out
     out.append((node, ancestors))
-    inside = ancestors + ((node.get("type"), node.get("AXLabel") or node.get("AXUniqueId") or ""),)
+    # (A sheet's own bar has no label: it goes by what iOS calls it, "Nav bar".)
+    label = SHEET_BAR if node.get("role_description") == SHEET_BAR else node.get("AXLabel") or node.get("AXUniqueId") or ""
+    inside = ancestors + ((node.get("type"), label),)
     for child in node.get("children") or []:
         flatten(child, inside, out)
     return out
@@ -117,7 +120,8 @@ def check(tree, pans=False, pose=None):
     # The keyboard, when it's up: everything from its prediction bar down is iOS's.
     labels = {e.get("AXLabel") for e, _ in elements if e.get("type") == "Button"}
     keyboard_top = None
-    if {"space", "return"} <= labels:
+    # (Return is Next where the keyboard is a title's, so the keyboard is known by its other keys too.)
+    if "space" in labels and labels & {"return", "shift", "delete", "Next", "next"}:
         keys = [frame(e)[1] for e, _ in elements if e.get("type") == "Button"
                 and (e.get("AXLabel") in KEYBOARD_KEYS or len(e.get("AXLabel") or "") == 1) and frame(e)[3] > 0]
         keyboard_top = min(keys) - 60   # its row of predictions sits above the first row of keys
@@ -164,7 +168,9 @@ def check(tree, pans=False, pose=None):
             found.append(f"rule 10: {kind} without a label, {where(e)}" + (f" (value “{short(e.get('AXValue'))}”)" if e.get("AXValue") else ""))
 
         # Rule 9: big enough to touch. A control inside another of the same frame counts once.
-        stock = kind in STOCK_SIZED or e.get("AXLabel") in STOCK_SIZED_LABELS
+        # (The buttons of a sheet's own bar are iOS's, at iOS's size: 40 pt on the Duo.)
+        stock = (kind in STOCK_SIZED or e.get("AXLabel") in STOCK_SIZED_LABELS
+                 or any(label == SHEET_BAR for _, label in ancestors))
         if kind in CONTROLS and not stock and e.get("enabled", True) and rounded not in seen_targets:
             seen_targets.add(rounded)
             if w < TARGET - 0.5 or h < TARGET - 0.5:
@@ -344,8 +350,10 @@ def check_pairs(measured):
         # true dash) where the editor shows what was typed; but about as many lines.
         a, b = read.get("writing") or {}, edited.get("writing") or {}
         if a and b:
-            for key, what in (("column", "column"), ("font", "type size"), ("line", "line height")):
-                if abs(a.get(key, 0) - b.get(key, 0)) > 0.01:
+            # (The column to within a pixel: a leaf half the display wide falls between pixels,
+            # and the two text views round it their own ways, a third of a point apart.)
+            for key, what, within in (("column", "column", 0.5), ("font", "type size", 0.01), ("line", "line height", 0.01)):
+                if abs(a.get(key, 0) - b.get(key, 0)) > within:
                     found.append((other, f"rule 17: the writing's {what} is {a.get(key):g} read ({stem}) and {b.get(key):g} edited"))
             if abs(a.get("lines", 0) - b.get("lines", 0)) > max(1, 0.03 * a.get("lines", 0)):
                 found.append((other, f"rule 17: the writing takes {a.get('lines')} lines read ({stem}) and {b.get('lines')} edited"))

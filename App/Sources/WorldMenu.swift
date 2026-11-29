@@ -35,6 +35,7 @@ struct WorldDialogs: ViewModifier {
         content
         .alert("New World", isPresented: $creatingWorld) {
             TextField("Name, such as a book or a setting", text: $worldName)
+                .accessibilityLabel("Name")
             Button("Cancel", role: .cancel) {}
             Button("Create") {
                 let name = worldName.trimmingCharacters(in: .whitespaces)
@@ -46,6 +47,7 @@ struct WorldDialogs: ViewModifier {
         }
         .alert("Rename World", isPresented: $renamingWorld) {
             TextField("Name", text: $worldName)
+                .accessibilityLabel("Name")
             Button("Cancel", role: .cancel) {}
             Button("Rename") {
                 let name = worldName.trimmingCharacters(in: .whitespaces)

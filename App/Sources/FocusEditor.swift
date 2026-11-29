@@ -118,7 +118,8 @@ final class FocusViewController: UIViewController, UITextViewDelegate {
         rail.alpha = Self.railResting
         view.addSubview(rail)
         NSLayoutConstraint.activate([
-            rail.centerXAnchor.constraint(equalTo: view.trailingAnchor, constant: -10),
+            // Its touch area ends at the display's edge; the dots stand `ParagraphRail.fromEdge` in from it.
+            rail.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             rail.centerYAnchor.constraint(equalTo: area.centerYAnchor),
             rail.widthAnchor.constraint(equalToConstant: 32),
             rail.heightAnchor.constraint(lessThanOrEqualTo: area.heightAnchor, multiplier: 0.7),
@@ -526,6 +527,9 @@ final class ParagraphRail: UIView {
 
     override var intrinsicContentSize: CGSize { CGSize(width: 32, height: CGFloat(count) * 22) }
 
+    /// How far in from the rail's trailing edge the dots' middle is.
+    static let fromEdge: CGFloat = 10
+
     private var pitch: CGFloat { count == 0 ? 0 : bounds.height / CGFloat(count) }
 
     override func draw(_ rect: CGRect) {
@@ -534,9 +538,11 @@ final class ParagraphRail: UIView {
         for i in 0..<count {
             let cy = pitch * (CGFloat(i) + 0.5)
             let h = i == current ? min(20, pitch * 0.85) : d
-            let r = CGRect(x: bounds.midX - d / 2, y: cy - h / 2, width: d, height: h)
+            let r = CGRect(x: bounds.maxX - Self.fromEdge - d / 2, y: cy - h / 2, width: d, height: h)
             let path = UIBezierPath(roundedRect: r, cornerRadius: d / 2)
-            if i == current { UIColor.systemOrange.setFill(); path.fill() }
+            // The page he's on in white, as every mark of what's current is (docs/design.md,
+            // Colour: grey and white only; it was orange until 2026-11-28).
+            if i == current { Look.emphasis.setFill(); path.fill() }
             else if i < empty.count && empty[i] { UIColor.tertiaryLabel.setStroke(); path.lineWidth = 1.5; path.stroke() }
             else { UIColor.tertiaryLabel.setFill(); path.fill() }
         }

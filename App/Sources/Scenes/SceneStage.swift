@@ -34,19 +34,13 @@ final class SceneStage {
         try? FileManager.default.removeItem(at: SceneMetrics.file)
     }
 
-    /// Makes the marker: for a scene from `reached`, and for a probe (`Probes.swift`), which says
-    /// for itself when its screen is ready.
-    nonisolated static func makeMarker() {
-        FileManager.default.createFile(atPath: marker.path, contents: Data())
-    }
-
     /// `step` is on screen; the last one makes the marker, after the animations.
     func reached(_ step: Step) {
         guard let scene = LaunchScene.current, waiting.remove(step) != nil, waiting.isEmpty else { return }
         Task {
             try? await Task.sleep(for: .milliseconds(500))
             SceneMetrics.write(scene: scene.name)
-            Self.makeMarker()
+            FileManager.default.createFile(atPath: Self.marker.path, contents: Data())
         }
     }
 

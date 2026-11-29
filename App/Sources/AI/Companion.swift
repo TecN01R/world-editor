@@ -400,15 +400,6 @@ final class Companion {
         talk.aboutWorld || talk.page == library.world.id
     }
 
-    /// Deletes one of the world's conversations (what was filed from it stays in the pages).
-    func deleteWorldConversation(_ id: UUID, in library: Library) {
-        library.conversationsDirectory.flatMap { try? ConversationStore(directory: $0) }?.delete(id)
-        if conversation.page == id { conversation = Conversation(page: UUID(), aboutWorld: true) }
-        if library.lastWorldConversation == id { library.lastWorldConversation = nil }
-        others.removeAll { $0.page == id }   // so it no longer holds Undo back
-        loadWorldConversations(in: library)
-    }
-
     /// The author's answer, in their words, with any documents they `attached`; then the
     /// companion's reply.
     func answer(_ text: String, attached: [Conversation.Attached] = [], page: WriterCore.Document, in library: Library) {

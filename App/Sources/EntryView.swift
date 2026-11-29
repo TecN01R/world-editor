@@ -5,9 +5,9 @@ import WriterCore
 
 /// A page read (Kevin, 2026-11-27: "I do love reading a good wiki", but not keeping one: "I want to
 /// feel like my world is growing itself and I'm uncovering it"): the editor's page with typing off
-/// (docs/design.md: "Read and Edit are the same page"). Its title, its kind and its facts sit where
-/// the editor has them, and its writing is set as the editor sets it, with its punctuation as print
-/// sets it (`Typeset`) and the names of the world's other pages linked, as a wiki links them. Under
+/// (docs/design.md, World). Its title, its kind and its facts sit where the editor has them, and its
+/// writing is set as the editor sets it, with its punctuation as print sets it (`Typeset`) and the
+/// names of the world's other pages linked, as a wiki links them. Under
 /// it, where else the world mentions it, quoting the sentence. Everything shown is the author's
 /// own words, and tapping them edits them there: the title, a fact, or the writing where there's
 /// no name to follow (`edit`); the keyboard comes up and nothing else moves.
@@ -31,7 +31,7 @@ struct EntryView: View {
         let text = written ? writing : nil
         // The writing starts `aboveWriting` under what heads the page. The kind's line, where it's
         // the last of that, keeps part of the room under itself (`pageKindLine`).
-        let aboveWriting = type != nil && facts.isEmpty ? PageMetrics.kindLineToWriting : PageMetrics.aboveWriting
+        let aboveWriting = facts.isEmpty ? PageMetrics.kindLineToWriting : PageMetrics.aboveWriting
         PageScroller(scroll: scroll) { viewport in
             // Down the page by `PageMetrics`, as the editor has it (`PageTextView`, `PageFields`).
             VStack(alignment: .leading, spacing: 0) {
@@ -47,6 +47,14 @@ struct EntryView: View {
                         .sceneMeasuresKind()   // measured in a scene (Scenes/)
                         #endif
                         .pageKindLine()
+                } else {
+                    // A page of no kind keeps the kind's line, empty: every page then has one
+                    // rhythm down from its title, and its writing is where the editor has it
+                    // (which offers Add Type on that line), so nothing moves when Edit begins.
+                    Color.clear
+                        .frame(height: 0)
+                        .pageKindLine()
+                        .accessibilityHidden(true)
                 }
                 if !facts.isEmpty {
                     factRows(facts)
@@ -118,7 +126,9 @@ struct EntryView: View {
         let paragraphs = readParagraphs
         // Not in a column yet: the text view sets it for the one it's given (`ReadingTextView`).
         return ReadingType(columnWidth: 0, displayScale: 0).text(of: paragraphs) { paragraph, attributes in
-            let text = RichText.attributed(paragraph.text, runs: paragraph.runs, links: paragraph.links, attributes: attributes)
+            // With the words placed from what he said marked, as the editor marks them
+            // (docs/ai-charter.md: "marked as placed"): read and edited, the page is the same.
+            let text = RichText.attributed(paragraph, attributes: attributes)
             var at = 0
             for piece in WikiEntry.pieces(of: paragraph.text, linking: library.pages, except: page.id) {
                 let range = NSRange(location: at, length: piece.text.utf16.count)

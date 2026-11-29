@@ -89,13 +89,6 @@ final class Router {
         place.back()
     }
 
-    /// The world's front page.
-    func showFrontPage() {
-        editing = nil
-        place.tab = .world
-        place.world = []
-    }
-
     /// The leaf in front where one shows at a time.
     func turn(to leaf: Place.Tab) {
         place.tab = leaf

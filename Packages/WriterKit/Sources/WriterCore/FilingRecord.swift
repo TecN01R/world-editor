@@ -74,6 +74,20 @@ public struct FilingRecord: Codable, Hashable, Sendable {
         }
     }
 
+    /// When his words last went into each page, over `records`: the latest date of a record
+    /// that still has something on the page. The front page lists what has lately grown first
+    /// (`WorldContents`).
+    public static func grown<Records: Sequence>(by records: Records) -> [UUID: Date] where Records.Element == FilingRecord {
+        var grown: [UUID: Date] = [:]
+        for record in records {
+            guard let date = record.date else { continue }
+            for page in Set(record.actions.compactMap(\.page)) where date > grown[page] ?? .distantPast {
+                grown[page] = date
+            }
+        }
+        return grown
+    }
+
     /// Nothing left to show or undo.
     public var isEmpty: Bool { actions.isEmpty }
 

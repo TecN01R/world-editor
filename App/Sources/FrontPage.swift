@@ -11,6 +11,7 @@ import WriterCore
 /// so a page is deleted by swiping it; the box under the leaves finds one by its name.
 struct FrontPage: View {
     @Environment(Library.self) private var library
+    @Environment(Companion.self) private var companion
     @Environment(Router.self) private var router
     /// The world's menu's dialogs (`WorldDialogs`).
     @State private var creatingWorld = false
@@ -25,7 +26,7 @@ struct FrontPage: View {
     @State private var editingFields: PageType?
 
     var body: some View {
-        let sections = WorldContents(pages: library.pages, schema: library.schema).sections
+        let sections = WorldContents(pages: library.pages, schema: library.schema, grown: grown).sections
         List {
             TitleMenu(title: Typeset.printed(library.world.name), hint: "Switches, creates and manages worlds") {
                 WorldMenu(creatingWorld: $creatingWorld, renamingWorld: $renamingWorld,
@@ -85,6 +86,13 @@ struct FrontPage: View {
             Text(Self.deletingTypeMessage(pages: library.pageCount(ofType: kind.id)))
         }
         .sheet(item: $editingFields) { TypeFieldsSheet(type: $0.id) }
+    }
+
+    /// When his words last went into each page, from every conversation of the world: what he
+    /// has just talked about stands first (`WorldContents`).
+    private var grown: [UUID: Date] {
+        FilingRecord.grown(by: ([companion.conversation] + companion.others + companion.worldConversations)
+            .lazy.flatMap(\.turns).compactMap(\.filed))
     }
 
     /// A page: its name and how it begins, as print sets them. Tapped, World turns to it;

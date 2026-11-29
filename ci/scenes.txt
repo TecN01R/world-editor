@@ -18,11 +18,9 @@
 #             `fold:<n>`: the device folded and unfolded n times under the screen first, and
 #             turned on its side and back after every fifth
 #
-# Tier `probe`: a test screen for the Duo (App/Sources/Scenes/Probes.swift, `-probe <name>`),
-# rendered only when a commit names it ("Screenshots: probe-tabs probe-pane").
 
 talk                 | core | closed open | default large contrast | -scene talk
-talk-empty           | full | closed open | default                | -scene talk-empty
+talk-empty           | full | closed open | default                | -scene talk-empty -fixture empty
 talk-thinking        | full | closed open | default                | -scene talk-thinking
 talk-streaming       | full | closed open | default                | -scene talk-streaming
 talk-failed          | full | closed open | default                | -scene talk-failed
@@ -35,6 +33,11 @@ talk-finding         | core | closed open | default large          | -scene talk
 talk-to-world        | core | closed      | default                | -scene talk | World
 talk-to-page         | core | closed open | default                | -scene talk | The Clockmakers' Guild
 world-to-talk        | core | closed      | default                | -scene world | Conversation
+world-to-page        | core | closed      | default                | -scene world | Mara, Keeps the lighthouse.
+world-to-new-page    | core | closed      | default                | -scene world | New Page
+world-to-connections | core | closed      | default                | -scene world | Connections
+page-back            | core | closed      | default                | -scene page-read | Back to Breakwater
+page-tap-to-edit     | core | closed open | default                | -scene page-read | Writing
 
 world                | core | closed open | default large contrast | -scene world
 world-empty          | full | closed open | default                | -scene world-empty
@@ -68,25 +71,3 @@ sheet-field          | full | closed open | default                | -scene shee
 sheet-field-timeline | full | closed open | default                | -scene sheet-field-timeline
 
 alert-new-world      | full | closed open | default                | -scene alert-new-world
-
-probe-tabs                  | probe | closed open | default | -probe tabs
-probe-tabs-typing           | probe | closed open | default | -probe tabs-typing
-probe-tabs-typing-automatic | probe | closed open | default | -probe tabs-typing-automatic
-probe-overflow              | probe | closed open | default | -probe tabs | More
-probe-pane                  | probe | closed open | default | -probe pane
-probe-pane-typing           | probe | closed open | default | -probe pane-typing
-probe-insets                | probe | closed open | default large | -probe insets
-probe-titles-large          | probe | closed open | default | -probe titles-large
-probe-titles-inline         | probe | closed open | default | -probe titles-inline
-probe-first-pop             | probe | closed open | default | -probe first-pop
-probe-focus                 | probe | closed open | default | -probe focus
-probe-sheet                 | probe | closed open | default | -probe sheet
-probe-search                | probe | closed open | default | -probe search
-probe-search-tab            | probe | closed open | default | -probe search-tab
-probe-fold                  | probe | open        | default | -probe fold | fold:20
-probe-tabs-notitle          | probe | closed open | default | -probe tabs-notitle
-probe-tabs-typing-three     | probe | closed open | default | -probe tabs-typing-three
-probe-focus-notitle         | probe | closed open | default | -probe focus-notitle
-probe-pane-typing-ratio     | probe | closed open | default | -probe pane-typing-ratio
-probe-pane-typing-conditional | probe | closed open | default | -probe pane-typing-conditional
-probe-pane-fold-line        | probe | closed open | default | -probe pane-fold-line

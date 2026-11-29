@@ -624,6 +624,15 @@ final class FormatBar: UIView {
         config.titleLineBreakMode = .byTruncatingTail   // one line; the bar scrolls instead
         config.contentInsets = NSDirectionalEdgeInsets(top: 6, leading: 14, bottom: 6, trailing: 14)
         if prominent {
+            // Its tick in the leaf's own dark, drawn as it is: a template symbol inside the bar's
+            // glass is recoloured for the glass, light on dark, and so vanished on Done's white
+            // shape (first full render of the two leaves, 2026-11-28; it showed only with
+            // Increase Contrast on, where the glass is plain). Dark only, so one colour.
+            let dark = Ink.surface.resolvedColor(with: UITraitCollection { traits in
+                traits.userInterfaceStyle = .dark
+                traits.userInterfaceLevel = .elevated
+            })
+            config.image = config.image?.withTintColor(dark, renderingMode: .alwaysOriginal)
             // A white shape inside the capsule, at its end, following its curve.
             config.background.backgroundColor = Ink.emphasis
             config.background.backgroundInsets = NSDirectionalEdgeInsets(top: doneInset, leading: doneInset,

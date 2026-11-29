@@ -81,7 +81,7 @@ public enum Typeset {
         return changes
     }
 
-    /// Where in `text` as typed the place `printed` UTF-16 units into its print (`printed`) is:
+    /// The place in `text` as typed that is `printed` UTF-16 units into its print (`printed(_:)`):
     /// the place he touched where the page is read, for the caret where it's edited. A place
     /// inside what print set differently (the dash of "--") is after what was typed for it.
     public static func typedOffset(ofPrinted printed: Int, in text: String) -> Int {

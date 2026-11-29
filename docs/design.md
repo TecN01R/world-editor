@@ -20,12 +20,12 @@ So the design below is derived, not chosen from options: from everything he has 
 
 | Part | State |
 |---|---|
-| Lint and its baseline | built |
+| Lint and its baseline | built: 14 files still to move onto the design system |
 | Tokens, text roles, reading type | built for the page, read and edited (`Ink`, `Role`, `ReadingType`, `PageTitleView`) |
-| Scenes and the render checks | built: 40 scenes (`ci/scenes.txt`), measured by `ci/check_ui.py` |
+| Scenes and the render checks | built: 41 scenes (`ci/scenes.txt`), measured by `ci/check_ui.py` |
 | Filing after every reply, nothing lost, "she" and "the guild" to the page just talked about | built (install 1) |
-| Where he is, kept and restored (`Place`, `Router`) | built under the old shell |
-| The two leaves and the box; the world answering first; the front page | install 2 |
+| The two leaves and the box; the world answering first; the front page; a page's head; editing by tapping; Focus over both leaves | built 2026-11-28, rendered; in review (install 2) |
+| Where he is, kept and restored (`Place`, `Router`) | built |
 | What he's still wondering, and where he said it, on each page; what he has already said elsewhere brought in | install 3 |
 
 ## How he works
@@ -62,12 +62,13 @@ The whole app is two leaves and the box under them.
 
 - **Talk**, on the left: the world's one conversation.
 - **World**, on the right: his world as it stands. It opens on the world's front page; a name he follows turns to that page.
-- **Folded** (466 pt across) one leaf shows at a time, and a sideways swipe turns between them, as the pages of a book or the Home Screen turn: Talk, then World's front page, then each page he has followed, in the order he came. Swiping back retraces his way and ends at Talk.
-- **Unfolded** (951 pt across) both show, meeting at the fold: Talk on the left, World on the right, which then follows the conversation: the page his words last went to turns up beside them as they land. World's trail turns within its own leaf.
-- **Unfolded and turned upright** is too narrow for two (334 pt each): one leaf at a time, as folded. Two leaves need 860 pt.
+- **Folded** (466 pt across) one leaf shows at a time, and a sideways swipe turns between them, as the Home Screen's pages turn; the box's last button does the same. Within World, a name turns to its page and the line at a page's head leads back the way he came.
+- **Unfolded** (951 pt across) both show, meeting at the fold: Talk has the display's left half, World what is left beside the clock's column. World then follows the conversation: the page his words last went to turns up beside them as they land.
+- **Unfolded and turned upright** is too narrow for two (334 pt each): one leaf at a time, as folded. Two leaves need a display 900 pt across.
 - Folding and unfolding change only how wide a leaf is. Nothing is made again: his place in the conversation, the text he's typing, the keyboard and the page all stay. (Apple, Designing for iPhone Duo: "Avoid extreme layout changes as people fold the device".)
 - **Where he left off:** the leaf in front and World's trail are kept per world and restored before the first frame (`Place`). Editing and Focus mode are not restored.
-- No navigation bar, tab bar, toolbar or drawer anywhere, so the Duo's side column stays empty and the leaves have the whole display. (A deviation from stock, listed in docs/stock-deviations.md with why.)
+- No navigation bar, tab bar, toolbar or drawer anywhere. iOS keeps its column at the trailing edge all the same (84 pt, where the clock is): the leaves have the rest, and nothing of the app stands in it. (A deviation from stock, listed in docs/stock-deviations.md with why.)
+- Where one leaf shows, the other is out of VoiceOver's way too; the box's last button turns to it.
 
 ## The box
 
@@ -77,9 +78,10 @@ One row at the foot of the display, over both leaves when folded and under Talk 
 |---|---|
 | **+** | a menu: Photo Library, Take Photo, Scan Documents, Choose File; then Look Things Up (a toggle), Changes, Instructions…, Share Conversation |
 | **the field** | what he says: New York, growing to six lines, then scrolling. Its placeholder is the app's only instruction: "Say or ask anything" |
-| **the last button** | Send once there's something to send; Stop while a reply is being written and the field is empty; otherwise, where one leaf shows, the other leaf (World from Talk, Talk from World) |
+| **the last button** | Send once there's something to send (dimmed while a reply is still being written: he can type, and send when it has finished); otherwise, where one leaf shows, the other leaf (World from Talk, Talk from World) |
 
-- **It finds as he types.** Pages whose names begin with what he is typing, or with its last word, stand in a row over the field: a name tapped turns World to that page. If the field held only the search, it's cleared; a sentence he was writing is left alone. (How he works 7.)
+- **It finds as he types.** Pages whose names begin with what he is typing, or with the last word of a sentence once it is three letters long, stand in a row over the field: a name tapped turns World to that page. Little words ("the", "of") find nothing. If the field held only the search, it's cleared; a sentence he was writing is left alone. (How he works 7.)
+- What scrolls under the box fades out before it reaches the field.
 - **Sending from World** turns to Talk, where his message and what came of it show. Unfolded, nothing turns: both are in view.
 - **While he edits a page's own writing** the keyboard is the page's: the box steps aside for the bar of Bold, Italic and lists, with Focus and Done at its end. (Kevin, 2026-11-23: "the focus button should move either into the same bar as the formatting OR in its own button in line and next to it".)
 - Every part is a stock control with a VoiceOver label; the last button names what it will do.
@@ -99,16 +101,17 @@ One row at the foot of the display, over both leaves when folded and under Talk 
 
 **The front page** is the world at a glance, set as a book's contents:
 - its name, as a title; tapped, the menu of worlds (the stock menu: another world, New World, Rename, Delete);
-- then his pages under each kind, the kind most lately added to first, and within it the page most lately added to first: a page's name, and under it one line of his own writing from it. A dot stands by a page that has grown since he last opened it. No cards, rules between rows or disclosure arrows;
+- then his pages under each kind, the kind most lately added to first, and within it the page most lately added to first (by his own writing on it, or by words of his that went into it from the conversation): a page's name, and under it one line of his own writing from it. A dot stands by a page that has grown since he last opened it. No cards, rules between rows or disclosure arrows. A kind's heading, held, has its options (its fields, its name, deleting it); a page swiped goes to Recently Deleted;
 - then, quietly at the foot: New Page, Connections, Recently Deleted.
 
 **A page** is read as a wiki's entry is:
-- at its head, small, the world's name: tapped, back to the front page;
-- its title; its kind; its facts as names and values (empty ones are not shown);
+- at its head, one small line, a backward arrow and a name, that leads back the way he came: to the page before, and from the first to the front page, by the world's name. It stays at the top while the page scrolls. Connections and Recently Deleted have the same line;
+- its title; its kind (the line is kept, empty, on a page of no kind, so every page has one rhythm); its facts as names and values (empty ones are not shown);
 - his writing, set by the reading rules, names leading to their pages;
 - where other pages mention it.
-- Tapping his writing, the title or a fact edits it there: the same page with the keyboard up, nothing moved. Done ends it. A new page opens ready to write on.
-- A name tapped turns to its page, added to the trail; swiping back retraces it.
+- Tapping his writing, the title or a fact edits it there, the caret where he tapped: the same page with the keyboard up, nothing moved. Done, or the keyboard going away, ends it. A new page opens ready to write on, the keyboard in its title.
+- Words placed from what he said are marked the same read and edited.
+- A name tapped turns to its page, added to the trail. A screen turned to comes in from the trailing edge and goes back out by it.
 
 ## What his words do
 
@@ -125,22 +128,25 @@ One row at the foot of the display, over both leaves when folded and under Talk 
 | Where | Control |
 |---|---|
 | The front page | the world's name (its menu); New Page, Connections, Recently Deleted at the foot |
-| A page | the world's name at its head (back to the front page); his words themselves (tap to edit; names to follow) |
-| Editing a page | Bold, Italic, lists; Focus; Done, in one bar over the keyboard |
-| Focus mode | Exit Focus and Done, shown on a tap and fading (docs/focus-mode.md) |
+| A page | the line at its head (back the way he came); his words themselves (tap to edit; names to follow) |
+| Editing a page | Bold, Italic, lists; Focus (while the writing has the keyboard); Done, in one bar over the keyboard, at its trailing end. The kind's line is a menu: the page's type, Add Field, the type's fields |
+| Focus mode | Exit Focus and Done, two circles at the top trailing corner of the writing, shown on entering and on a tap, then fading (docs/focus-mode.md) |
 | What his words did | Undo |
 | Sheets (Changes, Instructions, pickers) | iOS's own bar: Close, or Cancel and Done |
 
 ### Measured on the Duo
 
-What iOS itself does, from test screens rendered on the simulator (iOS 27.2, 2026-11-28). They were made for the tabbed design; what still bears on this one:
+What iOS itself does, from test screens rendered on the simulator (iOS 27.2, 2026-11-28; the screens are gone with the tabbed design they were made for), and from the first renders of the two leaves:
 
 - **The displays:** folded 466 by 678 pt, compact across; unfolded 951 by 669 pt, regular across. With a bar, the side column takes 84 pt at the trailing edge and the bottom 34 pt is kept clear; the content area is then 382 pt across folded and 867 unfolded.
 - **The keyboard, folded,** comes up to 374 pt from the top with its row of predictions.
 - **Hiding the bars** takes their band away and the content moves up by it: Focus mode gives that room back.
 - **A sheet at half height** is a card across the foot of the folded display, and a centred card about 480 pt wide unfolded; with the vertical bar turned off it has its own bar across its top.
 - **Folding:** screens with text, a trail, the focus and the keyboard, folded and unfolded twenty times and turned on its side and back four: no crash, and nothing made again.
-- To measure on the first render of the two leaves: the safe areas with no bar at all (the clock, the camera, the home indicator), and that the leaves reach the trailing edge.
+- **With no bar at all** iOS still keeps its column at the trailing edge (84 pt: the clock, the ring with the Wi-Fi symbol, the camera when the keyboard is up), and nothing at the top: the content area is 382 by 678 pt folded and 867 by 669 unfolded, less 34 pt at the foot. A scroll view draws past its sides into the column unless it is cut there.
+- **The fold** is the middle of the display, 475.5 pt, which is not the middle of the content area: the leaves meet on it when Talk has the display's left half and World the 391.5 pt left beside the column.
+- **A search field declared with no navigation container** is put by iOS in a bar of its own across the foot of the display.
+- **Inside the glass of a bar over the keyboard**, a template symbol is recoloured for the glass, light on dark, whatever colour it was given: a dark tick on a white shape vanished, and showed only with Increase Contrast on.
 
 **Sheets:** Close when changes apply at once; Cancel and Done when there's something to save. Browsing sheets open at half height and pull up; editing sheets are full height.
 
@@ -212,16 +218,17 @@ The page, read or edited, and the conversation share one column.
 | `Leaves` | the two leaves and how they turn, folded and unfolded |
 | `Box` | the box: +, the field, the last button, and the names it finds |
 | `.sheetScaffold` | a sheet's bar and height, for browsing or for editing |
-| `PageHeader`, `Facts` | a page's running head, title and kind; its fields as name and value |
-| `ReadingText` | his writing set by the reading rules, with links |
-| `EntityRow` | a page on the front page: its name, one line of its writing, a dot while it's new |
-| `EntityCard`, `Chip` | a page in Connections; a page's name where it can be tapped |
-| `SectionHeading` | a heading in scrolling content |
-| `MessageBubble`, `ReplyText` | what he said (right, raised); what the companion said (left, plain) |
-| `Landing` | what his words did: a page's name, his sentence or the fact, Undo, a rule at its left |
-| `NoteLine` | a quiet line under a reply |
+| `RunningHead` | the line at the head of a World screen: back the way he came |
+| `TitleMenu` | the front page's title, the world's name, with its menu |
+| `ContentsList`, `EntityRow` | the front page as a book's contents; a page in it: its name, one line of its writing, a dot while it's new |
+| `PageTitle`, `ReadingType` | a page's title; his writing set by the reading rules |
+| `Landing`, `DayLine` | what his words did (a page's name, his sentence or the fact, Undo, a rule at its left); the line where a day begins in the conversation |
+| `FocusControls` | Exit Focus and Done over the writing in Focus mode |
 | `EmptyState` | what's missing and how it fills: by talking |
 | `UndoButton` | Undo |
+| `Symbols` | one symbol a meaning |
+
+Still set by hand, to move here: the message bubble and reply text, the notes under a reply, the cards of Connections.
 
 Stock buttons, lists, menus, alerts and sheets are used as they are, never wrapped.
 

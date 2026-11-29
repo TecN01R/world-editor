@@ -7,7 +7,7 @@ import WriterCore
 /// name ("Add Type" on a plain page). Fields float on the page, without a
 /// card: a quiet name, then its value, stacked when the two columns don't fit.
 /// Only fields with something in them show, as Contacts shows a contact (Kevin,
-/// 2026-11-24: not every field of a type fits every page); Add Field's menu
+/// 2026-11-24: not every field of a type fits every page); the kind's menu
 /// lists the empty ones. Stock controls throughout, without glass: the HIG
 /// keeps Liquid Glass out of the content layer. They sit down the page as where
 /// it is read (`EntryView`), and each thing tapped is a touch target tall
@@ -25,7 +25,7 @@ struct PageFields: View {
     var startsIn: UUID?
     /// Where it ends, so the writing below starts after it.
     let onExtent: (Extent) -> Void
-    /// Empty fields shown anyway until the page closes: picked from Add Field's menu,
+    /// Empty fields shown anyway until the page closes: picked from the kind's menu,
     /// added to the type here, or emptied here (so none vanishes under the cursor).
     @State private var shown: Set<UUID> = []
     @FocusState private var focused: UUID?
@@ -39,7 +39,7 @@ struct PageFields: View {
         let fields = all.filter { visible.contains($0.id) }
         // The writing starts `aboveWriting` under the last row; under the kind's line alone,
         // which keeps part of that room under itself (`pageKindLine`).
-        let gapBelow = type == nil ? PageMetrics.kindLineToWriting : PageMetrics.aboveWriting
+        let gapBelow = fields.isEmpty ? PageMetrics.kindLineToWriting : PageMetrics.aboveWriting
         VStack(alignment: .leading, spacing: 0) {
             // A kind's name sits where the read view has it, with no symbol before it (it
             // stood 26 pt further right edited than read); a page without one offers Add Type.
@@ -52,30 +52,27 @@ struct PageFields: View {
                 } else {
                     Label("Add Type", systemImage: "square.text.square")
                 }
-            })
-            if let type {
-                if !fields.isEmpty {
-                    ViewThatFits(in: .horizontal) {   // HIG layout: stack only where the columns don't fit
-                        // Each row a touch target tall, its name and value centred on it.
-                        Grid(alignment: .leading, horizontalSpacing: PageMetrics.factColumnSpacing,
-                             verticalSpacing: PageMetrics.factRowSpacing) {
-                            ForEach(fields) { field in
-                                GridRow { name(field); valueView(field) }
-                                    .modifier(FieldRow(field: field, type: type))
-                            }
-                        }
-                        VStack(alignment: .leading, spacing: PageMetrics.factRowSpacing) {
-                            ForEach(fields) { field in
-                                VStack(alignment: .leading, spacing: Spacing.tight) {
-                                    name(field, alignment: .bottomLeading)   // by its own value
-                                    valueView(field)
-                                }
+            }, empty: all.filter { !visible.contains($0.id) })
+            if let type, !fields.isEmpty {
+                ViewThatFits(in: .horizontal) {   // HIG layout: stack only where the columns don't fit
+                    // Each row a touch target tall, its name and value centred on it.
+                    Grid(alignment: .leading, horizontalSpacing: PageMetrics.factColumnSpacing,
+                         verticalSpacing: PageMetrics.factRowSpacing) {
+                        ForEach(fields) { field in
+                            GridRow { name(field); valueView(field) }
                                 .modifier(FieldRow(field: field, type: type))
+                        }
+                    }
+                    VStack(alignment: .leading, spacing: PageMetrics.factRowSpacing) {
+                        ForEach(fields) { field in
+                            VStack(alignment: .leading, spacing: Spacing.tight) {
+                                name(field, alignment: .bottomLeading)   // by its own value
+                                valueView(field)
                             }
+                            .modifier(FieldRow(field: field, type: type))
                         }
                     }
                 }
-                addField(type, empty: all.filter { !visible.contains($0.id) })   // the last row
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -90,30 +87,12 @@ struct PageFields: View {
         .task { if let startsIn { focused = startsIn } }   // once its row exists
     }
 
-    /// Add Field, a row under the fields: a menu of the type's empty fields (one picked shows,
-    /// ready to fill in), then New Field…; just New Field when none is empty.
-    @ViewBuilder private func addField(_ type: PageType, empty: [FieldDefinition]) -> some View {
-        let newField = { library.fieldsRequest = .addField(type: type.id) }
-        let label = Label("Add Field", systemImage: "plus").role(.label).inFactRow()
-        if empty.isEmpty {
-            Button(action: newField) { label }
-        } else {
-            Menu {
-                ForEach(empty) { field in
-                    Button(field.name) {
-                        shown.insert(field.id)
-                        Task { focused = field.id }   // once its row exists
-                    }
-                }
-                Divider()
-                Button("New Field…", systemImage: "plus", action: newField)
-            } label: {
-                label
-            }
-        }
-    }
-
-    private func typeMenu(_ label: some View) -> some View {
+    /// The kind's line, a menu: the page's type, and its fields. Adding a field is here and
+    /// not a row of its own under the facts, so the page's writing is where it was read when
+    /// the keyboard comes up (docs/design.md, World: "the same page with the keyboard up,
+    /// nothing moved"): the type's empty fields (one picked shows, ready to fill in), then
+    /// New Field….
+    private func typeMenu(_ label: some View, empty: [FieldDefinition]) -> some View {
         Menu {
             // Chooses this page's type, ticked; types are renamed and deleted
             // on the front page, from their headings.
@@ -122,9 +101,18 @@ struct PageFields: View {
                 Text("No Type").tag(UUID?.none)
             }
             Button("New Type…", systemImage: "plus") { library.fieldsRequest = .newType }
-            // Removing, reordering and editing a type's fields, for all its pages (Kevin,
-            // 2026-11-24: removing one was hidden in a field name's long-press menu).
             if let type = library.type(of: library.document) {
+                Section("Add Field") {
+                    ForEach(empty) { field in
+                        Button(field.name) {
+                            shown.insert(field.id)
+                            Task { focused = field.id }   // once its row exists
+                        }
+                    }
+                    Button("New Field…", systemImage: "plus") { library.fieldsRequest = .addField(type: type.id) }
+                }
+                // Removing, reordering and editing a type's fields, for all its pages (Kevin,
+                // 2026-11-24: removing one was hidden in a field name's long-press menu).
                 Button("Edit \(type.name) Fields…", systemImage: "list.bullet") {
                     library.fieldsRequest = .editFields(type: type.id)
                 }
@@ -332,7 +320,7 @@ struct TypeFieldsSheet: View {
             .navigationTitle("\(type?.name ?? "") Fields")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                // Changes apply at once, so Close (as Mentions), and Edit for removing and reordering.
+                // Changes apply at once, so Close, and Edit for removing and reordering.
                 ToolbarItem(placement: .cancellationAction) { Button("Close", systemImage: "xmark") { dismiss() } }
                 ToolbarItem(placement: .primaryAction) { EditButton() }
             }
@@ -379,6 +367,7 @@ struct FieldSheet: View {
                 }
                 Section(editing == nil ? "New Field" : "Field") {
                     TextField("Name", text: $name)
+                        .accessibilityLabel("Name")
                 }
                 // Its own section, titled Kind; each kind shows a sample of
                 // how a page shows it.

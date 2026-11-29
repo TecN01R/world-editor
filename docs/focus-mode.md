@@ -62,11 +62,14 @@ TextKit measures; `FocusLayout` (shared, tested) holds the size search
 - Vertical dots, one per paragraph, centred on the page; drag or tap to move.
   Shown whenever the page has more than one paragraph, dimmed while writing. Current page is a pill; empty pages are
   hollow.
-- Everything else (bars, status, home indicator, drawer) hides while
-  writing. Entering Focus shows them, with an Exit Focus button, for a few
-  seconds, and so does a tap anywhere (a tap on the writing still places the
-  caret); typing hides them.
-  VoiceOver users always keep them.
+- Focus mode is over both leaves and the box: the writing has the whole display.
+  Everything else (the status and the home indicator, and its own two controls)
+  hides while writing. Entering Focus shows them for a few seconds, Exit Focus
+  and Done as two circles at the top trailing corner of the writing, clear of
+  the clock, and so does a tap anywhere (a tap on the writing still places the
+  caret); typing hides them. VoiceOver users always keep them.
+- Exit Focus goes back to the page being edited, the keyboard still up. Done, or
+  the keyboard going away, leaves Focus and Edit together: the page is read again.
 - Swipe up/down anywhere to move between pages, except on the caret or a
   selection handle, where a drag moves them. VoiceOver can adjust the dots.
 - Switching between Edit mode and Focus mode keeps the caret position.

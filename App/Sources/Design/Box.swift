@@ -46,7 +46,7 @@ struct Box: View {
                         field
                         last
                     }
-                    .animation(.smooth(duration: Motion.quick), value: canSend)   // Send grows in, rather than popping
+                    .animation(.smooth(duration: Motion.quick), value: hasSomething)   // Send grows in, rather than popping
                 }
             }
             .alert("Couldn\u{2019}t Attach the File", isPresented: Binding { unreadable != nil } set: { if !$0 { unreadable = nil } }) {
@@ -81,9 +81,11 @@ struct Box: View {
     }
 
     /// The last button: Send once there's something to send, as ChatGPT and Messages have it;
-    /// otherwise, where one leaf shows, the other leaf.
+    /// otherwise, where one leaf shows, the other leaf. With something to send it is Send and
+    /// stays Send, dimmed while a reply is still being written, so what the button does never
+    /// changes under his thumb.
     @ViewBuilder private var last: some View {
-        if canSend {
+        if hasSomething {
             Button(action: send) {
                 Image(systemName: "arrow.up")
                     .fontWeight(.semibold)
@@ -92,6 +94,8 @@ struct Box: View {
             }
             .glassEffect(.regular.tint(.emphasis).interactive(), in: .circle)
             .accessibilityLabel("Send")
+            .disabled(!canSend)
+            .opacity(canSend ? 1 : Self.dimmed)
             .transition(.scale.combined(with: .opacity))
         } else if oneLeaf {
             let toWorld = router.place.tab == .talk
@@ -112,9 +116,15 @@ struct Box: View {
         companion.conversation.waiting != nil || companion.conversation.turns.isEmpty
     }
 
-    private var canSend: Bool {
-        canWrite && subject != nil && (!message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !attached.isEmpty)
+    /// There's something to send: words, or a file.
+    private var hasSomething: Bool {
+        !message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !attached.isEmpty
     }
+
+    private var canSend: Bool { canWrite && subject != nil && hasSomething }
+
+    /// How faint Send is while it waits for the reply being written.
+    private static let dimmed = 0.4
 
     /// Sends what he said; where one leaf shows, Talk comes in front, where it and what comes
     /// of it show.
@@ -134,30 +144,37 @@ struct Box: View {
     @ViewBuilder private var found: some View {
         let pages = Finding.pages(for: message, in: library.pages)
         if !pages.isEmpty {
-            ScrollView(.horizontal) {
-                HStack(spacing: Spacing.gap) {
-                    ForEach(pages) { page in
-                        Button {
-                            if Finding.isOnlySearch(message, for: page) { message = "" }
-                            router.show(page: page.id)
-                        } label: {
-                            Text(page.displayName)
-                                .role(.chip)
-                                .lineLimit(1)
-                                .padding(.horizontal, Spacing.row)
-                                .frame(minHeight: height)
-                                .contentShape(.capsule)
-                        }
-                        .buttonStyle(.plain)
-                        .glassEffect(.regular.interactive(), in: .capsule)
-                        .accessibilityHint("Opens this page")
+            // As many as fit across the box, best first: the row never runs past its end.
+            ViewThatFits(in: .horizontal) {
+                ForEach((1...pages.count).reversed(), id: \.self) { count in
+                    HStack(spacing: Spacing.gap) {
+                        ForEach(pages.prefix(count)) { page in name(of: page) }
                     }
                 }
             }
-            .scrollIndicators(.hidden)
-            .scrollClipDisabled()
+            .frame(maxWidth: .infinity, alignment: .leading)
             .transition(.opacity)
         }
+    }
+
+    /// A page the box found, by its name: tapped, World turns to it. A long name is cut short,
+    /// so one name always fits.
+    private func name(of page: WriterCore.Document) -> some View {
+        Button {
+            if Finding.isOnlySearch(message, for: page) { message = "" }
+            router.show(page: page.id)
+        } label: {
+            Text(page.displayName)
+                .role(.chip)
+                .lineLimit(1)
+                .truncationMode(.tail)
+                .padding(.horizontal, Spacing.row)
+                .frame(minHeight: height)
+                .contentShape(.capsule)
+        }
+        .buttonStyle(.plain)
+        .glassEffect(.regular.interactive(), in: .capsule)
+        .accessibilityHint("Opens this page")
     }
 
     // MARK: The + menu
@@ -189,7 +206,7 @@ struct Box: View {
                     .disabled(companion.conversation.turns.isEmpty)
             }
         } label: {
-            Label("More", systemImage: "plus")
+            Label("Attach and Options", systemImage: "plus")
                 .labelStyle(.iconOnly)
                 .frame(width: height, height: height)
                 .contentShape(.circle)
