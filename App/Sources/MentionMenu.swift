@@ -1,4 +1,5 @@
 import UIKit
+import DesignTokens
 
 /// Pages to link while typing `@`, in a popover at the caret, as Apple Notes
 /// shows for `>>`: this page first, then the rest, each with its kind where it
@@ -33,11 +34,29 @@ final class MentionMenu: UITableViewController, UIPopoverPresentationControllerD
     var leastHeight: CGFloat { min(fullHeight, 2 * rowHeight) }
 
     /// How tall the list is where it has `room` points: all of `fullHeight` where that fits,
-    /// else as many whole rows as do, so none is cut through; in less than a row, what there is.
+    /// else as many whole rows as do, so none is cut through its words (a row short only of
+    /// its bare foot, `slack`, counts as whole, and loses that); in less than a row, what
+    /// there is.
     func height(within room: CGFloat) -> CGFloat {
         guard fullHeight > room else { return fullHeight }
-        let rows = (room / rowHeight).rounded(.down)
-        return rows >= 1 ? rows * rowHeight : room
+        let rows = ((room + Self.slack) / rowHeight).rounded(.down)
+        return rows >= 1 ? min(rows * rowHeight, room) : room
+    }
+
+    /// Whether `room` points show the least of the list worth showing (`leastHeight`).
+    func showsLeast(within room: CGFloat) -> Bool { room + Self.slack >= leastHeight }
+
+    /// How much of a row's foot may be lost: under its words a row has twice this, bare.
+    static let slack = Spacing.gap
+
+    /// How far iOS keeps a popover from the display's top and leading edges, on top of the
+    /// margins it is given: 8 pt on the folded display and 21 on the unfolded one (measured on
+    /// the Duo's simulator, iOS 27.2, third render, 2026-11-28; nothing in UIKit says so or why,
+    /// and the trailing edge and the keyboard have none). The page takes it off the margins it
+    /// gives, or the list is that much narrower than its column and loses that much of its
+    /// last row.
+    static func kept(by traits: UITraitCollection) -> CGFloat {
+        traits.horizontalSizeClass == .regular ? 21 : 8
     }
 
     /// The room a popover's arrow takes between the caret and the list, in points.

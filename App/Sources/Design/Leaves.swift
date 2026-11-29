@@ -87,7 +87,7 @@ struct Leaves: View {
                         .overlay(alignment: .bottom) {
                             if two { Self.fade.frame(height: Self.footFade).ignoresSafeArea(edges: .bottom) }
                         }
-                        .accessibilityHidden(true, isEnabled: !two && router.place.tab != .world)
+                        .leafHidden(!two && router.place.tab != .world)
                         .id(Place.Tab.world)
                 }
                 .scrollTargetLayout()

@@ -218,6 +218,9 @@ PAIRS = {"page-read": "page-edit", "page-read-chapter": "page-edit-chapter",
 SCROLLED = {"page-edit-typing"}
 VARIANTS = ("-large", "-contrast")
 WITHIN = 1
+# Where the writing starts under the title, read against edited: each fact between them may
+# round a pixel its own way (five stacked facts at the large text size came to 1.67 pt).
+START_WITHIN = 2
 # A page's median line length is judged from this many full lines: three were too few to tell
 # (a page of three short paragraphs measured 35 against 36 to 40, 2026-11-28).
 FULL_LINES_TO_TELL = 6
@@ -296,11 +299,11 @@ LIGHT = "47%"   # text is light on the dark page: a pixel lighter than this is i
 SPACINGS = (0, 0.25, 0.5)
 
 
-def ink_rows(image, left, right, down):
-    """How many light pixels each of the `down` rows of `image` has between the columns `left`
-    and `right`."""
+def ink_rows(image, left, right, top, down):
+    """How many light pixels each of the `down` rows of `image` from `top` has between the
+    columns `left` and `right`."""
     wide = right - left
-    raw = subprocess.run(["convert", str(image), "-crop", f"{wide}x{down}+{left}+0", "+repage", "-colorspace", "Gray",
+    raw = subprocess.run(["convert", str(image), "-crop", f"{wide}x{down}+{left}+{top}", "+repage", "-colorspace", "Gray",
                           "-threshold", LIGHT, "-depth", "8", "gray:-"], capture_output=True, check=True).stdout
     return [raw[y * wide:(y + 1) * wide].count(255) for y in range(len(raw) // wide)]
 
@@ -338,7 +341,14 @@ def drawn_pitch(image, pose, writing):
     if right <= left:
         return None
     type_px = font * scale
-    lines = baselines(ink_rows(image, left, right, down), type_px)
+    # Only the rows the writing itself is on: above it are the page's title and facts, in the
+    # same column. (At the large text size the writing started below the screen, and the
+    # facts' lines were measured as its own: third render, 2026-11-28.)
+    y, height = writing.get("y", 0), writing.get("height", down / scale)
+    top, bottom = max(0, int(y * scale)), min(down, int((y + height) * scale))
+    if bottom <= top:
+        return None
+    lines = baselines(ink_rows(image, left, right, top, bottom - top), type_px)
     steps = sorted(b - a for a, b in zip(lines, lines[1:]) if 1.05 * type_px <= b - a <= 1.8 * type_px)
     alike = [step for step in steps if step <= steps[0] + 1]
     if len(alike) < 3:
@@ -388,7 +398,7 @@ def check_pairs(measured):
         # longer edited at the large text size, and no reviewer saw it: 2026-11-28.)
         above = [m["writing"]["y"] - m["title"]["y"] for m in (read, edited)
                  if m.get("title") and "y" in (m.get("writing") or {})]
-        if len(above) == 2 and abs(above[0] - above[1]) > WITHIN:
+        if len(above) == 2 and abs(above[0] - above[1]) > START_WITHIN:
             found.append((other, f"rule 17: the writing starts {above[0]:g} pt under the title's top read ({stem}) "
                                  f"and {above[1]:g} edited"))
         # The writing is set alike: the same column, type and line height. Its lines needn't

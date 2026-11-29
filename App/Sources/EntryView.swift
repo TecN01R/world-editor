@@ -300,6 +300,7 @@ private struct PageWriting: UIViewRepresentable {
         let tv = ReadingTextView(usingTextLayoutManager: true)
         tv.isEditable = false
         tv.isScrollEnabled = false
+        tv.clipsToBounds = false   // the mark behind placed words reaches a little past the column's edge
         tv.backgroundColor = .clear
         tv.textContainerInset = .zero
         tv.textContainer.lineFragmentPadding = 0   // as the editor's, on the column's edge

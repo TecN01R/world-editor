@@ -235,6 +235,7 @@ The page, read or edited, and the conversation share one column.
 | `inFactRow`, `FactBlock` | a fact's name and value side by side in a row, or stacked as one block where they don't fit |
 | `Landing`, `DayLine` | what his words did (a page's name, his sentence or the fact, Undo, a rule at its left); the line where a day begins in the conversation |
 | `FocusControls` | Exit Focus and Done over the writing in Focus mode |
+| `.covered` | a screen of World with another over it: out of VoiceOver's way until it's uncovered |
 | `EmptyState` | what's missing and how it fills: by talking |
 | `UndoButton` | Undo |
 | `Symbols` | one symbol a meaning |

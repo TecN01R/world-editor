@@ -403,7 +403,17 @@ struct PageEditor: UIViewRepresentable {
                 mentionMenu = nil   // nowhere by the caret yet: it comes at his next letter
                 return
             }
-            host?.present(menu, animated: true)
+            host?.present(menu, animated: true) { [weak self, weak menu] in self?.logMentionPlace(menu) }
+        }
+
+        /// TRIAL: where iOS put the list against what it was given, for the phone's log. What
+        /// iOS keeps at the display's edges besides (`MentionMenu.kept`) has only been measured
+        /// on the simulator.
+        private func logMentionPlace(_ menu: MentionMenu?) {
+            guard let menu, let window = menu.view.window, let popover = menu.popoverPresentationController else { return }
+            trialLog("MENTION list at \(menu.view.convert(menu.view.bounds, to: nil)) asked \(menu.preferredContentSize)"
+                     + " margins \(popover.popoverLayoutMargins) safe \(window.safeAreaInsets) window \(window.bounds.size)"
+                     + " kept \(MentionMenu.kept(by: window.traitCollection))")
         }
 
         /// Puts the `@` menu by the caret, in the page's own leaf and clear of the bar over the
@@ -435,25 +445,36 @@ struct PageEditor: UIViewRepresentable {
                 if tv.isDragging || tv.isDecelerating { closeMentionMenu() }
                 return false
             }
-            let goesUnder = under >= menu.leastHeight || under >= over
+            let goesUnder = menu.showsLeast(within: under) || under >= over
             let size = CGSize(width: room.width, height: menu.height(within: goesUnder ? under : over))
             let arrow: UIPopoverArrowDirection = goesUnder ? .up : .down   // the arrow points back at the caret
             // The column above the bar, as margins in from the display's edges. iOS keeps a
-            // popover inside the safe area and above the keyboard by itself and takes these
+            // popover inside the safe area and above the keyboard by itself, and a little in
+            // from the top and the leading edge besides (`MentionMenu.kept`), and takes these
             // margins in from there, so they are measured from there too. (Measured from the
             // display's foot instead, the keyboard's height was taken off twice: the list was
             // left a strip at the head of the page, 17 pt of it folded, and lay over the
             // title. Second render, 2026-11-28.)
             let column = tv.convert(room, to: nil), safe = window.safeAreaInsets
             let foot = min(window.bounds.maxY - safe.bottom, page.convert(page.keyboardLayoutGuide.layoutFrame, to: nil).minY)
-            let margins = UIEdgeInsets(top: max(0, column.minY - safe.top), left: max(0, column.minX - safe.left),
+            let kept = MentionMenu.kept(by: window.traitCollection)   // iOS's own, at the top and the leading edge
+            let margins = UIEdgeInsets(top: max(0, column.minY - safe.top - kept), left: max(0, column.minX - safe.left - kept),
                                        bottom: max(0, foot - column.maxY),
                                        right: max(0, window.bounds.maxX - safe.right - column.maxX))
-            guard menu.preferredContentSize != size || popover.sourceRect != caret || popover.permittedArrowDirections != arrow
-                    || popover.popoverLayoutMargins != margins else { return true }
+            // iOS keeps a popover on the side of the caret it came up on. Where the other side
+            // is the one for it now (the keyboard has come up under a list that had the whole
+            // page below the caret), it comes up again there.
+            if menu.presentingViewController != nil, popover.permittedArrowDirections != arrow {
+                menu.dismiss(animated: false)
+                mentionMenu = nil
+                DispatchQueue.main.async { [weak self] in self?.updateFormatBar() }
+                return false
+            }
+            guard menu.preferredContentSize != size || popover.sourceRect != caret || popover.popoverLayoutMargins != margins
+            else { return true }
             menu.preferredContentSize = size
             popover.sourceRect = caret
-            popover.permittedArrowDirections = arrow
+            popover.permittedArrowDirections = arrow   // before it comes up: after, iOS doesn't ask again
             popover.popoverLayoutMargins = margins
             popover.containerView?.setNeedsLayout()   // a popover already up moves there
             return true
@@ -479,7 +500,8 @@ struct PageEditor: UIViewRepresentable {
             guard selection.isEmpty, p.link(at: caret.offset) == nil,
                   let mention = Mention.query(in: p.text, caret: caret.offset) else { return [] }
             func item(_ page: WriterCore.Document) -> MentionMenu.Item {
-                MentionMenu.Item(title: page.heading, kind: library.type(of: page)?.name) { [weak self] in
+                // Its name as print sets it, as the page itself shows it; the link takes it as typed.
+                MentionMenu.Item(title: Typeset.printed(page.heading), kind: library.type(of: page)?.name) { [weak self] in
                     self?.link(to: page.id, title: page.heading, replacing: mention.range, in: caret.index)
                 }
             }

@@ -55,7 +55,7 @@ struct WorldLeaf: View {
         // World is one thing to VoiceOver, its screens inside it: what is said of the leaf from
         // outside (`Leaves` hides the leaf that isn't in front) is then said of World as a
         // whole, and never of each screen in it, over what the screen says of itself (`covered`).
-        .accessibilityElement(children: .contain)
+        .worldContainer()
         // A name in World is followed, so the line at the next page's head leads back here.
         .environment(\.openURL, OpenURLAction { [router] url in
             guard let id = RichText.page(url) else { return .systemAction }
@@ -84,26 +84,6 @@ struct WorldLeaf: View {
         case .connections: return .own("Connections")
         case .recentlyDeleted: return .own("Recently Deleted")
         }
-    }
-}
-
-private extension View {
-    /// A screen with another over it, or Focus mode: not for taps or VoiceOver until it's
-    /// uncovered. It stays made, so it is where he left it when he goes back.
-    ///
-    /// The screen is one thing to VoiceOver, a container of what's on it, and it is that
-    /// container which is hidden. Hidden without being one, the front page stayed in the
-    /// accessibility tree under a page through two renders (2026-11-28), its menu and every
-    /// row: said of a view that is no element itself, "hidden" is handed down to the elements
-    /// SwiftUI finds in it, and a list's rows, which iOS makes, aren't among them. The same
-    /// rows were gone from the tree whenever the whole leaf was hidden (`Leaves`), and the
-    /// leaf is a container (`WorldLeaf.body`). It is hidden while it's covered and otherwise
-    /// left alone (`isEnabled`), never told that it isn't hidden: `accessibilityHidden(false)`
-    /// is handed down too, over what an element inside says of itself.
-    func covered(_ covered: Bool) -> some View {
-        allowsHitTesting(!covered)
-            .accessibilityElement(children: .contain)
-            .accessibilityHidden(true, isEnabled: covered)
     }
 }
 

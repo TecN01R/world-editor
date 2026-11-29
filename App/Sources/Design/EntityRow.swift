@@ -23,6 +23,9 @@ struct EntityRow: View {
                 Text(line)
                     .role(.line)
                     .lineLimit(wholeLine ? nil : textSize.isAccessibilitySize ? 2 : 1)
+                    // A line shown whole is as tall as it needs: on a page shorter than its
+                    // leaf, a quoted sentence was cut to one line a few letters short.
+                    .fixedSize(horizontal: false, vertical: wholeLine)
             } else {
                 // A page with nothing written yet keeps the line's place, empty: its name stands
                 // as high in its row as every other, and the rows keep one rhythm. (The name
