@@ -13,11 +13,15 @@ import FocusLayout
 struct FocusEditor: UIViewControllerRepresentable {
     @Environment(Library.self) private var library
     @Binding var showsControls: Bool
+    /// How much of the page lies outside the display's safe area at each edge: the page takes
+    /// the whole display, and what's drawn over it (`FocusScreen`'s controls) keeps clear.
+    @Binding var outside: EdgeInsets
 
     func makeUIViewController(context: Context) -> FocusViewController {
         let vc = FocusViewController(library: library)
-        // Animated here so only the bars fade with the controls, not the whole page's layout.
+        // Animated here so only the controls fade, not the whole page's layout.
         vc.onControlsChange = { shown in withAnimation(.easeInOut(duration: 0.25)) { showsControls = shown } }
+        vc.onOutsideChange = { outside = $0 }
         return vc
     }
     func updateUIViewController(_ vc: FocusViewController, context: Context) {
@@ -73,8 +77,8 @@ final class FocusViewController: UIViewController, UITextViewDelegate {
         view.addLayoutGuide(area)
         view.keyboardLayoutGuide.followsUndockedKeyboard = true
         // The page is laid out against the screen edges, not the safe area:
-        // revealing the bars (on the Duo, the side column's button and
-        // status) then draws them over the writing instead of reflowing it.
+        // revealing the controls (and, on the Duo, the clock in its column)
+        // then draws them over the writing instead of reflowing it.
         // It ends just above the keyboard (or the bottom of the screen), with
         // the same margin above the letters as below them and at the side.
         let margin: CGFloat = 16
@@ -92,11 +96,12 @@ final class FocusViewController: UIViewController, UITextViewDelegate {
         textView.delegate = self
         textView.layoutManager.delegate = hyphenation
         textView.isScrollEnabled = false            // never scrolls: the text is sized to fit instead
-        textView.contentInsetAdjustmentBehavior = .never   // placed by hand; revealed bars mustn't push it down
+        textView.contentInsetAdjustmentBehavior = .never   // placed by hand; what's revealed mustn't push it down
         textView.backgroundColor = .clear
         textView.textContainerInset = .zero
         textView.textContainer.lineFragmentPadding = 0
         textView.tintColor = Look.emphasis   // white, as every control is
+        textView.accessibilityLabel = "Writing"
         textView.autocapitalizationType = .sentences
         textView.inlinePredictionType = .no         // ghost text would be content we didn't measure
         textView.allowsEditingTextAttributes = true // ⌘B, ⌘I and the Format menu
@@ -146,8 +151,27 @@ final class FocusViewController: UIViewController, UITextViewDelegate {
 
     private var fittedPage = CGRect.null
 
+    /// How much of the view lies outside the window's safe area at each edge changed.
+    var onOutsideChange: ((EdgeInsets) -> Void)?
+    private var outside = EdgeInsets()
+
+    /// Says how much of the view lies outside the window's safe area, when that has changed:
+    /// by where the view is in the window, whatever the view is told of safe areas itself.
+    private func noteOutside() {
+        guard let window = view.window else { return }
+        let frame = view.convert(view.bounds, to: window), safe = window.safeAreaLayoutGuide.layoutFrame
+        let left = max(0, safe.minX - frame.minX), right = max(0, frame.maxX - safe.maxX)
+        let leftToRight = view.effectiveUserInterfaceLayoutDirection == .leftToRight
+        let now = EdgeInsets(top: max(0, safe.minY - frame.minY), leading: leftToRight ? left : right,
+                             bottom: max(0, frame.maxY - safe.maxY), trailing: leftToRight ? right : left)
+        guard now != outside else { return }
+        outside = now
+        DispatchQueue.main.async { [weak self] in self?.onOutsideChange?(now) }   // not while SwiftUI is laying it out
+    }
+
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
+        noteOutside()
         // Keyboard, rotation, fold: refit. Only when the page changed; typing
         // refits on its own (and mustn't be undone mid-zoom).
         guard area.layoutFrame != fittedPage else { return }

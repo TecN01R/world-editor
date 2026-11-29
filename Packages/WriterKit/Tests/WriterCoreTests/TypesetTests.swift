@@ -71,4 +71,46 @@ final class TypesetTests: XCTestCase {
         XCTAssertEqual(Typeset.printed("Plain words, nothing to set."), "Plain words, nothing to set.")
         XCTAssertEqual(Typeset.changes(in: ""), [])
     }
+
+    /// Where he touches the page read is where the caret goes in what he typed.
+    func testAPlaceInThePrintIsFoundInTheTextAsTyped() {
+        // Nothing set differently: the same place.
+        XCTAssertEqual(Typeset.typedOffset(ofPrinted: 5, in: "Plain words"), 5)
+        // Three dots print as one ellipsis: what follows is two further on as typed.
+        let dots = "So... then"                       // prints "So… then"
+        XCTAssertEqual(Typeset.typedOffset(ofPrinted: 2, in: dots), 2)   // before the ellipsis
+        XCTAssertEqual(Typeset.typedOffset(ofPrinted: 3, in: dots), 5)   // after it
+        XCTAssertEqual(Typeset.typedOffset(ofPrinted: 8, in: dots), 10)  // the end
+        // A quote is one unit either way, so nothing after it moves.
+        XCTAssertEqual(Typeset.typedOffset(ofPrinted: 4, in: #""Go," she said"#), 4)
+        // A dash set off by a space prints as a no-break space and the dash: one unit shorter.
+        let dash = "ab -- c"                           // prints "ab\u{00A0}\u{2014} c"
+        XCTAssertEqual(Typeset.typedOffset(ofPrinted: 2, in: dash), 2)   // after "ab"
+        XCTAssertEqual(Typeset.typedOffset(ofPrinted: 3, in: dash), 5)   // inside what print set: after the hyphens
+        XCTAssertEqual(Typeset.typedOffset(ofPrinted: 4, in: dash), 5)   // after the dash
+        XCTAssertEqual(Typeset.typedOffset(ofPrinted: 6, in: dash), 7)   // the end
+        // Several changes add up, an emoji's two units included.
+        let text = "\u{1F30A} \"Sea\"--far..."        // prints "🌊 “Sea”\u{2060}—far…"
+        XCTAssertEqual(Typeset.typedOffset(ofPrinted: 0, in: text), 0)
+        XCTAssertEqual(Typeset.typedOffset(ofPrinted: 10, in: text), 10)  // after the dash
+        XCTAssertEqual(Typeset.typedOffset(ofPrinted: 13, in: text), 13)  // after "far"
+        XCTAssertEqual(Typeset.typedOffset(ofPrinted: 14, in: text), 16)  // after the ellipsis
+        // Past either end is that end.
+        XCTAssertEqual(Typeset.typedOffset(ofPrinted: 99, in: dots), 10)
+        XCTAssertEqual(Typeset.typedOffset(ofPrinted: -3, in: dots), 0)
+        XCTAssertEqual(Typeset.typedOffset(ofPrinted: 0, in: ""), 0)
+    }
+
+    func testAPlaceInThePrintedWritingIsAParagraphAndAPlaceInIt() {
+        let paragraphs = ["So... then", "", "ab -- c"]   // printed: 8 units, 0, 6, a line break between
+        XCTAssertTrue(Typeset.typedPlace(ofPrinted: 0, in: paragraphs) == (0, 0))
+        XCTAssertTrue(Typeset.typedPlace(ofPrinted: 3, in: paragraphs) == (0, 5))
+        XCTAssertTrue(Typeset.typedPlace(ofPrinted: 8, in: paragraphs) == (0, 10))    // the end of the first
+        XCTAssertTrue(Typeset.typedPlace(ofPrinted: 9, in: paragraphs) == (1, 0))     // the empty one
+        XCTAssertTrue(Typeset.typedPlace(ofPrinted: 10, in: paragraphs) == (2, 0))
+        XCTAssertTrue(Typeset.typedPlace(ofPrinted: 14, in: paragraphs) == (2, 5))
+        // Past the end: the end of the last paragraph. With no writing: its start.
+        XCTAssertTrue(Typeset.typedPlace(ofPrinted: 500, in: paragraphs) == (2, 7))
+        XCTAssertTrue(Typeset.typedPlace(ofPrinted: 4, in: []) == (0, 0))
+    }
 }

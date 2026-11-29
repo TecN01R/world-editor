@@ -13,7 +13,8 @@
 #             its own sheet, alert or keyboard after launch, and makes Documents/scene-ready in
 #             the app's container when its screen is final, which is when the shot is taken,
 #             with Documents/scene-metrics.json beside it: the page's type, measured.
-#   tap       a control's label to tap before the shot, for an open menu (optional); or
+#   tap       a control's label to tap before the shot, for an open menu or a leaf turned to
+#             (the box's last button, a page's name in what his words did) (optional); or
 #             `fold:<n>`: the device folded and unfolded n times under the screen first, and
 #             turned on its side and back after every fifth
 #
@@ -31,6 +32,9 @@ talk-filing          | core | closed open | default large          | -scene talk
 talk-composing       | full | closed open | default                | -scene talk-composing
 talk-long            | full | closed open | default                | -scene talk-long
 talk-finding         | core | closed open | default large          | -scene talk-finding
+talk-to-world        | core | closed      | default                | -scene talk | World
+talk-to-page         | core | closed open | default                | -scene talk | The Clockmakers' Guild
+world-to-talk        | core | closed      | default                | -scene world | Conversation
 
 world                | core | closed open | default large contrast | -scene world
 world-empty          | full | closed open | default                | -scene world-empty
@@ -59,7 +63,6 @@ focus-long           | full | closed open | default                | -scene focu
 
 sheet-changes        | core | closed open | default large          | -scene sheet-changes
 sheet-instructions   | full | closed open | default                | -scene sheet-instructions
-sheet-mentions       | full | closed open | default                | -scene sheet-mentions
 sheet-type-fields    | full | closed open | default                | -scene sheet-type-fields
 sheet-field          | full | closed open | default                | -scene sheet-field
 sheet-field-timeline | full | closed open | default                | -scene sheet-field-timeline

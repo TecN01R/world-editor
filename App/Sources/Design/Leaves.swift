@@ -26,11 +26,13 @@ struct Leaves: View {
     /// narrow for two reading columns, and shows one, as folded.
     static let widthForTwo: CGFloat = 900
 
-    /// Behind the box: clear at its top, the leaf's background from a third of the way down.
+    /// Behind the box, from a little above it to the foot of the display: clear at its top,
+    /// all but the leaf's own background by the field's top edge (three tenths of the way down
+    /// at the default text size), so no line reads through the glass.
     private static var fade: some View {
         let background = Color(Look.background)
         return LinearGradient(stops: [.init(color: background.opacity(0), location: 0),
-                                      .init(color: background.opacity(0.92), location: 0.35),
+                                      .init(color: background.opacity(0.96), location: 0.3),
                                       .init(color: background, location: 1)],
                               startPoint: .top, endPoint: .bottom)
             .allowsHitTesting(false)
@@ -55,11 +57,15 @@ struct Leaves: View {
             let worldWidth = two ? across - talkWidth : across
             ScrollView(.horizontal) {
                 HStack(alignment: .top, spacing: 0) {
+                    // Where one leaf shows, the other is out of VoiceOver's way as well as out of
+                    // sight: the box's last button turns to it.
                     talk
                         .frame(width: talkWidth)
+                        .accessibilityHidden(!two && router.place.tab != .talk)
                         .id(Place.Tab.talk)
                     WorldLeaf()
                         .frame(width: worldWidth)
+                        .accessibilityHidden(!two && router.place.tab != .world)
                         .id(Place.Tab.world)
                 }
                 .scrollTargetLayout()
@@ -82,7 +88,7 @@ struct Leaves: View {
                         // What scrolls under the box fades out before it reaches the field, as
                         // under ChatGPT's (first render, 2026-11-28: a page's lines ran on behind
                         // the glass and below it, and neither could be read).
-                        .background { Self.fade.ignoresSafeArea(edges: .bottom) }
+                        .background { Self.fade.padding(.top, -Spacing.block).ignoresSafeArea(edges: .bottom) }
                         .frame(width: talkWidth)   // under Talk when both show
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }

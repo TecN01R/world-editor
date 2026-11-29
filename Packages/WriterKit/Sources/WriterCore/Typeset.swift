@@ -81,6 +81,34 @@ public enum Typeset {
         return changes
     }
 
+    /// Where in `text` as typed the place `printed` UTF-16 units into its print (`printed`) is:
+    /// the place he touched where the page is read, for the caret where it's edited. A place
+    /// inside what print set differently (the dash of "--") is after what was typed for it.
+    public static func typedOffset(ofPrinted printed: Int, in text: String) -> Int {
+        var longer = 0   // how much longer the print is than what was typed, as far as it has been read
+        for change in changes(in: text) {
+            let start = change.range.lowerBound + longer   // where the change begins in the print
+            guard printed > start else { break }
+            let length = change.replacement.utf16.count
+            if printed < start + length { return change.range.upperBound }
+            longer += length - change.range.count
+        }
+        return min(max(printed - longer, 0), text.utf16.count)
+    }
+
+    /// The same for a page's writing printed as its `paragraphs` one to a line, with a line
+    /// break between them: which paragraph the place is in, and where in it as typed. A place
+    /// past the end is the end of the last paragraph.
+    public static func typedPlace(ofPrinted printed: Int, in paragraphs: [String]) -> (paragraph: Int, offset: Int) {
+        var left = max(printed, 0)
+        for (i, text) in paragraphs.enumerated() {
+            let length = Self.printed(text).utf16.count
+            if left <= length { return (i, typedOffset(ofPrinted: left, in: text)) }
+            left -= length + 1   // its line break
+        }
+        return (max(paragraphs.count - 1, 0), paragraphs.last?.utf16.count ?? 0)
+    }
+
     /// What holds a dash to the word it follows, so the dash can't be carried to the start of the
     /// next line (a chapter was set with "—”" alone on a line, and "— or" beginning another,
     /// 2026-11-28). `earlier` and `previous` are the two scalars before the dash, in order. The

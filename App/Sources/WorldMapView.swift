@@ -7,7 +7,8 @@ import WriterCore
 /// point to each other; what the companion has added that the author hasn't opened yet glowing,
 /// and growing in as Connections opens. It opens on what's newest. Tapping a card opens its page.
 /// Called Connections, not a map: it isn't geography (Kevin, 2026-11-27, of a map: "I'd have to
-/// know the geology and geography of the world and I don't yet").
+/// know the geology and geography of the world and I don't yet"). One of World's own screens,
+/// reached from the foot of the front page, under the line that leads back (`WorldLeaf`).
 struct WorldMapView: View {
     @Environment(Library.self) private var library
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -25,14 +26,16 @@ struct WorldMapView: View {
         Group {
             if let map, !map.cards.isEmpty {
                 canvas(map)
+            } else if map != nil {
+                EmptyState(missing: "No Connections Yet",
+                           fills: "Talk about your world. What you mention appears here, joined to what it\u{2019}s linked to.")
+                    .readingColumn()
+                    .frame(maxHeight: .infinity)
             } else {
-                ContentUnavailableView("No Connections Yet", systemImage: "point.3.connected.trianglepath.dotted",
-                                       description: Text("Talk about your world in the conversation. What you mention appears here, joined to what it's linked to."))
+                Color.clear   // until the world has been read: it's said to be empty only once it is
             }
         }
         .lookBackground()
-        .navigationTitle("Connections")
-        .navigationBarTitleDisplayMode(.inline)
         .task(id: library.pages) {
             let new = WorldMap(pages: library.pages, schema: library.schema, placed: library.mapPlaces)
             map = new

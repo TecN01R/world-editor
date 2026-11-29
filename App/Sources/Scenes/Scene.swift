@@ -19,7 +19,7 @@ struct LaunchScene: Sendable {
 
     /// What the scene presents after the first frame, from the view that presents it.
     enum Shows: Hashable, Sendable {
-        case changes, instructions, mentions, typeFields, field, fieldTimeline, newWorld, deleted, focusControls
+        case changes, instructions, typeFields, field, fieldTimeline, newWorld, focusControls
     }
 
     var name: String
@@ -155,15 +155,15 @@ struct LaunchScene: Sendable {
         case "page-read-rumour": page(ID.masterCorwen)
         case "page-read-long-title": page(ID.chapterTwo)
         case "page-read-notes": page(ID.harbourNotes)
-        // A page, in Edit mode
-        case "page-edit": page(ID.mara, .edit)
+        // A page, in Edit mode: the keyboard is up (a scene's is raised as a tap would raise it)
+        case "page-edit": page(ID.mara, .edit); scene.keyboard = true
         case "page-edit-typing": page(ID.harbourNotes, .edit); scene.keyboard = true; scene.caretAtEnd = true
         case "page-edit-return":
             // A new paragraph typed at the end of a long page: Return, then its words.
             page(ID.nightTheBellRang, .edit); scene.keyboard = true; scene.caretAtEnd = true
             scene.typed = "\nThe harbour was quiet for a week after."
-        case "page-edit-chapter": page(ID.nightTheBellRang, .edit)
-        case "page-edit-long-title": page(ID.chapterTwo, .edit)
+        case "page-edit-chapter": page(ID.nightTheBellRang, .edit); scene.keyboard = true
+        case "page-edit-long-title": page(ID.chapterTwo, .edit); scene.keyboard = true
         case "page-new":
             scene.pages = [Document(id: newPage)]
             page(newPage, .edit)
@@ -180,10 +180,10 @@ struct LaunchScene: Sendable {
         case "focus-controls": focus(threeParagraphs); scene.shows = .focusControls
         case "focus-empty": focus(Document(id: focusPage))
         case "focus-long": focus(oneLongParagraph)
-        // Sheets and dialogs
+        // Sheets and dialogs. A page's fields ask for theirs from Edit mode; the sheet takes the
+        // keyboard down, so those scenes leave it down.
         case "sheet-changes": scene.shows = .changes
         case "sheet-instructions": scene.shows = .instructions
-        case "sheet-mentions": page(ID.mara, .edit); scene.shows = .mentions
         case "sheet-type-fields": page(ID.mara, .edit); scene.shows = .typeFields
         case "sheet-field": page(ID.mara, .edit); scene.shows = .field
         case "sheet-field-timeline": scene.shows = .fieldTimeline

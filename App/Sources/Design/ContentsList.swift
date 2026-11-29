@@ -1,0 +1,41 @@
+import SwiftUI
+import DesignTokens
+
+// A list set as a book's contents (docs/design.md, World: the front page, and Recently Deleted):
+// iOS's own plain list, its rows on the page's left edge with no rules between them.
+
+extension View {
+    /// A list set as a book's contents: plain, over the look's background, no wider than the
+    /// reading column with its margins, and softened where it scrolls under the box.
+    func contentsList() -> some View {
+        listStyle(.plain)
+            .scrollEdgeEffectStyle(.soft, for: .bottom)
+            .modifier(ContentsColumn())
+            .lookBackground()
+    }
+
+    /// A row of such a list: on the page's left edge, with no rule under it, `above` and `below`
+    /// it (half the room between rows each, unless said). The margin is set here: in a leaf,
+    /// which is in no navigation container, iOS gives a list's rows none.
+    func contentsRow(above: CGFloat = Spacing.row / 2, below: CGFloat = Spacing.row / 2) -> some View {
+        listRowInsets(EdgeInsets(top: above, leading: Spacing.margin, bottom: below, trailing: Spacing.margin))
+            .listRowSeparator(.hidden)
+    }
+
+    /// A heading of such a list, or the line under its last row: iOS's own, on the page's left
+    /// edge as the rows are.
+    func contentsHeading() -> some View {
+        listRowInsets(.horizontal, Spacing.margin)
+    }
+}
+
+private struct ContentsColumn: ViewModifier {
+    /// Read so a new text size resizes the column with the page font.
+    @Environment(\.dynamicTypeSize) private var size
+
+    func body(content: Content) -> some View {
+        content
+            .frame(maxWidth: Look.measure + 2 * Look.margin)
+            .frame(maxWidth: .infinity)
+    }
+}

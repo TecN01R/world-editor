@@ -21,6 +21,8 @@ struct PageFields: View {
     }
 
     @Environment(Library.self) private var library
+    /// The fact the keyboard starts in: the one he tapped, where the page was read, to edit it.
+    var startsIn: UUID?
     /// Where it ends, so the writing below starts after it.
     let onExtent: (Extent) -> Void
     /// Empty fields shown anyway until the page closes: picked from Add Field's menu,
@@ -85,6 +87,7 @@ struct PageFields: View {
         // rows growing or fading in overlapped it until they settled.
         .fixedSize(horizontal: false, vertical: true)   // its own height, whatever the frame
         .onGeometryChange(for: Extent.self) { Extent(height: $0.size.height, gapBelow: gapBelow) } action: { onExtent($0) }
+        .task { if let startsIn { focused = startsIn } }   // once its row exists
     }
 
     /// Add Field, a row under the fields: a menu of the type's empty fields (one picked shows,
@@ -113,7 +116,7 @@ struct PageFields: View {
     private func typeMenu(_ label: some View) -> some View {
         Menu {
             // Chooses this page's type, ticked; types are renamed and deleted
-            // in the pages list.
+            // on the front page, from their headings.
             Picker("Type", selection: Binding { library.document.type } set: { new in library.update { $0.type = new } }) {
                 ForEach(library.schema.types) { Text($0.name).tag(Optional($0.id)) }   // menus keep the system font
                 Text("No Type").tag(UUID?.none)

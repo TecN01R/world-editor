@@ -3,32 +3,45 @@ import UIKit
 import DesignTokens
 import WriterCore
 
-/// Edit mode: the whole page, with real paragraph spacing, lists and a
-/// formatting bar above the keyboard. Typing is native UITextView (undo,
-/// autocorrect, dictation, selection all behave as iOS users expect).
+/// Where on a page editing starts: what he tapped where it was read (`EntryView`).
+enum EditStart: Equatable {
+    /// Its title.
+    case title
+    /// A fact that is typed: text, or a number.
+    case field(UUID)
+    /// Its writing, at the caret (`Library.cursor`).
+    case writing
+}
+
+/// How far down a page he has scrolled, handed from the page read to the page edited and back,
+/// so the page stays where it is when the keyboard comes and goes (docs/design.md, World).
+@MainActor final class PageScroll {
+    var offset: CGFloat = 0
+}
+
+/// Edit mode: the whole page with the keyboard up (docs/design.md, World), with real paragraph
+/// spacing, lists and a formatting bar above the keyboard. Typing is native UITextView (undo,
+/// autocorrect, dictation, selection all behave as iOS users expect). The keyboard leaving the
+/// page ends it: Done in the bar, a swipe down on the keyboard, or a keyboard's own key.
 struct PageEditor: UIViewRepresentable {
     @Environment(Library.self) private var library
     @Environment(Router.self) private var router
-    /// Steps into Focus mode with ⇧⌘F (its button is in the toolbar).
+    /// Where the keyboard starts. Nil where nothing was tapped (a scene opens a page in Edit
+    /// mode, `LaunchStart`): it waits for a tap.
+    private let start: EditStart?
+    private let scroll: PageScroll
+    /// Steps into Focus mode: the bar's button, or ⇧⌘F.
     private let onFocus: () -> Void
-    /// The keyboard was up when the page appeared (coming back from Focus):
-    /// keep writing, keyboard up, instead of waiting for a tap.
-    private let keepsKeyboard: Bool
-    /// The writing (not the title or a field) has the keyboard, or no longer does.
-    private let onWriting: (Bool) -> Void
-    /// The page (its writing, title or a field) has the keyboard, or no longer does: not
-    /// a keyboard elsewhere (search in the pages list, an alert, the companion).
-    private let onEditing: (Bool) -> Void
 
-    init(keepsKeyboard: Bool = false, onWriting: @escaping (Bool) -> Void = { _ in },
-         onEditing: @escaping (Bool) -> Void = { _ in }, onFocus: @escaping () -> Void) {
-        self.keepsKeyboard = keepsKeyboard
-        self.onWriting = onWriting
-        self.onEditing = onEditing
+    init(start: EditStart?, scroll: PageScroll, onFocus: @escaping () -> Void) {
+        self.start = start
+        self.scroll = scroll
         self.onFocus = onFocus
     }
 
-    func makeCoordinator() -> Coordinator { Coordinator(library: library, router: router, onFocus: onFocus) }
+    func makeCoordinator() -> Coordinator {
+        Coordinator(library: library, router: router, scroll: scroll, onFocus: onFocus)
+    }
 
     func makeUIView(context: Context) -> PageView {
         let tv = PageTextView(usingTextLayoutManager: true)
@@ -38,22 +51,23 @@ struct PageEditor: UIViewRepresentable {
         tv.keyboardDismissMode = .interactive
         tv.textContainer.lineFragmentPadding = 0   // the writing lines up under the title and fields
         tv.linkTextAttributes = Look.link
+        tv.accessibilityLabel = "Writing"          // as the title's is "Title"
         tv.allowsEditingTextAttributes = true      // ⌘B, ⌘I and the Format menu
         tv.textFormattingConfiguration = RichText.formatting
         tv.titleView = context.coordinator.titleView
         tv.onFocus = { [weak coordinator = context.coordinator] in coordinator?.onFocus() }
         tv.onReadingChange = { [weak coordinator = context.coordinator] in coordinator?.readingChanged() }
-        let fields = UIHostingController(rootView: PageFields { [weak tv] in tv?.fieldsExtent = $0 }
+        // A fact he tapped to edit takes the keyboard itself, once its row is there.
+        var startsIn: UUID?
+        if case .field(let id)? = start, !library.document.isEmpty { startsIn = id }
+        let fields = UIHostingController(rootView: PageFields(startsIn: startsIn) { [weak tv] in tv?.fieldsExtent = $0 }
             .environment(library).environment(router))
         fields.view.backgroundColor = .clear
         fields.safeAreaRegions = []
         tv.fieldsController = fields
         context.coordinator.textView = tv
-        context.coordinator.keepsKeyboard = keepsKeyboard
-        context.coordinator.onWriting = onWriting
-        context.coordinator.onEditing = onEditing
         context.coordinator.render(selection: nil)
-        context.coordinator.restoreCaret()
+        context.coordinator.begin(start)
         return PageView(textView: tv, bar: context.coordinator.formatBar)
     }
 
@@ -76,11 +90,13 @@ struct PageEditor: UIViewRepresentable {
         /// The paragraphs the text view holds, as last shown or typed: the page differing
         /// from them was changed by something else.
         private var shown: [Paragraph] = []
+        private let scroll: PageScroll
         var onFocus: () -> Void
-        var keepsKeyboard = false
-        var onWriting: (Bool) -> Void = { _ in }
-        var onEditing: (Bool) -> Void = { _ in }
-        lazy var formatBar = FormatBar(onAction: { [weak self] action in self?.perform(action) })
+        /// The part of the page that has the keyboard: its writing, its title or a fact.
+        private weak var typingIn: UIView?
+        lazy var formatBar = FormatBar(onAction: { [weak self] action in self?.perform(action) },
+                                       onFocus: { [weak self] in self?.onFocus() },
+                                       onDone: { [weak self] in self?.done() })
 
         /// The page's title above its writing, wrapping as it does where the page is read.
         lazy var titleView: PageTitleView = {
@@ -91,9 +107,10 @@ struct PageEditor: UIViewRepresentable {
             return title
         }()
 
-        init(library: Library, router: Router, onFocus: @escaping () -> Void) {
+        init(library: Library, router: Router, scroll: PageScroll, onFocus: @escaping () -> Void) {
             self.library = library
             self.router = router
+            self.scroll = scroll
             self.onFocus = onFocus
             super.init()
             // UIKit posts these on the main thread; selector observers go away with the coordinator.
@@ -125,9 +142,50 @@ struct PageEditor: UIViewRepresentable {
         @objc private func beganEditing(_ note: Notification) { editing(note, begins: true) }
         @objc private func endedEditing(_ note: Notification) { editing(note, begins: false) }
 
+        /// A part of the page took the keyboard or gave it up. Given up, it's on another part
+        /// of the page by the next turn of the main loop (the title's Return goes on to the
+        /// writing), or has left the page.
         private func editing(_ note: Notification, begins: Bool) {
             guard let tv = textView, let view = note.object as? UIView, view.isDescendant(of: tv) else { return }
-            onEditing(begins)
+            if begins {
+                typingIn = view
+                showBar()
+            } else if typingIn === view {
+                typingIn = nil
+                DispatchQueue.main.async { [weak self] in self?.keyboardLeft() }
+            }
+        }
+
+        /// The bar shows while the page has the keyboard, with its formatting and Focus while
+        /// that is in the writing.
+        private func showBar() {
+            guard let tv = textView else { return }
+            (tv.superview as? PageView)?.showBar(typingIn != nil, forWriting: typingIn === tv)
+        }
+
+        /// The keyboard has left the page (a swipe down on it, a keyboard's own key): Edit is
+        /// over, and the page is read again. Not while the page itself sent it away: its own
+        /// sheet or alert is up, after which iOS gives the keyboard back; nor when the writing
+        /// has gone to Focus mode.
+        private func keyboardLeft() {
+            guard let tv = textView, typingIn == nil else { return }
+            showBar()
+            let presenting = tv.window?.rootViewController?.presentedViewController != nil
+            guard let page = router.editing, page == library.selection, !router.focus,
+                  library.fieldsRequest == nil, !presenting else { return }
+            router.editing = nil
+        }
+
+        /// Done: the keyboard goes, and the page is read again.
+        private func done() {
+            textView?.window?.endEditing(true)
+            router.editing = nil
+        }
+
+        /// The page was scrolled: where to, for the page read when Edit ends.
+        func scrollViewDidScroll(_ scrollView: UIScrollView) {
+            guard let tv = textView, tv.hasOpened else { return }
+            scroll.offset = tv.contentOffset.y + tv.adjustedContentInset.top
         }
 
         @objc private func undid(_ note: Notification) {
@@ -224,13 +282,9 @@ struct PageEditor: UIViewRepresentable {
         }
 
         func textViewDidBeginEditing(_ tv: UITextView) {
-            (tv.superview as? PageView)?.showBar(true)
-            onWriting(true)
             updateFormatBar()   // the @ menu can only appear once writing
         }
         func textViewDidEndEditing(_ tv: UITextView) {
-            (tv.superview as? PageView)?.showBar(false)
-            onWriting(false)
             closeMentionMenu()
         }
 
@@ -247,7 +301,7 @@ struct PageEditor: UIViewRepresentable {
                       defaultMenu: UIMenu) -> UITextItem.MenuConfiguration? {
             guard case .link(let url) = textItem.content, let id = RichText.page(url) else { return .init(menu: defaultMenu) }
             guard let page = library.pages.first(where: { $0.id == id }) else { return nil }
-            let open = UIAction(title: "Open “\(page.heading)”", image: UIImage(systemName: "arrow.up.right")) { [weak self] _ in
+            let open = UIAction(title: "Open “\(page.heading)”", image: UIImage(systemName: Symbols.open)) { [weak self] _ in
                 self?.open(id)
             }
             return .init(menu: UIMenu(children: [open]))
@@ -408,32 +462,44 @@ struct PageEditor: UIViewRepresentable {
             updateMentionMenu(at: caret)
         }
 
-        func restoreCaret() {
+        /// Edit begins: the caret where he tapped the writing or last wrote in it
+        /// (`Library.cursor`, which Focus mode keeps too); then, once the page is laid out, the
+        /// page where it was scrolled to while read, and the keyboard where he tapped (`start`).
+        /// A new page starts in its title, as a new note does in Notes.
+        func begin(_ start: EditStart?) {
             guard let tv = textView else { return }
             let doc = library.document
             let p = min(library.cursor.paragraph, doc.paragraphs.count - 1)
             let loc = doc.paragraphStarts[p] + min(library.cursor.offset, doc.paragraphs[p].length)
             tv.selectedRange = NSRange(location: loc, length: 0)
             updateTypingAttributes()
-            // A new page starts in its title, keyboard up, as a new note does in
-            // Notes; any other page opens where you left off, keyboard down
-            // until you tap (Kevin, 2026-11-23), unless it was already up (back
-            // from Focus, which hands it over).
-            let startInTitle = doc.isEmpty
-            DispatchQueue.main.async { [titleView, keepsKeyboard] in
-                if startInTitle { titleView.becomeFirstResponder(); return }
-                if keepsKeyboard { tv.becomeFirstResponder() }
-                tv.scrollRangeToVisible(tv.selectedRange)
+            let start = doc.isEmpty ? .title : start
+            tv.onOpen = { [weak self, weak tv] in
+                guard let self, let tv else { return }
+                tv.scroll(to: scroll.offset)
+                switch start {
+                case .title:
+                    titleView.selectedRange = NSRange(location: (titleView.text as NSString).length, length: 0)
+                    titleView.becomeFirstResponder()
+                case .writing:
+                    tv.becomeFirstResponder()
+                    tv.scrollRangeToVisible(tv.selectedRange)
+                case .field, nil: break   // the fact takes the keyboard itself (`PageFields`); a scene's waits for its tap
+                }
             }
         }
     }
 }
 
-/// Bold, italic, bulleted and numbered list above the keyboard, plus Open
-/// while the caret is in a link. One glass capsule with a small gap below it, in
-/// the page's column, scrolling sideways when its buttons don't fit, as in Notes.
-/// Customised at Kevin's request: the stock toolbar folds extra items into
-/// "•••" and spans the whole keyboard.
+/// The bar above the keyboard while a page is typed in (docs/design.md, The box): Bold, Italic,
+/// bulleted and numbered list, plus Open while the caret is in a link; then, at its end, Focus
+/// and Done (Kevin, 2026-11-23: "the focus button should move either into the same bar as the
+/// formatting OR in its own button in line and next to it, maybe end aligned"). One glass
+/// capsule with a small gap below it, kept to the trailing end of the page's column, so Done is
+/// always in one place: with the keyboard in the title or a fact, it holds Done alone. The
+/// formatting scrolls sideways when it doesn't fit, as in Notes; Focus and Done stay.
+/// Customised at Kevin's request: the stock toolbar folds extra items into "•••" and spans
+/// the whole keyboard.
 final class FormatBar: UIView {
     enum Action { case style(InlineStyle), list(ParagraphKind) }
 
@@ -446,16 +512,34 @@ final class FormatBar: UIView {
         let action: () -> Void
     }
 
-    private static let gap: CGFloat = 8
-    /// 44 pt at the default text size, growing with Dynamic Type.
-    private var barHeight: CGFloat { UIFontMetrics.default.scaledValue(for: 44, compatibleWith: traitCollection) }
+    private static let gap: CGFloat = Spacing.gap
+    /// A touch target tall at the default text size, growing with Dynamic Type.
+    private var barHeight: CGFloat {
+        UIFontMetrics.default.scaledValue(for: Sizing.minimumTarget, compatibleWith: traitCollection)
+    }
     private lazy var heightConstraint = capsule.heightAnchor.constraint(equalToConstant: barHeight)
+    /// Where the capsule may be: the page's column (`Look.column`) and, each side, as far
+    /// again as Done's white shape is in from the capsule's end, so that shape ends on the
+    /// column's edge.
+    private let room = UILayoutGuide()
+    private static let doneInset: CGFloat = Spacing.tight
+    private static var mostRoom: CGFloat { Look.measure + 2 * doneInset }
+    private lazy var measure = room.widthAnchor.constraint(lessThanOrEqualToConstant: Self.mostRoom)
     private let capsule = UIVisualEffectView(effect: UIGlassEffect())
+    /// The formatting, which scrolls when the column is too narrow for it.
     private let scroll = UIScrollView()
     private let stack = UIStackView()
+    /// The room before the formatting's first button, which goes when the formatting does.
+    private var beforeFormatting: [NSLayoutConstraint] = []
+    /// Focus and Done, which stay.
+    private let ends = UIStackView()
     private var buttons: [UIButton] = []
+    private let focusButton: UIButton
+    /// Open, while the caret is in a link.
+    private var extra: UIButton?
 
-    init(onAction: @escaping (Action) -> Void) {
+    init(onAction: @escaping (Action) -> Void, onFocus: @escaping () -> Void, onDone: @escaping () -> Void) {
+        focusButton = Self.button(symbol: Symbols.focus, label: "Focus Mode", action: onFocus)
         super.init(frame: CGRect(x: 0, y: 0, width: 320, height: 44 + Self.gap))
         buttons = [Self.button(symbol: "bold", label: "Bold") { onAction(.style(.bold)) },
                    Self.button(symbol: "italic", label: "Italic") { onAction(.style(.italic)) },
@@ -466,35 +550,55 @@ final class FormatBar: UIView {
         capsule.clipsToBounds = true
         scroll.showsHorizontalScrollIndicator = false
         stack.axis = .horizontal
-        for v in [capsule, scroll, stack] as [UIView] { v.translatesAutoresizingMaskIntoConstraints = false }
+        ends.axis = .horizontal
+        for v in [capsule, scroll, stack, ends] as [UIView] { v.translatesAutoresizingMaskIntoConstraints = false }
         scroll.addSubview(stack)
         capsule.contentView.addSubview(scroll)
+        capsule.contentView.addSubview(ends)
         addSubview(capsule)
+        addLayoutGuide(room)
+        ends.addArrangedSubview(focusButton)
+        ends.addArrangedSubview(Self.button(symbol: Symbols.done, label: "Done", prominent: true, action: onDone))
 
-        let pad: CGFloat = 8
-        let fit = capsule.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: 2 * pad)
+        let sides = 2 * (Look.margin - Self.doneInset)
+        let across = room.widthAnchor.constraint(equalTo: widthAnchor, constant: -sides)
+        across.priority = .defaultHigh   // the page's width less what's kept at its sides, up to the measure
+        let fit = scroll.widthAnchor.constraint(equalTo: stack.widthAnchor)
         fit.priority = .defaultHigh   // as wide as its buttons, until the column's width runs out
+        let empty = stack.widthAnchor.constraint(equalToConstant: 0)
+        empty.priority = .fittingSizeLevel   // no wider than its buttons, with none in it too
+        let leading = stack.leadingAnchor.constraint(equalTo: scroll.contentLayoutGuide.leadingAnchor)
+        beforeFormatting = [fit, leading]
+        let content = capsule.contentView
         NSLayoutConstraint.activate([
-            capsule.centerXAnchor.constraint(equalTo: centerXAnchor),
-            capsule.leadingAnchor.constraint(greaterThanOrEqualTo: leadingAnchor, constant: 12),
+            room.centerXAnchor.constraint(equalTo: centerXAnchor),
+            across,
+            measure,
+            capsule.trailingAnchor.constraint(equalTo: room.trailingAnchor),
+            capsule.leadingAnchor.constraint(greaterThanOrEqualTo: room.leadingAnchor),
             capsule.topAnchor.constraint(equalTo: topAnchor),
             heightConstraint,
+            ends.trailingAnchor.constraint(equalTo: content.trailingAnchor),
+            ends.topAnchor.constraint(equalTo: content.topAnchor),
+            ends.bottomAnchor.constraint(equalTo: content.bottomAnchor),
+            scroll.leadingAnchor.constraint(equalTo: content.leadingAnchor),
+            scroll.trailingAnchor.constraint(equalTo: ends.leadingAnchor),
+            scroll.topAnchor.constraint(equalTo: content.topAnchor),
+            scroll.bottomAnchor.constraint(equalTo: content.bottomAnchor),
             fit,
-            scroll.leadingAnchor.constraint(equalTo: capsule.contentView.leadingAnchor),
-            scroll.trailingAnchor.constraint(equalTo: capsule.contentView.trailingAnchor),
-            scroll.topAnchor.constraint(equalTo: capsule.contentView.topAnchor),
-            scroll.bottomAnchor.constraint(equalTo: capsule.contentView.bottomAnchor),
-            stack.leadingAnchor.constraint(equalTo: scroll.contentLayoutGuide.leadingAnchor, constant: pad),
-            stack.trailingAnchor.constraint(equalTo: scroll.contentLayoutGuide.trailingAnchor, constant: -pad),
+            empty,
+            leading,
+            stack.trailingAnchor.constraint(equalTo: scroll.contentLayoutGuide.trailingAnchor),
             stack.topAnchor.constraint(equalTo: scroll.contentLayoutGuide.topAnchor),
             stack.bottomAnchor.constraint(equalTo: scroll.contentLayoutGuide.bottomAnchor),
             stack.heightAnchor.constraint(equalTo: scroll.frameLayoutGuide.heightAnchor),
         ])
-        show(buttons)
+        arrange()
         tintAdjustmentMode = .normal   // stays bright while the @ menu is up, as in Notes
         addInteraction(UILargeContentViewerInteraction())   // press and hold at large text sizes
         registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) { (bar: FormatBar, _: UITraitCollection) in
             bar.heightConstraint.constant = bar.barHeight
+            bar.measure.constant = Self.mostRoom
             bar.invalidateIntrinsicContentSize()
         }
     }
@@ -507,16 +611,24 @@ final class FormatBar: UIView {
         capsule.frame.contains(point)
     }
 
-    private static func button(symbol: String? = nil, title: String? = nil, label: String,
+    /// A button of the bar: a symbol or words, a touch target at least. `prominent` for the
+    /// one that finishes, Done: white, as Send is.
+    private static func button(symbol: String? = nil, title: String? = nil, label: String, prominent: Bool = false,
                                action: @escaping () -> Void) -> UIButton {
         var config = UIButton.Configuration.plain()
         config.image = symbol.flatMap { UIImage(systemName: $0) }
         config.preferredSymbolConfigurationForImage = UIImage.SymbolConfiguration(textStyle: .title3)
         config.title = title
-        config.baseForegroundColor = .label
+        config.baseForegroundColor = prominent ? Ink.surface : .label
         config.cornerStyle = .capsule
         config.titleLineBreakMode = .byTruncatingTail   // one line; the bar scrolls instead
         config.contentInsets = NSDirectionalEdgeInsets(top: 6, leading: 14, bottom: 6, trailing: 14)
+        if prominent {
+            // A white shape inside the capsule, at its end, following its curve.
+            config.background.backgroundColor = Ink.emphasis
+            config.background.backgroundInsets = NSDirectionalEdgeInsets(top: doneInset, leading: doneInset,
+                                                                         bottom: doneInset, trailing: doneInset)
+        }
         let b = UIButton(configuration: config, primaryAction: UIAction { _ in action() })
         b.accessibilityLabel = label
         b.showsLargeContentViewer = true
@@ -524,15 +636,28 @@ final class FormatBar: UIView {
         b.largeContentImage = config.image
         b.widthAnchor.constraint(greaterThanOrEqualToConstant: 56).isActive = true   // even slots, as in Notes
         b.setContentCompressionResistancePriority(.required, for: .horizontal)   // scroll, never squeeze
-        b.configurationUpdateHandler = { b in
-            b.configuration?.background.backgroundColor = b.isSelected ? .tertiarySystemFill : .clear
+        if !prominent {
+            b.configurationUpdateHandler = { b in
+                b.configuration?.background.backgroundColor = b.isSelected ? .tertiarySystemFill : .clear
+            }
         }
         return b
     }
 
-    private func show(_ views: [UIView]) {
+    /// The writing has the keyboard: its formatting and Focus are offered. With the keyboard
+    /// in the title or a fact, Done alone.
+    var forWriting = true {
+        didSet { if forWriting != oldValue { arrange() } }
+    }
+
+    /// Shows what the bar offers now: the formatting, with Open after it, and Focus; or neither.
+    private func arrange() {
         for v in stack.arrangedSubviews { v.removeFromSuperview() }
-        for v in views { stack.addArrangedSubview(v) }
+        if forWriting {
+            for v in buttons + (extra.map { [$0] } ?? []) { stack.addArrangedSubview(v) }
+        }
+        for constraint in beforeFormatting { constraint.constant = forWriting ? Spacing.gap : 0 }
+        focusButton.isHidden = !forWriting
         scroll.contentOffset = .zero
     }
 
@@ -545,7 +670,8 @@ final class FormatBar: UIView {
         let key = open.map { "\($0.name) \($0.page)" }
         guard key != shownExtra else { return }
         shownExtra = key
-        show(buttons + (open.map { [Self.button(for: $0)] } ?? []))
+        extra = open.map(Self.button(for:))
+        arrange()
     }
 
     private static func button(for open: OpenButton) -> UIButton {
@@ -562,9 +688,9 @@ final class FormatBar: UIView {
 }
 
 /// The page: its text view, with the format bar floating just above the
-/// keyboard while writing. The bar is part of the page, not the keyboard's
-/// accessory view: an accessory counts as keyboard, which shortens the Duo's
-/// side column and pushes toolbar items into "•••" (Notes does the same).
+/// keyboard while the page is typed in. The bar is part of the page, not the keyboard's
+/// accessory view: an accessory counts as keyboard, which takes room from what's above it
+/// on the Duo (Notes does the same).
 final class PageView: UIView {
     let textView: PageTextView
     private let bar: FormatBar
@@ -584,7 +710,7 @@ final class PageView: UIView {
             bar.trailingAnchor.constraint(equalTo: safeAreaLayoutGuide.trailingAnchor),
             bar.bottomAnchor.constraint(equalTo: keyboardLayoutGuide.topAnchor),
         ])
-        showBar(textView.isFirstResponder)
+        showBar(false, forWriting: true)
         // Tells the text view the bar floats over its bottom edge, so iOS
         // softens the writing under it, as under a stock toolbar (scroll edge
         // effect). "Automatic" would resolve to none without a stock toolbar.
@@ -602,8 +728,10 @@ final class PageView: UIView {
         if textView.barHeight != height { textView.barHeight = height }
     }
 
-    /// The bar shows only while writing, like the keyboard it sits on.
-    func showBar(_ shown: Bool) {
+    /// The bar shows only while the page has the keyboard, like the keyboard it sits on:
+    /// `forWriting` with its formatting and Focus, for the title or a fact with Done alone.
+    func showBar(_ shown: Bool, forWriting: Bool) {
+        bar.forWriting = forWriting
         bar.isHidden = !shown
         textView.barHeight = shown ? bar.intrinsicContentSize.height : 0
     }
@@ -685,6 +813,25 @@ final class PageTextView: PlainPasteTextView {
     /// The format bar's height while it floats over the bottom of the page.
     var barHeight: CGFloat = 0 { didSet { setNeedsLayout() } }
 
+    /// Called once, a turn of the main loop after the page is first laid out whole (its fields'
+    /// height known): the editor then scrolls it to where it was being read, and puts the
+    /// keyboard where he tapped.
+    var onOpen: (() -> Void)?
+    /// `onOpen` has been called: from then on, where the page is scrolled to is his doing.
+    private(set) var hasOpened = false
+
+    /// Scrolls the page `offset` points down from its top, or as far as it goes. All of the
+    /// writing is laid out first: TextKit only estimates the height of what it hasn't reached,
+    /// and by an estimate the page would land somewhere else.
+    func scroll(to offset: CGFloat) {
+        guard offset > 0 else { return }
+        if let layout = textLayoutManager { layout.ensureLayout(for: layout.documentRange) }
+        layoutIfNeeded()
+        let top = -adjustedContentInset.top
+        let bottom = max(top, contentSize.height + adjustedContentInset.bottom - bounds.height)
+        contentOffset.y = min(top + offset, bottom)
+    }
+
     override func layoutSubviews() {
         super.layoutSubviews()
         #if DEBUG
@@ -719,8 +866,20 @@ final class PageTextView: PlainPasteTextView {
         let covered = max(0, bounds.maxY - keyboardLayoutGuide.layoutFrame.minY) + barHeight
             + (barHeight > 0 ? reading.lineHeight : 0)
         if contentInset.bottom != covered {
+            let more = covered > contentInset.bottom
             contentInset.bottom = covered
             verticalScrollIndicatorInsets.bottom = covered
+            // The keyboard came up over where he's writing (he tapped a line low on the page
+            // to edit it): the caret comes up clear of it.
+            if more, isFirstResponder { scrollRangeToVisible(selectedRange) }
+        }
+
+        if let opened = onOpen, fieldsExtent.height > 0, bounds.height > 0 {
+            onOpen = nil
+            DispatchQueue.main.async { [weak self] in
+                self?.hasOpened = true
+                opened()
+            }
         }
     }
 }

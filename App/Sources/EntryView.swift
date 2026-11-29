@@ -8,30 +8,38 @@ import WriterCore
 /// (docs/design.md: "Read and Edit are the same page"). Its title, its kind and its facts sit where
 /// the editor has them, and its writing is set as the editor sets it, with its punctuation as print
 /// sets it (`Typeset`) and the names of the world's other pages linked, as a wiki links them. Under
-/// it, where else the world mentions it, quoting the sentence. Edit opens the page's editor.
-/// Everything shown is the author's own words.
+/// it, where else the world mentions it, quoting the sentence. Everything shown is the author's
+/// own words, and tapping them edits them there: the title, a fact, or the writing where there's
+/// no name to follow (`edit`); the keyboard comes up and nothing else moves.
 struct EntryView: View {
     @Environment(Library.self) private var library
     @Environment(Router.self) private var router
     /// Read so a new text size sets the page again at that size.
     @Environment(\.dynamicTypeSize) private var textSize
     let page: WriterCore.Document
-    let edit: () -> Void
+    /// How far down the page he is, kept for the page edited, which opens there (`PageScroll`).
+    let scroll: PageScroll
+    /// Starts editing where he tapped.
+    let edit: (EditStart) -> Void
 
     var body: some View {
         let type = library.type(of: page)
         let facts = library.fields(of: page).compactMap { field in page.values[field.id].map { (field: field, value: $0) } }
         let mentions = WikiEntry.mentions(of: page, in: library.pages, schema: library.schema)
         let written = page.paragraphs.contains { !$0.text.allSatisfy(\.isWhitespace) }
+        // Set here, not in the scroll view's content, which is made again as the page is scrolled.
+        let text = written ? writing : nil
         // The writing starts `aboveWriting` under what heads the page. The kind's line, where it's
         // the last of that, keeps part of the room under itself (`pageKindLine`).
         let aboveWriting = type != nil && facts.isEmpty ? PageMetrics.kindLineToWriting : PageMetrics.aboveWriting
-        ScrollView {
+        PageScroller(scroll: scroll) { viewport in
             // Down the page by `PageMetrics`, as the editor has it (`PageTextView`, `PageFields`).
             VStack(alignment: .leading, spacing: 0) {
                 // The whole title, as the editor shows it: a page's name elsewhere stops at 80 characters.
                 PageTitle(title: Typeset.printed(page.displayTitle))
                     .padding(.top, PageMetrics.aboveTitle)
+                    .contentShape(.rect)
+                    .onTapGesture { edit(.title) }
                 if let type {
                     Text(type.name)
                         .role(.label)
@@ -43,28 +51,63 @@ struct EntryView: View {
                 if !facts.isEmpty {
                     factRows(facts)
                 }
-                if written {
-                    PageWriting(text: writing)
+                if let text {
+                    PageWriting(text: text, onTap: editWriting)
                         .padding(.top, aboveWriting)
                 } else if facts.isEmpty {
                     Text("Nothing more is known of it yet. Talk about it, and what you say gathers here.")
                         .foregroundStyle(.ink2)
                         .padding(.top, aboveWriting)
+                        .contentShape(.rect)
+                        .onTapGesture(perform: editAtEnd)
                 }
                 if !mentions.isEmpty {
                     mentionedIn(mentions)
                         .padding(.top, PageMetrics.beforeHeading)
                 }
+                // The rest of the leaf under what's written: a tap there goes on writing.
+                Color.clear
+                    .frame(maxWidth: .infinity, minHeight: PageMetrics.bottom, maxHeight: .infinity)
+                    .contentShape(.rect)
+                    .onTapGesture(perform: editAtEnd)
+                    .accessibilityHidden(true)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            // As tall as what shows of the page, so it takes a tap all the way down the leaf.
+            .frame(maxWidth: .infinity, minHeight: viewport, alignment: .topLeading)
             .readingColumn()
-            .padding(.bottom, PageMetrics.bottom)
+            // Tapping his words edits them; VoiceOver has it as an action of the page.
+            .accessibilityAction(named: "Edit", editAtEnd)
         }
-        .toolbar {
-            // The screen's one main action, pinned at the trailing end (docs/design.md).
-            ToolbarItem(placement: .topBarPinnedTrailing) {
-                Button("Edit", systemImage: "pencil", action: edit)
-            }
+    }
+
+    /// The writing he reads: empty lines at its end are where the next words would go, and
+    /// aren't shown.
+    private var readParagraphs: [Paragraph] {
+        Array(page.paragraphs.reversed().drop { $0.text.allSatisfy(\.isWhitespace) }.reversed())
+    }
+
+    /// Edits the writing where he tapped it: `printed` UTF-16 units into it as it's shown,
+    /// which is that place in what he typed (`Typeset.typedPlace`).
+    private func editWriting(atPrinted printed: Int) {
+        library.cursor = Typeset.typedPlace(ofPrinted: printed, in: readParagraphs.map(\.text))
+        edit(.writing)
+    }
+
+    /// Goes on writing at the end of the page.
+    private func editAtEnd() {
+        let last = page.paragraphs.count - 1
+        library.cursor = (last, page.paragraphs[last].length)
+        edit(.writing)
+    }
+
+    /// Edits a fact: one that is typed, there; any other with the keyboard at the start of the
+    /// writing, just under it, its own control live.
+    private func editFact(_ field: FieldDefinition) {
+        switch field.kind {
+        case .text, .longText, .number: edit(.field(field.id))
+        case .date, .choice, .toggle, .page:
+            library.cursor = (0, 0)
+            edit(.writing)
         }
     }
 
@@ -72,8 +115,7 @@ struct EntryView: View {
     /// own `@` links and the names of the world's other pages linked, and its punctuation as
     /// print sets it. What's stored stays as typed.
     private var writing: NSAttributedString {
-        // Empty lines at the end are where the next words would go: nothing to read.
-        let paragraphs = Array(page.paragraphs.reversed().drop { $0.text.allSatisfy(\.isWhitespace) }.reversed())
+        let paragraphs = readParagraphs
         // Not in a column yet: the text view sets it for the one it's given (`ReadingTextView`).
         return ReadingType(columnWidth: 0, displayScale: 0).text(of: paragraphs) { paragraph, attributes in
             let text = RichText.attributed(paragraph.text, runs: paragraph.runs, links: paragraph.links, attributes: attributes)
@@ -97,20 +139,25 @@ struct EntryView: View {
 
     /// The facts as the editor's field rows (`PageFields`), in the same rows (`inFactRow`): each
     /// name beside its value, the two centred on the row, while the two columns fit; else the
-    /// name above its value.
+    /// name above its value. A tap on either edits the fact; a page it holds is a name, and
+    /// leads to that page.
     private func factRows(_ facts: [(field: FieldDefinition, value: FieldValue)]) -> some View {
         ViewThatFits(in: .horizontal) {
             Grid(alignment: .leading, horizontalSpacing: PageMetrics.factColumnSpacing,
                  verticalSpacing: PageMetrics.factRowSpacing) {
                 ForEach(facts, id: \.field.id) { fact in
-                    GridRow { name(fact.field).inFactRow(); value(fact.value).inFactRow() }
+                    GridRow {
+                        name(fact.field).inFactRow().onTapGesture { editFact(fact.field) }
+                        valueSide(fact.value, of: fact.field)
+                    }
                 }
             }
             VStack(alignment: .leading, spacing: PageMetrics.factRowSpacing) {
                 ForEach(facts, id: \.field.id) { fact in
                     VStack(alignment: .leading, spacing: Spacing.tight) {
                         name(fact.field).inFactRow(alignment: .bottomLeading)   // by its own value
-                        value(fact.value).inFactRow()
+                            .onTapGesture { editFact(fact.field) }
+                        valueSide(fact.value, of: fact.field)
                     }
                 }
             }
@@ -119,6 +166,16 @@ struct EntryView: View {
 
     private func name(_ field: FieldDefinition) -> some View {
         Text(field.name).role(.label)
+    }
+
+    /// A fact's value on its side of the row. A tap on it edits the fact, unless it's a page's
+    /// name, which leads to that page.
+    @ViewBuilder private func valueSide(_ value: FieldValue, of field: FieldDefinition) -> some View {
+        if case .page = value {
+            self.value(value).inFactRow()
+        } else {
+            self.value(value).inFactRow().onTapGesture { editFact(field) }
+        }
     }
 
     /// A value as print sets it; a page it holds, linked to it.
@@ -131,10 +188,10 @@ struct EntryView: View {
             }
         }
         .role(.value)
-        .tint(.ink)   // a link underlined, not coloured
+        .inkLinks()
     }
 
-    /// Where else the world mentions it: each page as the pages list shows it, with the sentence
+    /// Where else the world mentions it: each page as the front page lists it, with the sentence
     /// there that does, in the author's words.
     private func mentionedIn(_ mentions: [WikiEntry.Mention]) -> some View {
         VStack(alignment: .leading, spacing: PageMetrics.afterHeading) {
@@ -145,9 +202,9 @@ struct EntryView: View {
                 ForEach(mentions, id: \.page) { mention in
                     if let other = library.pages.first(where: { $0.id == mention.page }) {
                         Button { router.follow(to: other.id) } label: {
-                            PageRow(page: other, line: mention.quote.map { Typeset.printed("\"\($0)\"") }, lineLimit: nil)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .contentShape(.rect)
+                            EntityRow(name: Typeset.printed(other.displayName),
+                                      line: mention.quote.map { Typeset.printed("\"\($0)\"") } ?? Typeset.printed(other.preview),
+                                      isNew: library.unseen.contains(other.id), wholeLine: true)
                         }
                         .buttonStyle(.plain)
                     }
@@ -170,14 +227,47 @@ struct EntryView: View {
     }
 }
 
+/// The scroll view a page is read in. It opens as far down as the page was left (`PageScroll`:
+/// where it was while edited, or before he turned to another), keeps that up to date, and tells
+/// its content how much of it shows at once. A view of its own, so that neither scrolling the
+/// page nor the height arriving sets the page's contents again.
+private struct PageScroller<Content: View>: View {
+    let scroll: PageScroll
+    @ViewBuilder let content: (_ viewport: CGFloat) -> Content
+    @State private var position: ScrollPosition
+    @State private var viewport: CGFloat = 0
+
+    init(scroll: PageScroll, @ViewBuilder content: @escaping (_ viewport: CGFloat) -> Content) {
+        self.scroll = scroll
+        self.content = content
+        _position = State(initialValue: ScrollPosition(y: scroll.offset))
+    }
+
+    var body: some View {
+        ScrollView { content(viewport) }
+            .scrollPosition($position)
+            .scrollEdgeEffectStyle(.soft, for: .bottom)   // softened under the box, as the conversation is
+            .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, offset in
+                scroll.offset = offset
+            }
+            .onScrollGeometryChange(for: CGFloat.self) {
+                $0.containerSize.height - $0.contentInsets.top - $0.contentInsets.bottom
+            } action: { _, height in
+                viewport = max(0, height)
+            }
+    }
+}
+
 /// The page's writing as the editor shows it, with typing off: a stock text view that doesn't
-/// scroll, sized to its text, so its lines break as the editor's do. A link opens its page.
+/// scroll, sized to its text, so its lines break as the editor's do. A link opens its page; a
+/// tap anywhere else on it edits it there (`onTap`, with how far into the text shown).
 private struct PageWriting: UIViewRepresentable {
     @Environment(Library.self) private var library
     @Environment(Router.self) private var router
     let text: NSAttributedString
+    let onTap: (Int) -> Void
 
-    func makeCoordinator() -> Coordinator { Coordinator(library: library, router: router) }
+    func makeCoordinator() -> Coordinator { Coordinator(library: library, router: router, onTap: onTap) }
 
     func makeUIView(context: Context) -> ReadingTextView {
         let tv = ReadingTextView(usingTextLayoutManager: true)
@@ -187,12 +277,24 @@ private struct PageWriting: UIViewRepresentable {
         tv.textContainerInset = .zero
         tv.textContainer.lineFragmentPadding = 0   // as the editor's, on the column's edge
         tv.linkTextAttributes = Look.link
+        tv.accessibilityLabel = "Writing"
         tv.delegate = context.coordinator
         tv.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        // Beside the text view's own taps: a link's still opens its page, and holding still selects.
+        let tap = UITapGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.tapped(_:)))
+        tap.delegate = context.coordinator
+        tv.addGestureRecognizer(tap)
+        // VoiceOver's Edit, here where it reads the writing: on from its end.
+        tv.accessibilityCustomActions = [UIAccessibilityCustomAction(name: "Edit") { [weak tv, weak coordinator = context.coordinator] _ in
+            guard let tv, let coordinator else { return false }
+            coordinator.onTap(tv.textStorage.length)
+            return true
+        }]
         return tv
     }
 
     func updateUIView(_ tv: ReadingTextView, context: Context) {
+        context.coordinator.onTap = onTap
         tv.show(text)
     }
 
@@ -201,13 +303,37 @@ private struct PageWriting: UIViewRepresentable {
         return CGSize(width: width, height: tv.height(in: width))
     }
 
-    @MainActor final class Coordinator: NSObject, UITextViewDelegate {
+    @MainActor final class Coordinator: NSObject, UITextViewDelegate, UIGestureRecognizerDelegate {
         let library: Library
         let router: Router
+        var onTap: (Int) -> Void
 
-        init(library: Library, router: Router) {
+        init(library: Library, router: Router, onTap: @escaping (Int) -> Void) {
             self.library = library
             self.router = router
+            self.onTap = onTap
+        }
+
+        /// A tap on the writing edits it there, the caret at the nearest place between two
+        /// letters. Not on a name: that leads to its page, by the text view's own handling.
+        @objc func tapped(_ tap: UITapGestureRecognizer) {
+            guard tap.state == .ended, let tv = tap.view as? UITextView else { return }
+            let point = tap.location(in: tv)
+            if let letter = tv.characterRange(at: point), tv.firstRect(for: letter).contains(point) {
+                let at = tv.offset(from: tv.beginningOfDocument, to: letter.start)
+                if at < tv.textStorage.length, tv.textStorage.attribute(.link, at: at, effectiveRange: nil) != nil { return }
+            }
+            guard let place = tv.closestPosition(to: point) else { return }
+            onTap(tv.offset(from: tv.beginningOfDocument, to: place))
+        }
+
+        /// With words selected, a tap only lets go of them.
+        func gestureRecognizerShouldBegin(_ tap: UIGestureRecognizer) -> Bool {
+            (tap.view as? UITextView)?.selectedRange.length == 0
+        }
+
+        func gestureRecognizer(_ tap: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
+            true
         }
 
         /// Tapping a link opens its page.
@@ -221,7 +347,7 @@ private struct PageWriting: UIViewRepresentable {
                       defaultMenu: UIMenu) -> UITextItem.MenuConfiguration? {
             guard case .link(let url) = textItem.content, let id = RichText.page(url) else { return .init(menu: defaultMenu) }
             guard let page = library.pages.first(where: { $0.id == id }) else { return nil }
-            let open = UIAction(title: "Open “\(page.displayName)”", image: UIImage(systemName: "arrow.up.right")) { [weak self] _ in
+            let open = UIAction(title: "Open “\(page.displayName)”", image: UIImage(systemName: Symbols.open)) { [weak self] _ in
                 self?.open(id)
             }
             return .init(menu: UIMenu(children: [open]))

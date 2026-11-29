@@ -13,7 +13,7 @@ final class SceneStage {
     enum Step: Hashable, Sendable {
         /// The app has drawn its first frame.
         case firstFrame
-        /// What the scene presents (a sheet, an alert, Recently Deleted, Focus mode's controls).
+        /// What the scene presents (a sheet, an alert, Focus mode's controls).
         case shown
         /// The keyboard is up.
         case keyboard
