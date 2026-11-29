@@ -49,12 +49,12 @@ final class MentionMenu: UITableViewController, UIPopoverPresentationControllerD
     /// How much of a row's foot may be lost: under its words a row has twice this, bare.
     static let slack = Spacing.gap
 
-    /// How far iOS keeps a popover from the display's top and leading edges, on top of the
-    /// margins it is given: 8 pt on the folded display and 21 on the unfolded one (measured on
-    /// the Duo's simulator, iOS 27.2, third render, 2026-11-28; nothing in UIKit says so or why,
-    /// and the trailing edge and the keyboard have none). The page takes it off the margins it
-    /// gives, or the list is that much narrower than its column and loses that much of its
-    /// last row.
+    /// How far iOS keeps a popover from the display's leading edge, on top of the margin it
+    /// is given: 8 pt on the folded display and 21 on the unfolded one (measured on the Duo's
+    /// simulator, iOS 27.2, third and fourth renders, 2026-11-29; nothing in UIKit says so or
+    /// why, and the trailing edge and the keyboard have none). The page takes it off the
+    /// margin it gives, or the list is that much narrower than its column. (At the top iOS
+    /// keeps more again, 25 pt and 21: the page gives no margin there, see `placeMentionMenu`.)
     static func kept(by traits: UITraitCollection) -> CGFloat {
         traits.horizontalSizeClass == .regular ? 21 : 8
     }

@@ -71,15 +71,17 @@ struct Leaves: View {
             ScrollView(.horizontal) {
                 HStack(alignment: .top, spacing: 0) {
                     // Where one leaf shows, the other is out of VoiceOver's way as well as out of
-                    // sight: the box's last button turns to it. Hidden while it isn't in front and
-                    // otherwise left alone: saying "not hidden" of a leaf is handed down to every
-                    // element in it, over what each says of itself, and un-hid the screens under
-                    // the one in front (review of the first render, 2026-11-28).
+                    // sight: the box's last button turns to it. Talk is hidden while it isn't in
+                    // front and otherwise left alone: saying "not hidden" of a leaf is handed
+                    // down to every element in it, over what each says of itself.
                     talk
                         .frame(width: talkWidth)
                         .accessibilityHidden(true, isEnabled: !two && router.place.tab != .talk)
                         .id(Place.Tab.talk)
-                    WorldLeaf()
+                    // (World says of its own screens that they are out of VoiceOver's way while
+                    // it isn't in front: said of the leaf from here, nothing its screens say of
+                    // themselves is heard, `covered`.)
+                    WorldLeaf(inFront: two || router.place.tab == .world)
                         .frame(width: worldWidth)
                         // Beside the conversation World has no box over its foot: what scrolls
                         // down to the display's edge fades out there too, as it does behind the
@@ -87,7 +89,6 @@ struct Leaves: View {
                         .overlay(alignment: .bottom) {
                             if two { Self.fade.frame(height: Self.footFade).ignoresSafeArea(edges: .bottom) }
                         }
-                        .leafHidden(!two && router.place.tab != .world)
                         .id(Place.Tab.world)
                 }
                 .scrollTargetLayout()

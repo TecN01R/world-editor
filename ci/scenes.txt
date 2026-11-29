@@ -71,15 +71,3 @@ sheet-instructions   | full | closed open | default                | -scene shee
 sheet-type-fields    | full | closed open | default                | -scene sheet-type-fields
 sheet-field          | full | closed open | default                | -scene sheet-field
 sheet-field-timeline | full | closed open | default                | -scene sheet-field-timeline
-
-# TRIAL (App/Sources/Design/Covered.swift, `HidingTrial`): a page over the front page, its
-# covered screens hidden from VoiceOver the nth way. Their trees say which ways leave the front
-# page out (ci/check_ui.py skips probes: read them by hand). To go with the trial.
-probe-hide-1         | full | closed      | default                | -scene page-read -hide 1
-probe-hide-2         | full | closed      | default                | -scene page-read -hide 2
-probe-hide-3         | full | closed      | default                | -scene page-read -hide 3
-probe-hide-4         | full | closed      | default                | -scene page-read -hide 4
-probe-hide-5         | full | closed      | default                | -scene page-read -hide 5
-probe-hide-6         | full | closed      | default                | -scene page-read -hide 6
-probe-hide-7         | full | closed      | default                | -scene page-read -hide 7
-probe-hide-8         | full | closed      | default                | -scene page-read -hide 8

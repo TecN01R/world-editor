@@ -86,10 +86,14 @@ struct ChangesView: View {
                     change.detail
                     // A change to another page says which (a world conversation's are all elsewhere).
                     if action.page != page, let name = change.page {
-                        // (All of it, on as many lines as it takes: at the large text size it
-                        // was cut to "The Clockm…" under a change it had room to wrap in.)
-                        Text(name.words).role(name.isHis ? .chip : .label)
-                            .fixedSize(horizontal: false, vertical: true)
+                        // Set as the lines around it are, by iOS's own text style, his in New
+                        // York: set in a role here, inside a list's label, it was measured at
+                        // one text size and drawn at another at the large sizes, and cut to
+                        // "The Clockm…" where it had room to wrap (third and fourth renders).
+                        Text(name.words)
+                            .font(.subheadline)
+                            .fontDesign(name.isHis ? .serif : nil)
+                            .foregroundStyle(name.isHis ? .ink : .ink2)
                     }
                 }
             } icon: {

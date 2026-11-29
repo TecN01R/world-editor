@@ -16,16 +16,20 @@ struct WorldLeaf: View {
     @Environment(Library.self) private var library
     @Environment(Router.self) private var router
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Whether World is a leaf he can see: the one in front where one shows, or beside Talk.
+    /// Out of sight, its screens are out of VoiceOver's way as covered ones are (`covered`).
+    let inFront: Bool
     /// How far down each screen of the trail he is, kept while the screen isn't.
     @State private var scrolls = TrailScrolls()
 
     var body: some View {
         let trail = router.place.world
-        // Focus mode is over both leaves: every screen here is under it.
-        let underFocus = router.focus
+        // Focus mode is over both leaves, and the leaf in front is over the other where one
+        // shows: every screen here is then under something.
+        let allCovered = router.focus || !inFront
         ZStack {
             FrontPage()
-                .covered(underFocus || !trail.isEmpty)
+                .covered(allCovered || !trail.isEmpty)
             // Only the last two are kept as screens: a page under others is set again at every
             // change to the world, and a trail may be forty long (`Place.longestTrail`).
             ForEach(trail.indices.suffix(2), id: \.self) { depth in
@@ -39,7 +43,7 @@ struct WorldLeaf: View {
                     .transition(reduceMotion ? .opacity : .asymmetric(insertion: .move(edge: .trailing), removal: .move(edge: .leading)))
                     .underRunningHead(name(before: depth, in: trail), scroll: scroll) { router.back() }
                     .lookBackground()   // over the screen it came from
-                    .covered(underFocus || depth != trail.count - 1)
+                    .covered(allCovered || depth != trail.count - 1)
                     .zIndex(Double(depth + 1))
                     // The screen itself, with its head, turned to or gone back from: in from the
                     // trailing edge and back out by it. (Not the same transition as the one
@@ -52,10 +56,6 @@ struct WorldLeaf: View {
         // A screen on its way in or out is cut at the leaf's sides, so it never shows over the
         // conversation; top and bottom still run under the box and the edges.
         .mask { Rectangle().ignoresSafeArea(edges: .vertical) }
-        // World is one thing to VoiceOver, its screens inside it: what is said of the leaf from
-        // outside (`Leaves` hides the leaf that isn't in front) is then said of World as a
-        // whole, and never of each screen in it, over what the screen says of itself (`covered`).
-        .worldContainer()
         // A name in World is followed, so the line at the next page's head leads back here.
         .environment(\.openURL, OpenURLAction { [router] url in
             guard let id = RichText.page(url) else { return .systemAction }

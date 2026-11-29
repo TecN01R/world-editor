@@ -450,24 +450,28 @@ struct PageEditor: UIViewRepresentable {
             let arrow: UIPopoverArrowDirection = goesUnder ? .up : .down   // the arrow points back at the caret
             // The column above the bar, as margins in from the display's edges. iOS keeps a
             // popover inside the safe area and above the keyboard by itself, and a little in
-            // from the top and the leading edge besides (`MentionMenu.kept`), and takes these
-            // margins in from there, so they are measured from there too. (Measured from the
+            // from the leading edge besides (`MentionMenu.kept`), and takes these margins in
+            // from there, so they are measured from there too. (Measured from the
             // display's foot instead, the keyboard's height was taken off twice: the list was
             // left a strip at the head of the page, 17 pt of it folded, and lay over the
             // title. Second render, 2026-11-28.)
             let column = tv.convert(room, to: nil), safe = window.safeAreaInsets
             let foot = min(window.bounds.maxY - safe.bottom, page.convert(page.keyboardLayoutGuide.layoutFrame, to: nil).minY)
-            let kept = MentionMenu.kept(by: window.traitCollection)   // iOS's own, at the top and the leading edge
-            let margins = UIEdgeInsets(top: max(0, column.minY - safe.top - kept), left: max(0, column.minX - safe.left - kept),
+            let kept = MentionMenu.kept(by: window.traitCollection)   // iOS's own, at the leading edge
+            // No margin at the top: the list is no taller than the room over the caret's line,
+            // so it never reaches the column's top, and what iOS keeps there besides (more than
+            // the head of a page) would only take the last of its rows.
+            let margins = UIEdgeInsets(top: 0, left: max(0, column.minX - safe.left - kept),
                                        bottom: max(0, foot - column.maxY),
                                        right: max(0, window.bounds.maxX - safe.right - column.maxX))
             // iOS keeps a popover on the side of the caret it came up on. Where the other side
             // is the one for it now (the keyboard has come up under a list that had the whole
             // page below the caret), it comes up again there.
             if menu.presentingViewController != nil, popover.permittedArrowDirections != arrow {
-                menu.dismiss(animated: false)
                 mentionMenu = nil
-                DispatchQueue.main.async { [weak self] in self?.updateFormatBar() }
+                // (Once it has gone: brought up while the old one was still going, the new
+                // one never came. Fourth render, 2026-11-29.)
+                menu.dismiss(animated: false) { [weak self] in self?.updateFormatBar() }
                 return false
             }
             guard menu.preferredContentSize != size || popover.sourceRect != caret || popover.popoverLayoutMargins != margins
