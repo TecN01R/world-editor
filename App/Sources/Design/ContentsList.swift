@@ -15,9 +15,8 @@ extension View {
     }
 
     /// A drawer's list (`SideDrawer`), both drawers alike: plain, on the drawer's own raised
-    /// grey, softened where it scrolls under the foot. Nothing at its top: no bar lies over a
-    /// drawer, and iOS's edge effect there drew a band across the drawer's head and the clock's
-    /// column (render, 2026-11-29).
+    /// grey (its rows clear, `contentsRow`), softened where it scrolls under the foot, and with
+    /// no edge effect at its top, where no bar lies over it.
     func drawerList() -> some View {
         listStyle(.plain)
             .scrollContentBackground(.hidden)
@@ -28,9 +27,13 @@ extension View {
     /// A row of such a list: on the page's left edge, with no rule under it, `above` and `below`
     /// it (half the room between rows each, unless said). The margin is set here: in a leaf,
     /// which is in no navigation container, iOS gives a list's rows none.
-    func contentsRow(above: CGFloat = Spacing.row / 2, below: CGFloat = Spacing.row / 2) -> some View {
+    /// Its background is what the list lies on (`background`, to mark one): iOS's own row
+    /// colour drew dark bands across a drawer's raised grey, and on into the clock's column, as
+    /// a row's background reaches into the safe area beside it (render, 2026-11-29).
+    func contentsRow(above: CGFloat = Spacing.row / 2, below: CGFloat = Spacing.row / 2, background: Color = .clear) -> some View {
         listRowInsets(EdgeInsets(top: above, leading: Spacing.margin, bottom: below, trailing: Spacing.margin))
             .listRowSeparator(.hidden)
+            .listRowBackground(background)
     }
 
     /// A heading of such a list: on the page's left edge as the rows are, and in the app's

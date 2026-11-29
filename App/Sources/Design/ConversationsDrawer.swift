@@ -55,8 +55,7 @@ struct ConversationsDrawer: View {
                       line: talk.lastActive.map { $0.formatted(.relative(presentation: .named)) })
         }
         .buttonStyle(.plain)
-        .contentsRow()
-        .listRowBackground(current ? Color(.raised2) : Color.clear)   // the one in front
+        .contentsRow(background: current ? Color(.raised2) : .clear)   // the one in front marked
         .accessibilityAddTraits(current ? .isSelected : [])
         .swipeActions {
             Button("Delete", systemImage: Symbols.delete, role: .destructive) { deleting = talk }

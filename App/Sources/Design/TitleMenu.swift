@@ -12,16 +12,13 @@ struct TitleMenu<Items: View>: View {
 
     var body: some View {
         Menu(content: items) {
-            HStack(alignment: .firstTextBaseline, spacing: Spacing.gap) {
-                Text(title)
-                    .role(.title)
-                    .multilineTextAlignment(.leading)
-                Image(systemName: Symbols.menu)
-                    .font(Font(Role.label.font))
-                    .foregroundStyle(.faint)
-                    .accessibilityHidden(true)
-            }
-            .frame(maxWidth: .infinity, minHeight: Sizing.minimumTarget, alignment: .leading)
+            // The arrow is part of the text, kept to the last word: the name has the whole
+            // width, and wraps only between words. (Beside it in a row, at the large text size
+            // in the drawer, "Breakwater" broke as "Breakwate-r": render, 2026-11-29.)
+            Text("\(title)\u{00A0}\(Text(Image(systemName: Symbols.menu)).font(Font(Role.label.font)).foregroundStyle(.faint))")
+                .role(.title)
+                .multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, minHeight: Sizing.minimumTarget, alignment: .leading)
             .contentShape(.rect)
         }
         .accessibilityLabel(title)
