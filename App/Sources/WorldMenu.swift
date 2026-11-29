@@ -3,18 +3,24 @@ import WriterCore
 
 /// The menu of worlds: switch to one, make one, rename or delete the one open. Its dialogs are
 /// `WorldDialogs`, on the screen that hosts the menu, which holds their state.
+///
+/// New World asks nothing (docs/design.md, Principles 5: no name to give first): it makes a
+/// world at once, called "My World" or the next such name free, and opens it. He renames it
+/// from this menu when he likes.
 struct WorldMenu: View {
     @Environment(Library.self) private var library
-    @Binding var creatingWorld: Bool
     @Binding var renamingWorld: Bool
     @Binding var deletingWorld: Bool
     @Binding var worldName: String
+    @Binding var worldError: String?
 
     var body: some View {
         Picker("World", selection: Binding { library.world.id } set: { library.open(world: $0) }) {
             ForEach(library.worlds) { Text($0.name).tag($0.id) }
         }
-        Button("New World\u{2026}", systemImage: "plus") { worldName = ""; creatingWorld = true }
+        Button("New World", systemImage: "plus") {
+            do { try library.newWorld() } catch { worldError = "A new world couldn\u{2019}t be made: \(error.localizedDescription)" }
+        }
         Button("Rename World\u{2026}", systemImage: "pencil") { worldName = library.world.name; renamingWorld = true }
         if library.worlds.count > 1 {
             Button("Delete World\u{2026}", systemImage: "trash", role: .destructive) { deletingWorld = true }
@@ -22,10 +28,9 @@ struct WorldMenu: View {
     }
 }
 
-/// The dialogs `WorldMenu` opens: New World, Rename World, Delete World, and what went wrong.
+/// The dialogs `WorldMenu` opens: Rename World, Delete World, and what went wrong.
 struct WorldDialogs: ViewModifier {
     @Environment(Library.self) private var library
-    @Binding var creatingWorld: Bool
     @Binding var renamingWorld: Bool
     @Binding var deletingWorld: Bool
     @Binding var worldName: String
@@ -33,18 +38,6 @@ struct WorldDialogs: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-        .alert("New World", isPresented: $creatingWorld) {
-            TextField("Name, such as a book or a setting", text: $worldName)
-                .accessibilityLabel("Name")
-            Button("Cancel", role: .cancel) {}
-            Button("Create") {
-                let name = worldName.trimmingCharacters(in: .whitespaces)
-                guard !name.isEmpty else { return }
-                do { try library.newWorld(named: name) } catch { worldError = "\u{201C}\(name)\u{201D} couldn\u{2019}t be created: \(error.localizedDescription)" }
-            }
-        } message: {
-            Text("A world has its own pages, types and fields.")
-        }
         .alert("Rename World", isPresented: $renamingWorld) {
             TextField("Name", text: $worldName)
                 .accessibilityLabel("Name")
@@ -67,8 +60,5 @@ struct WorldDialogs: ViewModifier {
         } message: {
             Text(worldError ?? "")
         }
-        #if DEBUG
-        .sceneShows(.newWorld, $creatingWorld)   // a scene's (Scenes/)
-        #endif
     }
 }

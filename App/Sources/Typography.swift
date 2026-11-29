@@ -13,9 +13,10 @@ extension Font {
 }
 
 extension UIFont {
-    /// The user's own words at a text style, in New York.
-    static func authored(_ style: UIFont.TextStyle) -> UIFont {
-        let base = UIFont.preferredFont(forTextStyle: style)
+    /// The user's own words at a text style, in New York: at the phone's text size, or at
+    /// that of `traits` where something is held to a size of its own (a bar's words).
+    static func authored(_ style: UIFont.TextStyle, compatibleWith traits: UITraitCollection? = nil) -> UIFont {
+        let base = UIFont.preferredFont(forTextStyle: style, compatibleWith: traits)
         return UIFont(descriptor: base.fontDescriptor.withDesign(.serif) ?? base.fontDescriptor, size: 0)
     }
 }

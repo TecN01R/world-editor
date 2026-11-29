@@ -25,6 +25,8 @@ enum Role {
 
     // The app's own, in San Francisco.
 
+    /// The title of one of World's own screens, Connections and Recently Deleted (`ScreenTitle`).
+    case screenTitle
     /// The app's sentences.
     case body
     /// The companion's replies: `body` with more room between lines.
@@ -45,6 +47,7 @@ enum Role {
         case .value: .words.value
         case .line: .words.line
         case .chip: .words.chip
+        case .screenTitle: .ui.title
         case .body: .ui.body
         case .reply: .ui.reply
         case .heading: .ui.heading
@@ -57,7 +60,7 @@ enum Role {
     /// preview line.
     var color: UIColor {
         switch self {
-        case .title, .writing, .name, .value, .chip, .body, .reply: Ink.ink
+        case .title, .writing, .name, .value, .chip, .screenTitle, .body, .reply: Ink.ink
         case .line, .heading, .label, .note: Ink.ink2
         }
     }

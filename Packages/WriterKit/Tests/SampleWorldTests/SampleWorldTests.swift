@@ -192,7 +192,9 @@ final class SampleWorldTests: XCTestCase {
         let untitled = try page(ID.untitled)
         XCTAssertEqual(untitled.title, "")
         XCTAssertEqual(untitled.paragraphs.count, 1)
-        XCTAssertEqual(untitled.displayName.count, 80)   // named by its one line, as far as lists show it
+        XCTAssertEqual(untitled.displayName.count, 80)   // named by its one line, as far as a link's name goes
+        // Where all of its name shows (its own page, its row), that stops at a whole word.
+        XCTAssertTrue(untitled.displayTitle.hasSuffix("it only ever\u{2026}"), untitled.displayTitle)
 
         let jory = try page(ID.jory)
         XCTAssertEqual(jory.type, ID.Kind.character)

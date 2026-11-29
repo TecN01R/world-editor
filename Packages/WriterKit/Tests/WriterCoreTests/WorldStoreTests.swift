@@ -23,6 +23,15 @@ final class WorldStoreTests: XCTestCase {
         XCTAssertEqual(store.all(), [b])
     }
 
+    func testANewWorldIsNamedWithoutAsking() {
+        XCTAssertEqual(World.newName(among: []), "My World")
+        XCTAssertEqual(World.newName(among: [World(name: "Breakwater")]), "My World")
+        XCTAssertEqual(World.newName(among: [World(name: "Breakwater"), World(name: "My World")]), "My World 2")
+        // Taken whatever its capitals, and the first number free, not the one after the last.
+        XCTAssertEqual(World.newName(among: [World(name: "my world "), World(name: "My World 2")]), "My World 3")
+        XCTAssertEqual(World.newName(among: [World(name: "My World"), World(name: "My World 3")]), "My World 2")
+    }
+
     func testFindsTheWorldAPageIsIn() throws {
         let store = try WorldStore(root: base.appendingPathComponent("Worlds"))
         let world = World(name: "Breakwater")

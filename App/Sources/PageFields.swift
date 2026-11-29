@@ -172,8 +172,13 @@ private struct FieldValueView: View {
     @Binding var value: FieldValue?
     let focused: FocusState<UUID?>.Binding
     /// In a fact's row on a page, where each of its buttons and menus is a row tall to the
-    /// touch. A sample of the control (the Kind picker's) keeps its own size.
+    /// touch, and a value reads as it does where the page is read until he taps it: a date in
+    /// words, "Yes" or "No", a name with no arrows beside it. The page is then the same page
+    /// with the keyboard up, not a form (review of the first render, 2026-11-28). A sample of
+    /// the control (the Kind picker's) keeps iOS's own look and size.
     var inRow = false
+    /// The calendar is up, to change a date.
+    @State private var pickingDate = false
 
     var body: some View {
         switch field.kind {
@@ -194,7 +199,22 @@ private struct FieldValueView: View {
                 .keyboardType(.decimalPad)
                 .focused(focused, equals: field.id)
         case .date:
-            if case .date(let date)? = value {
+            if case .date(let date)? = value, inRow {
+                // In words, as it reads; tapped, iOS's own calendar under it.
+                Button { pickingDate = true } label: { target(Text(reads).role(.value)) }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(field.name)
+                    .accessibilityValue(reads)
+                    .accessibilityHint("Changes the date")
+                    .popover(isPresented: $pickingDate) {
+                        DatePicker(field.name, selection: Binding { date } set: { value = .date($0) }, displayedComponents: .date)
+                            .datePickerStyle(.graphical)
+                            .labelsHidden()
+                            .padding(Spacing.inset)
+                            .presentationCompactAdaptation(.popover)
+                    }
+                    .sensoryFeedback(.selection, trigger: date)
+            } else if case .date(let date)? = value {
                 DatePicker(field.name, selection: Binding { date } set: { value = .date($0) }, displayedComponents: .date)
                     .labelsHidden()
                     .sensoryFeedback(.selection, trigger: date)
@@ -207,10 +227,18 @@ private struct FieldValueView: View {
                 ForEach(field.options, id: \.self) { Text($0).tag($0) }
             }
         case .toggle:
-            Toggle(field.name, isOn: Binding { if case .toggle(true)? = value { true } else { false } } set: { value = .toggle($0) })
-                .labelsHidden()
-                .stockSwitch()   // iOS's own colour when on: in white, as the other controls are, on looked like off
-                .sensoryFeedback(.selection, trigger: value)
+            let isOn = Binding { if case .toggle(true)? = value { true } else { false } } set: { value = .toggle($0) }
+            if inRow {
+                Toggle(field.name, isOn: isOn)
+                    .toggleStyle(WordToggleStyle())   // "Yes" or "No", as it reads; a tap changes it
+                    .accessibilityLabel(field.name)
+                    .sensoryFeedback(.selection, trigger: value)
+            } else {
+                Toggle(field.name, isOn: isOn)
+                    .labelsHidden()
+                    .stockSwitch()   // iOS's own colour when on: in white, as the other controls are, on looked like off
+                    .sensoryFeedback(.selection, trigger: value)
+            }
         case .page:
             HStack(spacing: Spacing.gap) {
                 let name = page.wrappedValue.flatMap { id in library.pages.first { $0.id == id }?.heading }
@@ -222,13 +250,19 @@ private struct FieldValueView: View {
                         library.fieldsRequest = .newPage(field: field.id)
                     }
                 }
-                if let id = page.wrappedValue {
+                // (Its page is opened from the name where the page is read; here the name changes it.)
+                if let id = page.wrappedValue, !inRow {
                     Button { router.follow(to: id) } label: {
                         target(Label("Open", systemImage: "arrow.up.right").labelStyle(.iconOnly))
                     }
                 }
             }
         }
+    }
+
+    /// The value in words, as the page read shows it (`EntryView`).
+    private var reads: String {
+        Typeset.printed(value?.display { id in library.pages.first { $0.id == id }?.heading } ?? "")
     }
 
     /// A button's or menu's label: a row tall to the touch where it's in a fact's row.
@@ -247,8 +281,15 @@ private struct FieldValueView: View {
             more()
         } label: {
             target(HStack(spacing: Spacing.tight) {
-                if let current { Text(current).role(.value).lineLimit(1) } else { Text("Choose") }
-                Image(systemName: "chevron.up.chevron.down").imageScale(.small)
+                if let current {
+                    // A page's name underlined, as the link it is where the page is read.
+                    Text(Typeset.printed(current)).role(.value).lineLimit(1).underline(field.kind == .page && inRow)
+                } else {
+                    Text("Choose")
+                }
+                // The arrows only where there's nothing chosen yet, or in a sample of the control:
+                // a value on a page reads as it does where the page is read.
+                if current == nil || !inRow { Image(systemName: "chevron.up.chevron.down").imageScale(.small) }
             })
         }
         .sensoryFeedback(.selection, trigger: selection.wrappedValue)

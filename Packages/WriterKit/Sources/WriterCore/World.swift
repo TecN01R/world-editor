@@ -11,8 +11,19 @@ public struct World: Codable, Hashable, Identifiable, Sendable {
     }
 
     /// The name a world gets when it has none (the first, made from pages
-    /// saved before worlds existed).
+    /// saved before worlds existed), and the name a new one starts with.
     public static let defaultName = "My World"
+
+    /// The name a new world is given, so that making one asks nothing and he renames it when
+    /// he likes: `defaultName`, or that with the first number from 2 that makes a name none of
+    /// `worlds` has ("My World 2"). A name is taken whatever its capitals.
+    public static func newName(among worlds: [World]) -> String {
+        let taken = Set(worlds.map { $0.name.trimmingCharacters(in: .whitespaces).lowercased() })
+        guard taken.contains(defaultName.lowercased()) else { return defaultName }
+        var number = 2
+        while taken.contains("\(defaultName) \(number)".lowercased()) { number += 1 }
+        return "\(defaultName) \(number)"
+    }
 }
 
 /// Worlds on disk, one folder each: `<root>/<id>/` holds `World.json`, the

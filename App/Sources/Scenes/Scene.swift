@@ -11,15 +11,15 @@ import WriterCore
 /// phone or touch the author's own worlds. It opens its fixture from a folder of its own,
 /// written fresh at each launch, with the companion playing a script (`ScriptedModel`) in place
 /// of a model. What it shows is reached as the author reaches it: the screen in front and the
-/// page open are where the app opens (`LaunchStart`); a sheet, an alert or the keyboard comes
-/// after the first frame, as a tap would (`SceneDirector`, `sceneShows`). Once all of that is
-/// on screen it says so (`SceneStage`).
+/// page open are where the app opens (`LaunchStart`); a sheet or the keyboard comes after the
+/// first frame, as a tap would (`SceneDirector`, `sceneShows`). Once all of that is on screen
+/// it says so (`SceneStage`).
 struct LaunchScene: Sendable {
     enum Fixture: String, Sendable { case sample, empty }
 
     /// What the scene presents after the first frame, from the view that presents it.
     enum Shows: Hashable, Sendable {
-        case changes, instructions, typeFields, field, fieldTimeline, newWorld, focusControls
+        case changes, instructions, typeFields, field, fieldTimeline, focusControls
     }
 
     var name: String
@@ -186,14 +186,13 @@ struct LaunchScene: Sendable {
         case "focus-controls": focus(threeParagraphs); scene.shows = .focusControls
         case "focus-empty": focus(Document(id: focusPage))
         case "focus-long": focus(oneLongParagraph)
-        // Sheets and dialogs. A page's fields ask for theirs from Edit mode; the sheet takes the
-        // keyboard down, so those scenes leave it down.
+        // Sheets. A page's fields ask for theirs from Edit mode; the sheet takes the keyboard
+        // down, so those scenes leave it down.
         case "sheet-changes": scene.shows = .changes
         case "sheet-instructions": scene.shows = .instructions
         case "sheet-type-fields": page(ID.mara, .edit); scene.shows = .typeFields
         case "sheet-field": page(ID.mara, .edit); scene.shows = .field
         case "sheet-field-timeline": scene.shows = .fieldTimeline
-        case "alert-new-world": world(); scene.shows = .newWorld
         default: return nil
         }
         return scene

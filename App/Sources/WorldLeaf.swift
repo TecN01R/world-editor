@@ -21,9 +21,11 @@ struct WorldLeaf: View {
 
     var body: some View {
         let trail = router.place.world
+        // Focus mode is over both leaves: every screen here is under it.
+        let underFocus = router.focus
         ZStack {
             FrontPage()
-                .covered(!trail.isEmpty)
+                .covered(underFocus || !trail.isEmpty)
             // Only the last two are kept as screens: a page under others is set again at every
             // change to the world, and a trail may be forty long (`Place.longestTrail`).
             ForEach(trail.indices.suffix(2), id: \.self) { depth in
@@ -36,7 +38,7 @@ struct WorldLeaf: View {
                     .transition(reduceMotion ? .opacity : .asymmetric(insertion: .move(edge: .trailing), removal: .move(edge: .leading)))
                     .underRunningHead(name(before: depth, in: trail)) { router.back() }
                     .lookBackground()   // over the screen it came from
-                    .covered(depth != trail.count - 1)
+                    .covered(underFocus || depth != trail.count - 1)
                     .zIndex(Double(depth + 1))
                     // The screen itself, with its head, turned to or gone back from: in from the
                     // trailing edge and back out by it. (Not the same transition as the one
@@ -49,8 +51,10 @@ struct WorldLeaf: View {
         // A screen on its way in or out is cut at the leaf's sides, so it never shows over the
         // conversation; top and bottom still run under the box and the edges.
         .mask { Rectangle().ignoresSafeArea(edges: .vertical) }
-        // Under Focus mode, which is over both leaves, there is nothing for VoiceOver.
-        .accessibilityHidden(router.focus)
+        // World is one thing to VoiceOver, its screens inside it: what is said of the leaf from
+        // outside (`Leaves` hides the leaf that isn't in front) is then said of World as a
+        // whole, and never of each screen in it, over what the screen says of itself (`covered`).
+        .accessibilityElement(children: .contain)
         // A name in World is followed, so the line at the next page's head leads back here.
         .environment(\.openURL, OpenURLAction { [router] url in
             guard let id = RichText.page(url) else { return .systemAction }
@@ -83,9 +87,21 @@ struct WorldLeaf: View {
 }
 
 private extension View {
-    /// A screen with another over it: not for taps or VoiceOver until it's uncovered.
+    /// A screen with another over it, or Focus mode: not for taps or VoiceOver until it's
+    /// uncovered. It stays made, so it is where he left it when he goes back.
+    ///
+    /// It is hidden while it's covered and otherwise left alone (`isEnabled`), never told that
+    /// it isn't hidden. In the first render of the two leaves (2026-11-28) the front page's
+    /// menu and every row were still in the accessibility tree under a page, and so was the
+    /// fade under a screen's head, though each was hidden; what a page's scroll view held
+    /// hidden stayed out. That is what an accessibility modifier does on a view of several
+    /// elements: it is handed down to each of them, over what the element says of itself, so
+    /// `accessibilityHidden(false)` above a screen un-hides it. World said that of its screens
+    /// while Focus mode was off, and the leaves' row said it of the leaf in front. Nothing
+    /// says `false` now, and World is an element of its own (`WorldLeaf.body`), where what is
+    /// said of the leaf stops.
     func covered(_ covered: Bool) -> some View {
-        allowsHitTesting(!covered).accessibilityHidden(covered)
+        allowsHitTesting(!covered).accessibilityHidden(true, isEnabled: covered)
     }
 }
 

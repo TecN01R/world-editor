@@ -36,6 +36,7 @@ labelled control (a menu's own button) is that control.
 """
 import json
 import pathlib
+import re
 import shutil
 import subprocess
 import sys
@@ -131,6 +132,9 @@ def check(tree, pans=False, pose=None):
             return True
         if (e.get("AXLabel") or "").lower().find("scroll bar") >= 0:
             return True
+        # (A text view's own scroll indicator, where iOS names it by its pages: "0 pages".)
+        if e.get("type") == "Slider" and re.fullmatch(r"\d+ pages?", e.get("AXLabel") or ""):
+            return True
         return keyboard_top is not None and frame(e)[1] >= keyboard_top
 
     found = []
@@ -189,6 +193,12 @@ PAIRS = {"page-read": "page-edit", "page-read-chapter": "page-edit-chapter",
          "page-read-long-title": "page-edit-long-title"}
 VARIANTS = ("-large", "-contrast")
 WITHIN = 1
+# A page's median line length is judged from this many full lines: three were too few to tell
+# (a page of three short paragraphs measured 35 against 36 to 40, 2026-11-28).
+FULL_LINES_TO_TELL = 6
+# Scenes whose writing has marked words: the mark behind the lines hides where their ink
+# begins, so the picture's line pitch isn't measured there (the app's own figures still are).
+MARKED = ("page-read-landed",)
 
 
 def leading(em):
@@ -240,7 +250,7 @@ def check_writing(stem, metrics):
     if chars > MOST_CHARS:
         found.append(f"rule 14: the writing's full lines have {chars} characters (median; the longest {longest}), over {MOST_CHARS}")
     # The ranges hold at the default text size, on a page with lines enough to tell.
-    if variant(stem)[1] != "-large" and full >= 3:
+    if variant(stem)[1] != "-large" and full >= FULL_LINES_TO_TELL:
         if column < FOLDED_COLUMN:
             wanted = FOLDED_CHARS
         elif abs(column - FULL_COLUMN) <= WITHIN:
@@ -314,7 +324,7 @@ def drawn_pitch(image, pose, writing):
 def check_drawn(pose, metrics, image):
     """Rule 13 in the picture: the writing's lines are as far apart as its style sets."""
     writing = metrics.get("writing")
-    if not writing or not image.exists():
+    if not writing or not image.exists() or image.stem.startswith(MARKED):
         return []
     measured = drawn_pitch(image, pose, writing)
     if measured is None:

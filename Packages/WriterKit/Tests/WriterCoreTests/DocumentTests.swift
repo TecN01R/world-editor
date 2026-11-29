@@ -51,6 +51,31 @@ final class DocumentTests: XCTestCase {
         XCTAssertEqual(Document().displayTitle, "Untitled")
     }
 
+    func testAFirstLineStandingForATitleIsCutToAWholeWord() {
+        // Where all of a page's name shows (its own page, a row at any text size), a first line
+        // longer than a name is never left mid-word: it stops at its last whole word, with an ellipsis.
+        func named(by line: String) -> Document { Document(paragraphs: [Paragraph(text: line)]) }
+        let line = "What if the bell was never meant for the boats? Something to try: it only ever rings "
+            + "for someone the sea is about to keep."
+        let page = named(by: line)
+        XCTAssertEqual(page.heading, "What if the bell was never meant for the boats? Something to try: it only ever r")
+        XCTAssertEqual(page.displayName.count, 80)   // links, and names several to a line, as before
+        XCTAssertEqual(page.displayTitle, "What if the bell was never meant for the boats? Something to try: it only ever\u{2026}")
+
+        // Stopped just as a word ended: all of it is kept.
+        let even = String(repeating: "a", count: 76) + " and so on, and on"   // "…a and" ends at 80
+        XCTAssertEqual(named(by: even).displayTitle, String(repeating: "a", count: 76) + " and\u{2026}")
+        // Nothing left hanging before the ellipsis.
+        let comma = String(repeating: "b", count: 70) + ", then: wherever it leads"   // cut inside "wherever"
+        XCTAssertEqual(named(by: comma).displayTitle, String(repeating: "b", count: 70) + ", then\u{2026}")
+        // One word longer than a name: as far as it goes.
+        let word = String(repeating: "c", count: 90)
+        XCTAssertEqual(named(by: word).displayTitle, String(repeating: "c", count: 80) + "\u{2026}")
+        // A line that fits is itself, and a title is never cut.
+        XCTAssertEqual(named(by: "The salt road").displayTitle, "The salt road")
+        XCTAssertEqual(Document(title: line).displayTitle, line)
+    }
+
     func testEmptyDocumentAlwaysHasOneParagraph() {
         XCTAssertEqual(Document(paragraphs: []).paragraphs.count, 1)
     }

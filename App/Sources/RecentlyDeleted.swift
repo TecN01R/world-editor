@@ -3,8 +3,9 @@ import DesignTokens
 import WriterCore
 
 /// Recently Deleted, one of World's own screens (docs/design.md, World), reached from the foot
-/// of the front page: the pages he deleted, newest first, each kept for 30 days. Tapping one
-/// offers to recover it or delete it now, and so does swiping it.
+/// of the front page: its title where a page has one, then the pages he deleted, newest first,
+/// each kept for 30 days. Tapping one offers to recover it or delete it now, and so does
+/// swiping it.
 struct RecentlyDeleted: View {
     @Environment(Library.self) private var library
     @Environment(Router.self) private var router
@@ -13,13 +14,15 @@ struct RecentlyDeleted: View {
 
     var body: some View {
         List {
-            Section {
-                ForEach(library.recentlyDeleted) { row($0) }
-            } header: {
-                Text("Recently Deleted").contentsHeading()
-            } footer: {
-                Text("Pages are deleted for good after 30 days.").contentsHeading()
-            }
+            // Where a page's title is, under the line at the screen's head.
+            ScreenTitle("Recently Deleted")
+                .contentsRow(above: PageMetrics.aboveTitle, below: Spacing.row)
+            ForEach(library.recentlyDeleted) { row($0) }
+            // A row as the pages are, not the list's footer: iOS rules a footer off, past the
+            // column's edge, and there are no rules between rows here.
+            Text("Pages are deleted for good after 30 days.")
+                .role(.body)
+                .contentsRow(above: Spacing.inset, below: Spacing.inset)
         }
         .contentsList()
         // The last of them recovered or gone: nothing to stay for, so back the way he came.
@@ -29,7 +32,7 @@ struct RecentlyDeleted: View {
     }
 
     private func row(_ page: WriterCore.Document) -> some View {
-        let name = Typeset.printed(page.displayName), days = page.daysLeft() ?? 0
+        let name = Typeset.printed(page.displayTitle), days = page.daysLeft() ?? 0
         return Button { choosing = page } label: {
             VStack(alignment: .leading, spacing: Spacing.tight) {
                 Text(name).role(.name)

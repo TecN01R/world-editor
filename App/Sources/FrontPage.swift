@@ -14,7 +14,6 @@ struct FrontPage: View {
     @Environment(Companion.self) private var companion
     @Environment(Router.self) private var router
     /// The world's menu's dialogs (`WorldDialogs`).
-    @State private var creatingWorld = false
     @State private var renamingWorld = false
     @State private var deletingWorld = false
     @State private var worldName = ""
@@ -29,13 +28,14 @@ struct FrontPage: View {
         let sections = WorldContents(pages: library.pages, schema: library.schema, grown: grown).sections
         List {
             TitleMenu(title: Typeset.printed(library.world.name), hint: "Switches, creates and manages worlds") {
-                WorldMenu(creatingWorld: $creatingWorld, renamingWorld: $renamingWorld,
-                          deletingWorld: $deletingWorld, worldName: $worldName)
+                WorldMenu(renamingWorld: $renamingWorld, deletingWorld: $deletingWorld,
+                          worldName: $worldName, worldError: $worldError)
             }
             // Where a page's title is, under the line at its head.
             .contentsRow(above: Sizing.minimumTarget + PageMetrics.aboveTitle, below: Spacing.gap)
             if sections.isEmpty {
-                EmptyState(missing: "No Pages Yet", fills: "Talk about your world. What you say becomes its pages.")
+                // (Not the conversation's own line over again: unfolded, that stands beside this.)
+                EmptyState(missing: "No Pages Yet", fills: "They are made from what you say in the conversation.")
                     .contentsRow(above: Spacing.section, below: Spacing.section)
             }
             ForEach(sections, id: \.kind?.id) { section in
@@ -66,8 +66,8 @@ struct FrontPage: View {
             }
         }
         .contentsList()
-        .modifier(WorldDialogs(creatingWorld: $creatingWorld, renamingWorld: $renamingWorld,
-                               deletingWorld: $deletingWorld, worldName: $worldName, worldError: $worldError))
+        .modifier(WorldDialogs(renamingWorld: $renamingWorld, deletingWorld: $deletingWorld,
+                               worldName: $worldName, worldError: $worldError))
         .alert("Rename Type", isPresented: Binding { renaming != nil } set: { if !$0 { renaming = nil } },
                presenting: renaming) { kind in
             TextField("Name", text: $newName)
@@ -95,11 +95,12 @@ struct FrontPage: View {
             .lazy.flatMap(\.turns).compactMap(\.filed))
     }
 
-    /// A page: its name and how it begins, as print sets them. Tapped, World turns to it;
-    /// swiped, it goes to Recently Deleted.
+    /// A page: its name and how it begins, as print sets them. All of its name (`displayTitle`):
+    /// the row wraps it, to two lines and then an ellipsis, or to as many as it takes at the
+    /// accessibility text sizes. Tapped, World turns to it; swiped, it goes to Recently Deleted.
     private func row(_ page: WriterCore.Document) -> some View {
         Button { router.follow(to: page.id) } label: {
-            EntityRow(name: Typeset.printed(page.displayName), line: Typeset.printed(page.preview),
+            EntityRow(name: Typeset.printed(page.displayTitle), line: Typeset.printed(page.preview),
                       isNew: library.unseen.contains(page.id))
         }
         .buttonStyle(.plain)
@@ -109,14 +110,16 @@ struct FrontPage: View {
         }
     }
 
-    /// One of the plain buttons at the foot, in the app's own words: the row's whole width, a
-    /// touch target tall.
+    /// One of the plain buttons at the foot, quietly (docs/design.md, World): the app's own
+    /// words in its small label, not a control's white; the row's whole width, a touch target tall.
     private func foot(_ title: LocalizedStringKey, above: CGFloat = 0, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title)
+                .role(.label)
                 .frame(maxWidth: .infinity, minHeight: Sizing.minimumTarget, alignment: .leading)
                 .contentShape(.rect)
         }
+        .buttonStyle(.plain)   // its words keep their own colour
         .contentsRow(above: above, below: 0)
     }
 

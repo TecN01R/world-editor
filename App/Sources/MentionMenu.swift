@@ -3,7 +3,9 @@ import UIKit
 /// Pages to link while typing `@`, in a popover at the caret, as Apple Notes
 /// shows for `>>`: this page first, then the rest with their dates, and
 /// "Create page" when nothing matches by name. The keyboard stays up and
-/// typing carries on; the text view keeps the caret.
+/// typing carries on; the text view keeps the caret. The page says where the
+/// popover goes and how big it is (`PageEditor`), so it stays in the page's own
+/// leaf and clear of the bar over the keyboard.
 final class MentionMenu: UITableViewController, UIPopoverPresentationControllerDelegate {
     struct Item {
         let title: String
@@ -16,20 +18,38 @@ final class MentionMenu: UITableViewController, UIPopoverPresentationControllerD
 
     /// The current page, then the others.
     var sections: [[Item]] = [] {
-        didSet {
-            tableView.reloadData()
-            let rows = sections.reduce(0) { $0 + $1.count }
-            preferredContentSize = CGSize(width: 360, height: CGFloat(min(rows, 6)) * rowHeight + CGFloat(sections.count - 1) + 12)
-        }
+        didSet { tableView.reloadData() }
     }
 
-    private var rowHeight: CGFloat { UIFontMetrics.default.scaledValue(for: 48, compatibleWith: traitCollection) }
+    /// How tall the list is with its rows showing, up to six of them, and the line between
+    /// this page and the others.
+    var fullHeight: CGFloat {
+        let rows = sections.reduce(0) { $0 + $1.count }
+        return CGFloat(min(rows, 6)) * rowHeight + CGFloat(max(sections.count - 1, 0))
+    }
+
+    /// The least of the list worth showing: two rows, or the one there is.
+    var leastHeight: CGFloat { min(fullHeight, 2 * rowHeight) }
+
+    /// How tall the list is where it has `room` points: all of `fullHeight` where that fits,
+    /// else as many whole rows as do, so none is cut through; in less than a row, what there is.
+    func height(within room: CGFloat) -> CGFloat {
+        guard fullHeight > room else { return fullHeight }
+        let rows = (room / rowHeight).rounded(.down)
+        return rows >= 1 ? rows * rowHeight : room
+    }
+
+    /// A row as iOS's list sets it at the default text size (measured on the Duo's simulator,
+    /// iOS 27.2: 52 pt), growing with the text size.
+    private var rowHeight: CGFloat { UIFontMetrics.default.scaledValue(for: 52, compatibleWith: traitCollection) }
 
     init() {
         super.init(style: .plain)
         modalPresentationStyle = .popover
         popoverPresentationController?.delegate = self
-        popoverPresentationController?.permittedArrowDirections = [.up, .down]
+        // No arrow: iOS then centres the popover on the point it's given, which the page
+        // works out; with one, iOS finds the place itself, against the whole display.
+        popoverPresentationController?.permittedArrowDirections = []
     }
     required init?(coder: NSCoder) { fatalError() }
 

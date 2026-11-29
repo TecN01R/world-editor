@@ -436,8 +436,10 @@ final class Library {
         if pages.contains(where: { $0.id == id }) { selection = id }
     }
 
-    func newWorld(named name: String) throws {
-        let new = World(name: name)
+    /// Makes a world and opens it, with nothing asked (docs/design.md, Principles 5): it is
+    /// called "My World", or the next such name no world has, and renamed when he likes.
+    func newWorld() throws {
+        let new = World(name: World.newName(among: worlds))
         try worldStore?.save(new)
         worlds = worldStore?.all() ?? worlds + [new]
         open(world: new.id)

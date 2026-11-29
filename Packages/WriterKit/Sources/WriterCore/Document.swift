@@ -346,7 +346,8 @@ public struct Document: Identifiable, Codable, Hashable, Sendable {
 
     var trimmedTitle: String { title.trimmingCharacters(in: .whitespaces) }
 
-    /// The page's name in the pages list: its title, or its first line until it has one.
+    /// The page's name as links and searches have it: its title, or its first line until it has
+    /// one, up to 80 characters. Where all of a name shows, `displayTitle`.
     public var heading: String {
         let name = trimmedTitle.isEmpty ? nonEmptyLines.first : trimmedTitle
         return name.map { String($0.prefix(80)) } ?? ""
@@ -355,13 +356,32 @@ public struct Document: Identifiable, Codable, Hashable, Sendable {
     /// What a page with no name is called, wherever it's named.
     public static let untitled = "Untitled"
 
-    /// The page's name wherever it's shown: its heading, or "Untitled" until it has one.
+    /// The page's name where only so much of it is shown (a link, the box's names, the line at
+    /// a screen's head): its heading, or "Untitled" until it has one.
     public var displayName: String { heading.isEmpty ? Self.untitled : heading }
 
-    /// The page's title at the top of the page itself, where it is read: all of it, however long,
-    /// as the editor shows it (`heading` stops at 80 characters, for rows and links). Until it
-    /// has a title, `displayName`.
-    public var displayTitle: String { trimmedTitle.isEmpty ? displayName : trimmedTitle }
+    /// The page's name where all of it shows: at the top of the page itself, where it is read,
+    /// and in a row of a list of pages, which wraps it. Its whole title, however long, as the
+    /// editor shows it (`heading` stops at 80 characters, for links and for names several to a
+    /// line). Until it has a title, its first line as far as `heading` keeps it: where the line
+    /// runs on past that, back to its last whole word and an ellipsis, so the name never stops
+    /// mid-word. With neither, "Untitled".
+    public var displayTitle: String {
+        guard trimmedTitle.isEmpty else { return trimmedTitle }
+        let name = displayName
+        guard let line = nonEmptyLines.first, line.count > name.count else { return name }
+        var kept = Substring(name)
+        // Stopped inside a word (the line's next character goes on with it): back to the space
+        // before that word. One word longer than the whole name is kept as far as it goes.
+        let next = line[line.index(line.startIndex, offsetBy: name.count)]
+        if !next.isWhitespace, let space = kept.lastIndex(where: \.isWhitespace) { kept = kept[..<space] }
+        // No space, comma, semicolon, colon or dash left hanging before the ellipsis.
+        while let last = kept.last, last.isWhitespace || Self.hangingMarks.contains(last) { kept.removeLast() }
+        return kept.isEmpty ? name : String(kept) + "\u{2026}"
+    }
+
+    /// What isn't left at the end of a name that is cut short, before its ellipsis.
+    private static let hangingMarks: Set<Character> = [",", ";", ":", "-", "\u{2013}", "\u{2014}"]
 
     /// The first line of writing not already used as the heading.
     public var preview: String {

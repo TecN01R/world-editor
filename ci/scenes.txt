@@ -31,7 +31,7 @@ talk-composing       | full | closed open | default                | -scene talk
 talk-long            | full | closed open | default                | -scene talk-long
 talk-finding         | core | closed open | default large          | -scene talk-finding
 talk-to-world        | core | closed      | default                | -scene talk | World
-talk-to-page         | core | closed open | default                | -scene talk-thinking | Map of the Coast
+talk-to-page         | core | closed open | default                | -scene talk-failed | Map of the Coast
 world-to-talk        | core | closed      | default                | -scene world | Conversation
 world-to-page        | core | closed      | default                | -scene world | Mara, Keeps the lighthouse.
 world-to-new-page    | core | closed      | default                | -scene world-empty | New Page
@@ -71,4 +71,3 @@ sheet-type-fields    | full | closed open | default                | -scene shee
 sheet-field          | full | closed open | default                | -scene sheet-field
 sheet-field-timeline | full | closed open | default                | -scene sheet-field-timeline
 
-alert-new-world      | full | closed open | default                | -scene alert-new-world

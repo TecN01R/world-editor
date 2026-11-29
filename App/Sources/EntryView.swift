@@ -35,7 +35,7 @@ struct EntryView: View {
         PageScroller(scroll: scroll) { viewport in
             // Down the page by `PageMetrics`, as the editor has it (`PageTextView`, `PageFields`).
             VStack(alignment: .leading, spacing: 0) {
-                // The whole title, as the editor shows it: a page's name elsewhere stops at 80 characters.
+                // The whole title, as the editor shows it: a page's name in a link stops at 80 characters.
                 PageTitle(title: Typeset.printed(page.displayTitle))
                     .padding(.top, PageMetrics.aboveTitle)
                     .contentShape(.rect)
@@ -213,7 +213,7 @@ struct EntryView: View {
                 ForEach(mentions, id: \.page) { mention in
                     if let other = library.pages.first(where: { $0.id == mention.page }) {
                         Button { router.follow(to: other.id) } label: {
-                            EntityRow(name: Typeset.printed(other.displayName),
+                            EntityRow(name: Typeset.printed(other.displayTitle),
                                       line: mention.quote.map { Typeset.printed("\"\($0)\"") } ?? Typeset.printed(other.preview),
                                       isNew: library.unseen.contains(other.id), wholeLine: true)
                         }

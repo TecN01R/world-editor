@@ -66,7 +66,7 @@ struct Box: View {
     /// touch target. At the accessibility text sizes they stop there, as a bar's buttons do
     /// (the field's own text goes on growing), so the field keeps its room: at 80 pt each they
     /// left it "Say or a…" (review of the first render, 2026-11-28).
-    private var round: CGFloat { min(height, Sizing.minimumTarget * 1.25) }
+    private var round: CGFloat { min(height, Sizing.largestBarButton) }
 
     /// What the conversation is about: the world as a whole (a stand-in page, `Library.worldSubject`).
     private var subject: WriterCore.Document? { router.conversation.map(library.worldSubject) }
@@ -91,22 +91,24 @@ struct Box: View {
 
     /// The last button: Send once there's something to send, as ChatGPT and Messages have it;
     /// otherwise, where one leaf shows, the other leaf. With something to send it is Send and
-    /// stays Send, dimmed while a reply is still being written, so what the button does never
+    /// stays Send, plain while a reply is still being written, so what the button does never
     /// changes under his thumb. Where both leaves show there is no leaf to turn to: it is Send
-    /// throughout, dimmed until there's something to send, so the field keeps one width.
+    /// throughout, plain until there's something to send, so the field keeps one width.
     @ViewBuilder private var last: some View {
         if hasSomething || !oneLeaf {
+            // White with a dark arrow once it can send, as ChatGPT's Send; until then plain
+            // glass with a faint arrow, as the other round button is. (Dimming the white one
+            // didn't show: the glass was as bright at 40%; second render, 2026-11-28.)
             Button(action: send) {
                 Image(systemName: "arrow.up")
                     .fontWeight(.semibold)
-                    .foregroundStyle(.surface)   // dark on white, as ChatGPT's Send
+                    .foregroundStyle(canSend ? AnyShapeStyle(.surface) : AnyShapeStyle(.faint))
                     .frame(width: round, height: round)
             }
-            .glassEffect(.regular.tint(.emphasis).interactive(), in: .circle)
+            .glassEffect(canSend ? .regular.tint(.emphasis).interactive() : .regular, in: .circle)
             .accessibilityLabel("Send")
             .accessibilityShowsLargeContentViewer { Label("Send", systemImage: "arrow.up") }
             .disabled(!canSend)
-            .opacity(canSend ? 1 : Self.dimmed)
             .transition(.scale.combined(with: .opacity))
         } else {
             let toWorld = router.place.tab == .talk
@@ -134,9 +136,6 @@ struct Box: View {
     }
 
     private var canSend: Bool { ready && canWrite && subject != nil && hasSomething }
-
-    /// How faint Send is while it waits for the reply being written.
-    private static let dimmed = 0.4
 
     /// Sends what he said; where one leaf shows, Talk comes in front, where it and what comes
     /// of it show.

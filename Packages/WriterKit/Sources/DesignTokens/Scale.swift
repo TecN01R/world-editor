@@ -33,6 +33,10 @@ public enum Radius {
 public enum Sizing {
     /// The least a control measures each way, so a finger finds it: iOS's 44 pt.
     public static let minimumTarget = 44.0
+    /// The most a bar's button grows to, however large the text: a quarter over a touch target.
+    /// Past it a bar's buttons are held, so the bar keeps its room, and pressed and held they
+    /// show large (iOS's Large Content Viewer).
+    public static let largestBarButton = minimumTarget * 1.25
     /// Across the dot on what's new.
     public static let dot = 8.0
     /// How thick a rule or border is drawn.

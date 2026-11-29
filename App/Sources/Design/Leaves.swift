@@ -28,7 +28,8 @@ struct Leaves: View {
 
     /// Behind the box, from a little above it to the foot of the display: clear at its top,
     /// all but the leaf's own background by the field's top edge (three tenths of the way down
-    /// at the default text size), so no line reads through the glass.
+    /// at the default text size), so no line reads through the glass. The same fade, shorter,
+    /// ends World at the display's foot where no box stands over it (`footFade`).
     private static var fade: some View {
         let background = Color(Look.background)
         return LinearGradient(stops: [.init(color: background.opacity(0), location: 0),
@@ -37,6 +38,10 @@ struct Leaves: View {
                               startPoint: .top, endPoint: .bottom)
             .allowsHitTesting(false)
     }
+
+    /// How tall the fade at World's foot is where no box stands over it: the room iOS keeps at
+    /// the foot of the display, and a little above it.
+    private static let footFade: CGFloat = Spacing.section + Spacing.block
 
     /// In Focus mode everything but the writing hides (the status bar, the home indicator)
     /// until a tap outside the text brings it back. VoiceOver users keep the controls.
@@ -58,14 +63,23 @@ struct Leaves: View {
             ScrollView(.horizontal) {
                 HStack(alignment: .top, spacing: 0) {
                     // Where one leaf shows, the other is out of VoiceOver's way as well as out of
-                    // sight: the box's last button turns to it.
+                    // sight: the box's last button turns to it. Hidden while it isn't in front and
+                    // otherwise left alone: saying "not hidden" of a leaf is handed down to every
+                    // element in it, over what each says of itself, and un-hid the screens under
+                    // the one in front (review of the first render, 2026-11-28).
                     talk
                         .frame(width: talkWidth)
-                        .accessibilityHidden(!two && router.place.tab != .talk)
+                        .accessibilityHidden(true, isEnabled: !two && router.place.tab != .talk)
                         .id(Place.Tab.talk)
                     WorldLeaf()
                         .frame(width: worldWidth)
-                        .accessibilityHidden(!two && router.place.tab != .world)
+                        // Beside the conversation World has no box over its foot: what scrolls
+                        // down to the display's edge fades out there too, as it does behind the
+                        // box, so a row is never cut through at the edge (review, 2026-11-28).
+                        .overlay(alignment: .bottom) {
+                            if two { Self.fade.frame(height: Self.footFade).ignoresSafeArea(edges: .bottom) }
+                        }
+                        .accessibilityHidden(true, isEnabled: !two && router.place.tab != .world)
                         .id(Place.Tab.world)
                 }
                 .scrollTargetLayout()

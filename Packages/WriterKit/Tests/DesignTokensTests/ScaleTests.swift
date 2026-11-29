@@ -21,6 +21,7 @@ final class ScaleTests: XCTestCase {
 
     func testFixedSizes() {
         XCTAssertEqual(Sizing.minimumTarget, 44)
+        XCTAssertEqual(Sizing.largestBarButton, 55)   // a quarter over a touch target
         XCTAssertEqual(Sizing.dot, 8)
         XCTAssertEqual(Sizing.stroke, 1)
     }

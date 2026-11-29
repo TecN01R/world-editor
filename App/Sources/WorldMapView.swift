@@ -1,14 +1,21 @@
 import SwiftUI
+import DesignTokens
 import WriterCore
 
 /// Connections: the author's world as a web that grows around them (`WorldMap`; Kevin,
 /// 2026-11-27: "I want to feel like my world is growing itself and I'm uncovering it"): a card for
 /// each page, faint and dashed while it's only been named, like a rumour; lines between pages that
 /// point to each other; what the companion has added that the author hasn't opened yet glowing,
-/// and growing in as Connections opens. It opens on what's newest. Tapping a card opens its page.
+/// and growing in as Connections opens.
+///
+/// It opens with the whole world in view, fitted to its own leaf (`ZoomingScroll`). Where that
+/// leaves the cards too small to touch, a tap brings that part of the world to full size, and
+/// there a card opens its page.
+///
 /// Called Connections, not a map: it isn't geography (Kevin, 2026-11-27, of a map: "I'd have to
 /// know the geology and geography of the world and I don't yet"). One of World's own screens,
-/// reached from the foot of the front page, under the line that leads back (`WorldLeaf`).
+/// reached from the foot of the front page, under the line that leads back (`WorldLeaf`) and its
+/// own title.
 struct WorldMapView: View {
     @Environment(Library.self) private var library
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -20,12 +27,18 @@ struct WorldMapView: View {
     @ScaledMetric(relativeTo: .headline) private var cardWidth: CGFloat = 156
     @ScaledMetric(relativeTo: .headline) private var cardHeight: CGFloat = 90   // the kind, then a name on two lines
     @ScaledMetric(relativeTo: .headline) private var gap: CGFloat = 28
-    private let margin: CGFloat = 120
 
     var body: some View {
-        Group {
+        VStack(spacing: 0) {
+            // Where a page's title is, under the line at the screen's head. It stays while the
+            // world under it is moved about.
+            ScreenTitle("Connections")
+                .padding(.top, PageMetrics.aboveTitle)
+                .padding(.bottom, Spacing.gap)
+                .readingColumn()
             if let map, !map.cards.isEmpty {
                 canvas(map)
+                    .fadingUnderHead()
             } else if map != nil {
                 EmptyState(missing: "No Connections Yet",
                            fills: "Talk about your world. What you mention appears here, joined to what it\u{2019}s linked to.")
@@ -47,14 +60,17 @@ struct WorldMapView: View {
         let xs = map.cards.map(\.place.x), ys = map.cards.map(\.place.y)
         let (minX, minY) = (xs.min() ?? 0, ys.min() ?? 0)
         let step = CGSize(width: cardWidth + gap, height: cardHeight + gap)
-        let size = CGSize(width: CGFloat((xs.max() ?? 0) - minX) * step.width + cardWidth + margin * 2,
-                          height: CGFloat((ys.max() ?? 0) - minY) * step.height + cardHeight + margin * 2)
+        // The cards and nothing around them: the margin at the leaf's sides is the scroll
+        // view's, the same at every zoom (`ZoomingScroll`).
+        let size = CGSize(width: CGFloat((xs.max() ?? 0) - minX) * step.width + cardWidth,
+                          height: CGFloat((ys.max() ?? 0) - minY) * step.height + cardHeight)
         let centres = Dictionary(uniqueKeysWithValues: map.cards.map { card in
-            (card.id, CGPoint(x: margin + cardWidth / 2 + CGFloat(card.place.x - minX) * step.width,
-                              y: margin + cardHeight / 2 + CGFloat(card.place.y - minY) * step.height))
+            (card.id, CGPoint(x: cardWidth / 2 + CGFloat(card.place.x - minX) * step.width,
+                              y: cardHeight / 2 + CGFloat(card.place.y - minY) * step.height))
         })
-        let focus = newest(in: map).flatMap { centres[$0] }
-        return ZoomingScroll(size: size, focus: focus) {
+        // A card can be touched once it is a touch target each way on the screen.
+        let reach = Sizing.minimumTarget / min(cardWidth, cardHeight)
+        return ZoomingScroll(size: size, reach: reach) { withinReach in
             ZStack(alignment: .topLeading) {
                 Canvas { context, _ in
                     for line in map.lines {
@@ -63,12 +79,13 @@ struct WorldMapView: View {
                         var path = Path()
                         path.move(to: ends[0])
                         path.addLine(to: ends[1])
-                        context.stroke(path, with: .color(Color(Look.ink).opacity(0.18)), lineWidth: 1.5)
+                        // The stronger of the two rules: the lines still show with the whole world in view.
+                        context.stroke(path, with: .color(.ruleStrong), lineWidth: 1.5)
                     }
                 }
                 .accessibilityHidden(true)   // the cards say what they're linked to by being there
                 ForEach(map.cards) { card in
-                    cardView(card).position(centres[card.id] ?? .zero)
+                    cardView(card, opens: withinReach).position(centres[card.id] ?? .zero)
                 }
             }
             .frame(width: size.width, height: size.height)
@@ -76,39 +93,24 @@ struct WorldMapView: View {
         }
     }
 
-    /// What Connections opens on: the newest thing the companion added, else the page last changed.
-    private func newest(in map: WorldMap) -> UUID? {
-        let onMap = Set(map.cards.map(\.id))
-        let recent = library.pages.filter { onMap.contains($0.id) }.sorted { $0.modified > $1.modified }
-        return recent.first { library.unseen.contains($0.id) }?.id ?? recent.first?.id
-    }
-
-    private func cardView(_ card: WorldMap.Card) -> some View {
+    /// A card. Within reach it is a button that opens its page. With the whole world in view it
+    /// may be too small to touch: then it is only drawn, a tap on it brings that part of the
+    /// world closer (`ZoomingScroll`), and VoiceOver, which needs no aim, still opens the page
+    /// from it.
+    private func cardView(_ card: WorldMap.Card, opens: Bool) -> some View {
         let title = card.title.isEmpty ? WriterCore.Document.untitled : card.title
         let new = library.unseen.contains(card.id)
         let shown = !new || reduceMotion || arrived.contains(card.id)
-        let shape = RoundedRectangle(cornerRadius: 16)
-        return Button { open(card.id) } label: {
-            VStack(alignment: .leading, spacing: 3) {
-                if let kind = card.kind {
-                    Text(kind).font(.subheadline).foregroundStyle(.secondary)
-                }
-                Text(title)
-                    .font(.authored(card.isRumour ? .subheadline : .headline))
-                    .foregroundStyle(Color(Look.ink).opacity(card.isRumour ? 0.65 : 1))
-                    .lineLimit(2)
+        return Group {
+            if opens {
+                Button { open(card.id) } label: { face(of: card, title: title, new: new) }
+                    .buttonStyle(.plain)
+            } else {
+                face(of: card, title: title, new: new)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityAction { open(card.id) }
             }
-            .padding(12)
-            .frame(width: cardWidth, height: cardHeight, alignment: .leading)
-            .background(card.isRumour ? Color.clear : Color(Look.raised), in: shape)
-            .overlay {
-                shape.strokeBorder(new ? Color(Look.emphasis) : Color(Look.ink).opacity(card.isRumour ? 0.35 : 0.08),
-                                   style: StrokeStyle(lineWidth: new ? 1.5 : 1, dash: card.isRumour ? [4, 4] : []))
-            }
-            .shadow(color: new ? Color(Look.emphasis).opacity(0.25) : .clear, radius: 12)
-            .contentShape(shape)
         }
-        .buttonStyle(.plain)
         // A new card arrives once: it grows in and settles, a moment after Connections opens.
         .scaleEffect(shown ? 1 : 0.85)
         .opacity(shown ? 1 : 0)
@@ -120,5 +122,30 @@ struct WorldMapView: View {
                              card.isRumour ? "only mentioned so far" : nil, new ? "new" : nil]
             .compactMap { $0 }.joined(separator: ", "))
         .accessibilityHint("Opens it")
+    }
+
+    /// A card as it is drawn: its kind, and its name on two lines.
+    private func face(of card: WorldMap.Card, title: String, new: Bool) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 16)
+        return VStack(alignment: .leading, spacing: 3) {
+            if let kind = card.kind {
+                Text(kind).font(.subheadline).foregroundStyle(.secondary)
+            }
+            Text(title)
+                .font(.authored(card.isRumour ? .subheadline : .headline))
+                .foregroundStyle(Color(Look.ink).opacity(card.isRumour ? 0.65 : 1))
+                .lineLimit(2)
+        }
+        .padding(12)
+        .frame(width: cardWidth, height: cardHeight, alignment: .leading)
+        // Solid, a rumour's too (the leaf's own background under its dashes): a line to a card
+        // ends at the card's edge, and never runs on through its name.
+        .background(card.isRumour ? Color.surface : Color.raised, in: shape)
+        .overlay {
+            shape.strokeBorder(new ? Color(Look.emphasis) : Color(Look.ink).opacity(card.isRumour ? 0.35 : 0.08),
+                               style: StrokeStyle(lineWidth: new ? 1.5 : 1, dash: card.isRumour ? [4, 4] : []))
+        }
+        .shadow(color: new ? Color(Look.emphasis).opacity(0.25) : .clear, radius: 12)
+        .contentShape(shape)
     }
 }

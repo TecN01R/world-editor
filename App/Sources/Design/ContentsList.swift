@@ -22,8 +22,7 @@ extension View {
             .listRowSeparator(.hidden)
     }
 
-    /// A heading of such a list, or the line under its last row: iOS's own, on the page's left
-    /// edge as the rows are.
+    /// A heading of such a list: iOS's own, on the page's left edge as the rows are.
     func contentsHeading() -> some View {
         listRowInsets(.horizontal, Spacing.margin)
     }

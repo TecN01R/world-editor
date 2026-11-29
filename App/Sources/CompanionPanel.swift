@@ -215,8 +215,9 @@ struct CompanionPanel: View {
                 .font(.footnote)
                 .foregroundStyle(.secondary)
                 // The first arrow's glyph on the column's edge, where the reply's words begin:
-                // its touch area is a target wide, and stood the glyph a third of that in.
-                .padding(.leading, -arrowSize / 3)
+                // its touch area is a target wide, and stood the glyph a third of that in. No
+                // further out than the margin has room for, however large the text.
+                .padding(.leading, -min(arrowSize / 3, Spacing.margin - Spacing.tight))
                 // One adjustable element for VoiceOver: swipe up or down to change version.
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("Version")

@@ -43,3 +43,21 @@ private struct FactRowSide: ViewModifier {
             .contentShape(.rect)
     }
 }
+
+/// A yes-or-no fact where a page is edited: the word it reads as, "Yes" or "No", and a tap
+/// changes it (docs/design.md, World: "the same page with the keyboard up"). A switch stood
+/// here, green when on, and with the pills and arrows beside it made the page a form the
+/// moment he tapped a word of it (review of the first render, 2026-11-28). It is still iOS's
+/// toggle underneath: VoiceOver has it as one, with its value.
+struct WordToggleStyle: ToggleStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        Button { configuration.isOn.toggle() } label: {
+            Text(configuration.isOn ? "Yes" : "No")
+                .role(.value)
+                .inFactRow()
+        }
+        .buttonStyle(.plain)
+        .accessibilityValue(configuration.isOn ? "Yes" : "No")
+        .accessibilityAddTraits(.isToggle)
+    }
+}

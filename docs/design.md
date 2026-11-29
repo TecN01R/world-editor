@@ -83,7 +83,7 @@ One row at the foot of the display, over both leaves when folded and under Talk 
 - **It finds as he types.** Pages whose names begin with what he is typing, or have a name within them that does ("Tamsin" in "Old Tamsin"), stand in a row over the field, as many as fit, best first; so do those the last word of a sentence finds, once it is three letters long. A name tapped turns World to that page. Little words ("the", "of") and ordinary words inside a long title find nothing. If the field held only the search, it's cleared; a sentence he was writing is left alone. (How he works 7.)
 - **It is there before the companion is:** while its model is still to download, the box finds and turns the leaf as ever, and Send waits.
 - At the accessibility text sizes the field's text goes on growing and the two round buttons stop at a quarter over a touch target, as a bar's buttons do (held, they show large); the placeholder is then "Say anything".
-- What scrolls under the box fades out before it reaches the field.
+- What scrolls under the box fades out before it reaches the field; unfolded, where World has no box, the same fade stands at its foot.
 - **Sending from World** turns to Talk, where his message and what came of it show. Unfolded, nothing turns: both are in view.
 - **While he edits a page's own writing** the keyboard is the page's: the box steps aside for the bar of Bold, Italic and lists, with Focus and Done at its end. (Kevin, 2026-11-23: "the focus button should move either into the same bar as the formatting OR in its own button in line and next to it".)
 - Every part is a stock control with a VoiceOver label; the last button names what it will do.
@@ -113,8 +113,11 @@ One row at the foot of the display, over both leaves when folded and under Talk 
 - his writing, set by the reading rules, names leading to their pages;
 - where other pages mention it.
 - Tapping his writing, the title or a fact edits it there, the caret where he tapped: the same page with the keyboard up, nothing moved. Done, or the keyboard going away, ends it. A new page opens ready to write on, the keyboard in its title.
+- A fact reads the same while the page is edited as when it's read, and is changed by tapping it: a date in words opens iOS's calendar, "Yes" or "No" turns to the other, a name opens the menu of names. No pills, switches or arrows stand on the page.
 - Words placed from what he said are marked the same read and edited.
 - A name tapped turns to its page, added to the trail. A screen turned to comes in from the trailing edge and goes back out by it.
+
+**Connections and Recently Deleted** are World's own screens, each under the same line at its head, with its title where a page's is, in the app's face. Connections opens with the whole web in view, inside its leaf: where that makes its cards smaller than a touch target they are a picture, and a tap or a pinch brings a place to full size, where a card opens its page. New World asks nothing: it makes "My World" (or the next such name free) and opens it; he renames it from the same menu.
 
 ## What his words do
 
@@ -187,6 +190,7 @@ His words are New York wherever they show; the app's own words are San Francisco
 | `words.value` | New York Regular 17/22 | a field's value |
 | `words.line` | New York Regular 17/22, `ink2` | a preview line or a quote under a name |
 | `words.chip` | New York Regular 15/20 | a page's name in a note under a reply |
+| `ui.title` | San Francisco Bold 28/34 | the title of one of World's own screens: Connections, Recently Deleted |
 | `ui.body` | San Francisco 17/22 (replies 17/24) | the companion's replies; the app's sentences |
 | `ui.heading` | San Francisco Semibold 17/22, `ink2` | a heading in scrolling content, Title Case |
 | `ui.label` | San Francisco 15/20, `ink2` | a field's name, a page's kind, a date |
@@ -222,7 +226,7 @@ The page, read or edited, and the conversation share one column.
 | `Leaves` | the two leaves and how they turn, folded and unfolded |
 | `Box` | the box: +, the field, the last button, and the names it finds |
 | `.sheetScaffold` | a sheet's bar and height, for browsing or for editing |
-| `RunningHead` | the line at the head of a World screen: back the way he came |
+| `RunningHead`, `ScreenTitle` | the line at the head of a World screen: back the way he came; the title of one of World's own screens |
 | `TitleMenu` | the front page's title, the world's name, with its menu |
 | `ContentsList`, `EntityRow` | the front page as a book's contents; a page in it: its name, one line of its writing, a dot while it's new |
 | `PageTitle`, `ReadingType` | a page's title; his writing set by the reading rules |

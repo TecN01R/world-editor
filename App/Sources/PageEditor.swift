@@ -68,7 +68,9 @@ struct PageEditor: UIViewRepresentable {
         context.coordinator.textView = tv
         context.coordinator.render(selection: nil)
         context.coordinator.begin(start)
-        return PageView(textView: tv, bar: context.coordinator.formatBar)
+        let page = PageView(textView: tv, bar: context.coordinator.formatBar)
+        page.onLayout = { [weak coordinator = context.coordinator] in coordinator?.pageLaidOut() }
+        return page
     }
 
     func updateUIView(_ view: PageView, context: Context) {
@@ -157,10 +159,11 @@ struct PageEditor: UIViewRepresentable {
         }
 
         /// The bar shows while the page has the keyboard, with its formatting and Focus while
-        /// that is in the writing.
+        /// that is in the writing. The `@` menu keeps clear of it.
         private func showBar() {
             guard let tv = textView else { return }
             (tv.superview as? PageView)?.showBar(typingIn != nil, forWriting: typingIn === tv)
+            placeMentionMenu()
         }
 
         /// The keyboard has left the page (a swipe down on it, a keyboard's own key): Edit is
@@ -182,8 +185,10 @@ struct PageEditor: UIViewRepresentable {
             router.editing = nil
         }
 
-        /// The page was scrolled: where to, for the page read when Edit ends.
+        /// The page was scrolled: where to, for the page read when Edit ends. The `@` menu
+        /// stays by the caret.
         func scrollViewDidScroll(_ scrollView: UIScrollView) {
+            placeMentionMenu()
             guard let tv = textView, tv.hasOpened else { return }
             scroll.offset = tv.contentOffset.y + tv.adjustedContentInset.top
         }
@@ -353,12 +358,10 @@ struct PageEditor: UIViewRepresentable {
 
         private func updateMentionMenu(at caret: (index: Int, offset: Int)) {
             let sections = mentionSections(at: caret)
-            guard let tv = textView, tv.window != nil, tv.isFirstResponder, !sections.isEmpty,
-                  let end = tv.selectedTextRange?.end else { return closeMentionMenu() }
-            let rect = tv.caretRect(for: end)
+            guard let tv = textView, tv.window != nil, tv.isFirstResponder, !sections.isEmpty else { return closeMentionMenu() }
             if let menu = mentionMenu, menu.presentingViewController != nil {
                 menu.sections = sections
-                menu.popoverPresentationController?.sourceRect = rect
+                placeMentionMenu()
                 return
             }
             var host = tv.window?.rootViewController
@@ -366,10 +369,72 @@ struct PageEditor: UIViewRepresentable {
             let menu = MentionMenu()
             menu.sections = sections
             menu.popoverPresentationController?.sourceView = tv
-            menu.popoverPresentationController?.sourceRect = rect
-            menu.popoverPresentationController?.passthroughViews = [tv]   // keep typing; taps move the caret
-            host?.present(menu, animated: true)
+            // Under it the page goes on as it was: typing, taps that move the caret, and the
+            // bar over the keyboard.
+            menu.popoverPresentationController?.passthroughViews = [tv.superview ?? tv]
             mentionMenu = menu
+            guard placeMentionMenu() else {
+                mentionMenu = nil   // nowhere by the caret yet: it comes at his next letter
+                return
+            }
+            host?.present(menu, animated: true)
+        }
+
+        /// Puts the `@` menu by the caret, in the page's own leaf and clear of the bar over the
+        /// keyboard (docs/design-review.md, 8 and 22): as wide as the page's column, under the
+        /// caret's line where two of its rows fit above the bar, else over the line if there is
+        /// more room there; and no taller than that room, its rows scrolling. iOS places a
+        /// popover against the whole display, and there this one lay across the fold, over the
+        /// bar and down to the keyboard. So it has no arrow, which leaves its place to the page
+        /// (iOS centres such a popover on the point it's given), and the display's margins for
+        /// it are drawn in to the page above the bar, should iOS move it at all. Called whenever
+        /// its place may have changed: its rows, the caret, the page scrolled or laid out again.
+        /// Returns whether there is a place for it now.
+        @discardableResult private func placeMentionMenu() -> Bool {
+            guard let menu = mentionMenu, let tv = textView, let page = tv.superview as? PageView, let window = tv.window,
+                  let popover = menu.popoverPresentationController, let end = tv.selectedTextRange?.end else { return false }
+            let caret = tv.caretRect(for: end)
+            // The page's column, from under the line at its head down to the bar, in the text
+            // view's own coordinates (which scroll with it, as the caret's do).
+            let side = (tv.bounds.width - Look.column(tv.bounds.width)) / 2
+            let room = tv.convert(page.clearOfBar, from: page).insetBy(dx: side, dy: Spacing.gap)
+            let under = room.maxY - caret.maxY - Spacing.tight, over = caret.minY - Spacing.tight - room.minY
+            // The caret's line is out of sight, or there is no room either side of it. Scrolled
+            // away by hand: no menu until he types on. Otherwise typing has just moved the line
+            // and the page is about to bring it back into view: the menu waits where it is for
+            // that scroll, which places it again.
+            guard room.width > 0, caret.minY.isFinite, caret.maxY > room.minY, caret.minY < room.maxY,
+                  max(under, over) > 0 else {
+                if tv.isDragging || tv.isDecelerating { closeMentionMenu() }
+                return false
+            }
+            let goesUnder = under >= menu.leastHeight || under >= over
+            let height = menu.height(within: goesUnder ? under : over)
+            let place = CGRect(x: room.minX, y: goesUnder ? caret.maxY + Spacing.tight : caret.minY - Spacing.tight - height,
+                               width: room.width, height: height)
+            // The page above its bar, as far in from each side of the display as it lies:
+            // measured from the display's safe area, which iOS keeps a popover inside too, so
+            // the two are never counted twice and the room is never less than `place` needs.
+            let leaf = page.convert(page.clearOfBar, to: nil), safe = window.safeAreaInsets
+            let margins = UIEdgeInsets(top: max(0, leaf.minY - safe.top), left: max(0, leaf.minX - safe.left),
+                                       bottom: max(0, window.bounds.maxY - leaf.maxY - safe.bottom),
+                                       right: max(0, window.bounds.maxX - leaf.maxX - safe.right))
+            let middle = CGRect(x: place.midX, y: place.midY, width: 0, height: 0)
+            guard menu.preferredContentSize != place.size || popover.sourceRect != middle
+                    || popover.popoverLayoutMargins != margins else { return true }
+            menu.preferredContentSize = place.size
+            popover.sourceRect = middle
+            popover.popoverLayoutMargins = margins
+            popover.containerView?.setNeedsLayout()   // a popover already up moves there
+            return true
+        }
+
+        /// The page was laid out again (the keyboard came up under it, the Duo was folded or
+        /// unfolded): the `@` menu's place is found again, once the writing has been set for
+        /// the page's new size.
+        func pageLaidOut() {
+            guard mentionMenu != nil else { return }
+            DispatchQueue.main.async { [weak self] in self?.placeMentionMenu() }
         }
 
         private func closeMentionMenu() {
@@ -500,6 +565,11 @@ struct PageEditor: UIViewRepresentable {
 /// formatting scrolls sideways when it doesn't fit, as in Notes; Focus and Done stay.
 /// Customised at Kevin's request: the stock toolbar folds extra items into "•••" and spans
 /// the whole keyboard.
+///
+/// Its buttons grow with the text size only so far, as a bar's do (`largestTextSize`,
+/// `barHeight`): at the accessibility sizes the list symbols ran into each other and into Focus,
+/// and Done was a tall oval (the first render of the two leaves, 2026-11-28). Past that,
+/// pressing and holding a button shows it large (iOS's Large Content Viewer).
 final class FormatBar: UIView {
     enum Action { case style(InlineStyle), list(ParagraphKind) }
 
@@ -513,9 +583,25 @@ final class FormatBar: UIView {
     }
 
     private static let gap: CGFloat = Spacing.gap
-    /// A touch target tall at the default text size, growing with Dynamic Type.
+    /// The largest text size the bar's symbols and words are set at: the largest at which each
+    /// of its six buttons is still its least width, 56 pt. (Reckoned from the first render:
+    /// the widest symbols, the lists', are 25 pt across at the default size, so about 28 pt
+    /// here, with 14 pt each side.) With the room before the first, the six then take 346 pt
+    /// of the 350 pt the bar has in the folded Duo's column. A size larger, the lists' buttons
+    /// would need some 58 pt each, and the six all of the 350 pt or a little over.
+    private static let largestTextSize = UIContentSizeCategory.extraLarge
+    /// A touch target tall at the default text size, growing with Dynamic Type as the box's
+    /// buttons do: to a quarter over a touch target, and no further.
     private var barHeight: CGFloat {
-        UIFontMetrics.default.scaledValue(for: Sizing.minimumTarget, compatibleWith: traitCollection)
+        min(UIFontMetrics.default.scaledValue(for: Sizing.minimumTarget, compatibleWith: traitCollection),
+            Sizing.largestBarButton)
+    }
+    /// The text size the bar's words are set at: his own, up to `largestTextSize`.
+    private var textSize: UITraitCollection {
+        let size = traitCollection.preferredContentSizeCategory
+        return traitCollection.modifyingTraits { traits in
+            traits.preferredContentSizeCategory = size > Self.largestTextSize ? Self.largestTextSize : size
+        }
     }
     private lazy var heightConstraint = capsule.heightAnchor.constraint(equalToConstant: barHeight)
     /// Where the capsule may be: the page's column (`Look.column`) and, each side, as far
@@ -548,6 +634,9 @@ final class FormatBar: UIView {
 
         capsule.cornerConfiguration = .capsule()
         capsule.clipsToBounds = true
+        // Everything in the capsule is set no larger than this. The bar itself keeps the text
+        // size he chose, which is what turns the Large Content Viewer on.
+        capsule.maximumContentSizeCategory = Self.largestTextSize
         scroll.showsHorizontalScrollIndicator = false
         stack.axis = .horizontal
         ends.axis = .horizontal
@@ -640,9 +729,12 @@ final class FormatBar: UIView {
         }
         let b = UIButton(configuration: config, primaryAction: UIAction { _ in action() })
         b.accessibilityLabel = label
+        // Pressed and held at the accessibility text sizes, where the bar no longer grows, it
+        // shows large: its symbol as a symbol (Done's own is drawn dark, for its white shape).
         b.showsLargeContentViewer = true
         b.largeContentTitle = label
-        b.largeContentImage = config.image
+        b.largeContentImage = symbol.flatMap { UIImage(systemName: $0) }
+        b.scalesLargeContentImage = true
         b.widthAnchor.constraint(greaterThanOrEqualToConstant: 56).isActive = true   // even slots, as in Notes
         b.setContentCompressionResistancePriority(.required, for: .horizontal)   // scroll, never squeeze
         if !prominent {
@@ -679,18 +771,20 @@ final class FormatBar: UIView {
         let key = open.map { "\($0.name) \($0.page)" }
         guard key != shownExtra else { return }
         shownExtra = key
-        extra = open.map(Self.button(for:))
+        extra = open.map { Self.button(for: $0, textSize: textSize) }
         arrange()
     }
 
-    private static func button(for open: OpenButton) -> UIButton {
+    /// Open, for a link: its words at `textSize`, the bar's own, which stops growing where its
+    /// symbols do.
+    private static func button(for open: OpenButton, textSize: UITraitCollection) -> UIButton {
         let label = "Open \(open.name)"
         let b = button(title: label, label: label, action: open.action)
         // The page's name is the author's: New York; "Open" is the app's.
         var title = AttributedString("Open ")
-        title.uiKit.font = .preferredFont(forTextStyle: .body)
+        title.uiKit.font = .preferredFont(forTextStyle: .body, compatibleWith: textSize)
         var name = AttributedString(open.name)
-        name.uiKit.font = .authored(.body)
+        name.uiKit.font = .authored(.body, compatibleWith: textSize)
         b.configuration?.attributedTitle = title + name
         return b
     }
@@ -703,6 +797,16 @@ final class FormatBar: UIView {
 final class PageView: UIView {
     let textView: PageTextView
     private let bar: FormatBar
+    /// The page was laid out: its size or its bar's place may have changed.
+    var onLayout: (() -> Void)?
+
+    /// The part of the page clear of the bar over the keyboard, in the page's own coordinates:
+    /// all of it while the bar is away.
+    var clearOfBar: CGRect {
+        var clear = bounds
+        if !bar.isHidden, bar.frame.height > 0 { clear.size.height = max(0, min(bounds.maxY, bar.frame.minY) - bounds.minY) }
+        return clear
+    }
 
     init(textView: PageTextView, bar: FormatBar) {
         self.textView = textView
@@ -735,6 +839,7 @@ final class PageView: UIView {
         super.layoutSubviews()
         let height = bar.isHidden ? 0 : bar.intrinsicContentSize.height   // follows Dynamic Type
         if textView.barHeight != height { textView.barHeight = height }
+        onLayout?()
     }
 
     /// The bar shows only while the page has the keyboard, like the keyboard it sits on:

@@ -226,8 +226,9 @@ shoot() {
   # where trees can be read at all (where they can't, they'd only add a minute and a half a scene).
   tree "$shot.json" 3 || { [ "$TREES" != no ] && sleep 5 && TREE_SECONDS=45 tree "$shot.json" 2; } || echo "   $name: no tree"
   # The page's measurements, written with the marker (what ci/check_ui.py checks of the type).
+  # Not after a tap: they were taken before it, and the picture may be of another screen.
   data=${data:-$(container)}
-  if [ -n "$data" ] && [ -s "$data/Documents/scene-metrics.json" ]; then
+  if [ -z "$tap" ] && [ -n "$data" ] && [ -s "$data/Documents/scene-metrics.json" ]; then
     cp "$data/Documents/scene-metrics.json" "$shot.metrics.json"
   fi
   echo "   $name ($((SECONDS - began)) s)"
