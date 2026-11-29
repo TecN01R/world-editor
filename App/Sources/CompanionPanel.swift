@@ -3,7 +3,7 @@ import UIKit
 import DesignTokens
 import WriterCore
 
-/// Talk, the world's one conversation (docs/design.md, Talk; the left leaf in `Leaves`), laid out
+/// Talk, the world's conversation in front (docs/design.md, Talk; the right leaf in `Leaves`), laid out
 /// as ChatGPT and Claude are: the author's messages on the right in a bubble (New York, their
 /// words), what his words did straight under each (`Landing`), and the companion's replies on the
 /// left across the reading column (San Francisco), newest at the bottom. What he says is typed in
@@ -18,26 +18,21 @@ struct CompanionPanel: View {
     @State private var position = ScrollPosition(edge: .bottom)
     /// The arrows beside "2 of 3": the HIG's minimum touch size, growing with Dynamic Type.
     @ScaledMetric(relativeTo: .body) private var arrowSize: CGFloat = 44
-    /// The world's conversation (`Router.conversation`).
+    /// The world's conversation in front (`Router.conversation`).
     let worldConversation: UUID
 
     /// What the conversation is about: the world as a whole (a stand-in page, `Library.worldSubject`).
     private var subject: WriterCore.Document { library.worldSubject(worldConversation) }
 
-    /// The world's other conversations with anything said in them, oldest first.
-    private var earlier: [Conversation] {
-        companion.worldConversations.filter { $0.page != worldConversation && !$0.turns.isEmpty }.reversed()
-    }
-
-    /// Nothing has been said in this world yet: what the companion is doing shows in the
+    /// Nothing has been said in this conversation yet: what the companion is doing shows in the
     /// middle of the leaf (`empty`) and not at the conversation's end (`status`).
-    private var nothingSaid: Bool { companion.conversation.turns.isEmpty && earlier.isEmpty }
+    private var nothingSaid: Bool { companion.conversation.turns.isEmpty }
 
-    /// Whether turn `i` of `turns` is the first of its day: the first of all (after `before`,
-    /// the last turn of what stands above), or one begun on a later day than the turn before it.
-    private func beginsDay(_ i: Int, in turns: [Conversation.Turn], after before: Conversation.Turn? = nil) -> Bool {
-        guard let previous = i > 0 ? turns[i - 1] : before else { return true }
-        return !Calendar.current.isDate(previous.asked, inSameDayAs: turns[i].asked)
+    /// Whether turn `i` of `turns` is the first of its day: the first of all, or one begun on a
+    /// later day than the turn before it.
+    private func beginsDay(_ i: Int, in turns: [Conversation.Turn]) -> Bool {
+        guard i > 0 else { return true }
+        return !Calendar.current.isDate(turns[i - 1].asked, inSameDayAs: turns[i].asked)
     }
 
     var body: some View {
@@ -46,19 +41,8 @@ struct CompanionPanel: View {
                 // Until the model is here, only the download shows (over an empty panel).
                 let waitsForModel = companion.needsDownload || companion.download != nil
                 let turns = waitsForModel ? [] : companion.conversation.turns
-                // The world's earlier conversations, from before it had the one: above it, in
-                // the order they were had, to read back through (docs/design.md, Talk).
-                if !waitsForModel {
-                    ForEach(earlier, id: \.page) { talk in
-                        ForEach(Array(talk.turns.enumerated()), id: \.element.id) { i, turn in
-                            if beginsDay(i, in: talk.turns) { DayLine(day: turn.asked) }
-                            if !turn.question.isEmpty { words(turn.question) }
-                            if let answer = turn.answer { mine(answer, attached: turn.attached ?? []) }
-                        }
-                    }
-                }
                 ForEach(Array(turns.enumerated()), id: \.element.id) { i, turn in
-                    if beginsDay(i, in: turns, after: earlier.last?.turns.last) { DayLine(day: turn.asked) }
+                    if beginsDay(i, in: turns) { DayLine(day: turn.asked) }
                     if let thought = companion.thoughts[turn.question] { reasoning(thought, done: true) }
                     if !turn.question.isEmpty { reply(turn) }   // empty: the author began
                     if let answer = turn.answer {
@@ -93,7 +77,7 @@ struct CompanionPanel: View {
                 }
             }
         }
-        // A world with nothing said in it yet: one line over the field, where he starts
+        // A conversation with nothing said in it yet: one line over the field, where he starts
         // (docs/design.md, Talk), at the margin as everything is.
         .overlay(alignment: .bottomLeading) {
             if nothingSaid, companion.state == .idle, companion.download == nil, !companion.needsDownload {
@@ -159,7 +143,7 @@ struct CompanionPanel: View {
     }
 
     /// A reply. Its latest, unanswered one can be tried again (hold it), and
-    /// each try is kept: swipe between them, or use "‹ 2 of 3 ›" under it. The
+    /// each try is kept: "‹ 2 of 3 ›" under it goes between them. The
     /// one showing when the author answers is the one the conversation goes on
     /// from; after that it stays (Kevin, 2026-11-24).
     private func reply(_ turn: Conversation.Turn) -> some View {
@@ -185,12 +169,6 @@ struct CompanionPanel: View {
                         }
                     }
                 }
-                // Left for the next try, right for the one before, as pages turn.
-                .simultaneousGesture(DragGesture(minimumDistance: 30).onEnded { drag in
-                    let (x, y) = (drag.translation.width, drag.translation.height)
-                    guard versions.count > 1, abs(x) > 2 * abs(y) else { return }
-                    show(x < 0 ? at + 1 : at - 1)
-                })
             // What it looked up for this reply, under it, and the instructions it added (opening them).
             ForEach(Array((turn.lookups?[turn.question] ?? []).enumerated()), id: \.offset) { _, lookup in
                 lookedUp(lookup)

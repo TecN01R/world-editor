@@ -356,7 +356,8 @@ final class Library {
     /// Where the open world keeps the companion's conversations; nil if the worlds' folder couldn't be made.
     var conversationsDirectory: URL? { worldStore?.conversations(world.id) }
 
-    private var conversationStore: ConversationStore? {
+    /// The open world's conversations, as files (`conversationsDirectory`).
+    var conversationStore: ConversationStore? {
         conversationsDirectory.flatMap { try? ConversationStore(directory: $0) }
     }
 

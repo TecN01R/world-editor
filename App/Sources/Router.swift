@@ -31,6 +31,8 @@ final class Router {
     /// tapped in the conversation, or the words landing beside it): where the page is read,
     /// those words are brought into view (`EntryView`), which takes this back.
     var revealing: UUID?
+    /// The list of the world's conversations is over Talk (`ConversationsDrawer`).
+    var conversationsOpen = false
 
     /// The world `place` is kept under; nil in a scene, which keeps nothing.
     private var world: String?
@@ -98,7 +100,16 @@ final class Router {
 
     /// The leaf in front where one shows at a time.
     func turn(to leaf: Place.Tab) {
+        if leaf == .world { conversationsOpen = false }
         place.tab = leaf
+    }
+
+    /// Talk shows the world's conversation `id`, in front, the list of conversations closed: one
+    /// chosen from it, or a new one (a new id, which is a conversation once something is said).
+    func open(conversation id: UUID) {
+        conversationsOpen = false
+        place.talk = [.conversation(id)]
+        place.tab = .talk
     }
 
     // MARK: The world

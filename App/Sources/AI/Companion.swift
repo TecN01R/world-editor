@@ -408,10 +408,34 @@ final class Companion {
 
     /// Lists the world's conversations about the world as a whole, newest first.
     func loadWorldConversations(in library: Library) {
-        let store = library.conversationsDirectory.flatMap { try? ConversationStore(directory: $0) }
-        worldConversations = (store?.all() ?? [])
+        worldConversations = (library.conversationStore?.all() ?? [])
             .filter { Self.isAboutWorld($0, in: library) && !$0.turns.isEmpty }
             .sorted { ($0.lastActive ?? .distantPast) > ($1.lastActive ?? .distantPast) }
+    }
+
+    /// Deletes one of the world's conversations (what was filed from it stays in the pages).
+    func deleteWorldConversation(_ id: UUID, in library: Library) {
+        library.conversationStore?.delete(id)
+        if conversation.page == id { conversation = Conversation(page: UUID(), aboutWorld: true) }
+        if library.lastWorldConversation == id { library.lastWorldConversation = nil }
+        others.removeAll { $0.page == id }   // so it no longer holds Undo back
+        loadWorldConversations(in: library)
+    }
+
+    /// Gives one of the world's conversations his own name for it (blank: back to his first words).
+    func renameWorldConversation(_ id: UUID, to name: String, in library: Library) {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let name = trimmed.isEmpty ? nil : trimmed
+        if conversation.page == id {
+            conversation.name = name
+            save()
+            return
+        }
+        guard let store = library.conversationStore,
+              var talk = store.all().first(where: { $0.page == id }) else { return }
+        talk.name = name
+        try? store.save(talk)
+        loadWorldConversations(in: library)
     }
 
     /// About the world as a whole: marked so, or the first world conversation, which (from

@@ -22,8 +22,11 @@ enum Symbols {
     /// The two leaves (`ColumnBar`).
     static let talk = "bubble.left"
     static let world = "book"
+    /// The world's conversations, and a new one.
+    static let conversations = "bubble.left.and.bubble.right"
+    static let newConversation = "square.and.pencil"
     /// A new page.
-    static let newPage = "square.and.pencil"
+    static let newPage = "doc.badge.plus"
     /// Connections, the web of his world.
     static let connections = "point.3.connected.trianglepath.dotted"
     /// Looking things up on Wikipedia.

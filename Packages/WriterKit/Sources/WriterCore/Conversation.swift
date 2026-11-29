@@ -58,6 +58,9 @@ public struct Conversation: Codable, Hashable, Sendable {
     /// About the whole world, not one page: one of the world's conversations (Kevin,
     /// 2026-11-24).
     public var aboutWorld: Bool
+    /// The name he gave it, if he renamed it in the list of conversations; otherwise it goes
+    /// by his first words (`title`).
+    public var name: String?
 
     public init(page: UUID, turns: [Turn] = [], aboutWorld: Bool = false) {
         self.page = page
@@ -65,7 +68,7 @@ public struct Conversation: Codable, Hashable, Sendable {
         self.aboutWorld = aboutWorld
     }
 
-    private enum CodingKeys: String, CodingKey { case page, turns, aboutWorld }
+    private enum CodingKeys: String, CodingKey { case page, turns, aboutWorld, name }
 
     /// Conversations saved before `aboutWorld` load as a page's.
     public init(from decoder: any Decoder) throws {
@@ -73,10 +76,12 @@ public struct Conversation: Codable, Hashable, Sendable {
         page = try c.decode(UUID.self, forKey: .page)
         turns = try c.decode([Turn].self, forKey: .turns)
         aboutWorld = try c.decodeIfPresent(Bool.self, forKey: .aboutWorld) ?? false
+        name = try c.decodeIfPresent(String.self, forKey: .name)
     }
 
-    /// What a list shows for it: the author's first words, on one line.
+    /// What a list shows for it: the name he gave it, or else his first words, on one line.
     public var title: String? {
+        if let name = name?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty { return name }
         guard let first = turns.lazy.compactMap(\.answer).first else { return nil }
         return first.split(whereSeparator: \.isNewline).first.map(String.init) ?? first
     }

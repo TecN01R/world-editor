@@ -50,8 +50,8 @@ What the record shows, as far as it shapes the design.
 3. **The world answers first.** When he says something about his world, the first thing that happens, before the reply, is his own words taking their place in it, where he can see them. (How he works 2. Kevin, 2026-11-27: "into words that I can view"; 2026-11-28: "a lot of nothing from what I can see".)
 4. **Only his words, as he said them.** A page is made of his sentences, never reworded, each leading back to the moment he said it. What he said plainly becomes a fact; what he only wondered stays a wondering. Nothing hardens: a newer word takes an older one's place, and the older is kept. (How he works 3, 4, 5; docs/ai-charter.md.)
 5. **Nothing asks him anything.** No title, kind, field, choice or confirmation, before he writes or after. Structure is only ever something he finds already made, and changes by saying so. (How he works 8. Kevin, 2026-11-24: "extreme structure and form without me having to".)
-6. **One conversation, and he is always where he left it.** A world has one unbroken conversation: nothing to start, name, pick or reopen. (How he works 6. Kevin, 2026-11-27: "start on a new conversation or where I last left off".)
-7. **His world reads like a book.** His words in one serif face on one measure, set as print sets them; names lead to their pages. Unfolded, the Duo is that book open: what he's saying on the left, what it's becoming on the right. (How he works 9. Kevin, 2026-11-23: "one half of the screen… right next to the page"; 2026-11-27: "looks nice on the Duo which already reads like a book".)
+6. **He is always where he left it, and a new conversation is one swipe away.** The app opens in the conversation he was last in. His conversations are a drawer over it, to start a new one, go back to another, or rename or delete one; whatever is said in any of them goes into the same pages, so the world remembers the same in all. (How he works 6 and 8. Kevin, 2026-11-27: "start on a new conversation or where I last left off"; 2026-11-29: "the ability to start a new one or manage the other ones".)
+7. **His world reads like a book.** His words in one serif face on one measure, set as print sets them; names lead to their pages. Unfolded, the Duo is that book open: his pages on the left, the conversation on the right, as VS Code, ChatGPT and Claude set their lists and their chat (Kevin, 2026-11-29: "I'd actually prefer conversation on the right page on the left"). (How he works 9. Kevin, 2026-11-23: "one half of the screen… right next to the page"; 2026-11-27: "looks nice on the Duo which already reads like a book".)
 8. **What it did is there to see and to undo,** where it happened. (Kevin, 2026-11-24: "each discrete action it takes has its own undo". Apple's generative-AI guidance; Microsoft's Guidelines for Human-AI Interaction 9 and 11.)
 9. **The same everywhere, and nothing to look after.** One of each thing, in one place; no settings to tune, no modes to choose, no upkeep.
 10. **Under the surface it is an iPhone:** iOS's own scrolling, text editing, menus, sheets, Dynamic Type and VoiceOver. What's left out is the furniture, not the behaviour.
@@ -60,19 +60,20 @@ What the record shows, as far as it shapes the design.
 
 The whole app is two leaves and the box under them.
 
-- **Talk**, on the left: the world's one conversation.
-- **World**, on the right: his world as it stands. It opens on the world's front page; a name he follows turns to that page.
-- **Folded** (466 pt across) one leaf shows at a time. The first button in the Duo's column turns to the other, sliding the row across, so it shows where the other leaf lies. A swipe turns them only where no row wants it (Kevin, 2026-11-29: "I can't seem to delete anything by swiping because it just changes to chat"; then "I liked the idea of swiping between pages and chat as long as it seems more discoverable"): from Talk a swipe left anywhere brings World in, following the finger; in World a swipe left is a row's, to delete it, and a swipe right from the leading edge goes back, as iOS's Back does: along World's trail, and from its front page to Talk. Within World, a name turns to its page and the line at a page's head leads back the way he came.
-- **Unfolded** (951 pt across) both show, meeting at the fold: Talk has the display's left half, World what is left beside the clock's column. World then follows the conversation: the page his words last went to turns up beside them as they land.
+- **World**, on the left: his world as it stands. It opens on the world's front page; a name he follows turns to that page.
+- **Talk**, on the right: the conversation he is in, with his conversations in a drawer over it from the right (below).
+- **Folded** (466 pt across) one leaf shows at a time, Talk at first. A swipe right in Talk brings World in from the left; a swipe left in Talk pulls the conversations out from the right, following the finger. In World a swipe left is a row's, to delete it (Kevin, 2026-11-29: "I can't seem to delete anything by swiping because it just changes to chat"), so World is left by a swipe in from its trailing edge, by the column, and a swipe in from its leading edge goes back along its trail, as iOS's Back does. The column's first button turns too, sliding the row across, so it shows where the other leaf lies (Kevin: "as long as it seems more discoverable"). Within World, a name turns to its page and the line at a page's head leads back the way he came.
+- **Unfolded** (951 pt across) both show, meeting at the fold: World has the display's left half, Talk what is left beside the clock's column, with the box under it. World then follows the conversation: the page his words last went to turns up beside them as they land.
 - **Unfolded and turned upright** is too narrow for two (334 pt each): one leaf at a time, as folded. Two leaves need a display 900 pt across.
 - Folding and unfolding change only how wide a leaf is. Nothing is made again: his place in the conversation, the text he's typing, the keyboard and the page all stay. (Apple, Designing for iPhone Duo: "Avoid extreme layout changes as people fold the device".)
 - **Where he left off:** the leaf in front and World's trail are kept per world and restored before the first frame (`Place`). Editing and Focus mode are not restored.
 - No bar across the screen, no tab bar or drawer. iOS keeps a column at the trailing edge in every pose (84 pt, where the clock is), and puts a bar's buttons there, one under another from under the clock: the app's few controls that aren't his words stand there, placed by iOS (Kevin, 2026-11-29: "The UI also makes horrible use of the side area on the Duo"):
   - folded, the other leaf (World from Talk, Talk from World);
-  - New Page, which opens in World ready to write on;
-  - iOS's own overflow menu: Connections, Recently Deleted, Look Things Up (a toggle), Changes, Instructions…, Share Conversation.
+  - Conversations, the drawer;
+  - iOS's own overflow menu: New Conversation, New Page (which opens in World ready to write on), Connections, Recently Deleted, Look Things Up (a toggle), Changes, Instructions…, Share Conversation.
   Hidden in Focus mode, as every bar is. While a page is typed in, folded, the keyboard leaves room for three; there are three.
 - Where one leaf shows, the other is out of VoiceOver's way too; the column's first button turns to it.
+- **His conversations** are a drawer that slides over Talk from the right, Talk dimmed and still showing at its left edge, as ChatGPT's and Claude's list slides over their chat (Kevin, 2026-11-29: "I'd actually make it like an overlay drawer"). New Conversation first; then his conversations, the one he was last in first, the one in front marked, each by the name he gave it or else his first words, with when it was last added to. Tapped, a conversation opens; swiped or held, it's renamed or deleted (what it put into his pages stays). A tap on Talk beside it, or a swipe back to the right, closes it. While it's out, it is all VoiceOver reads, and VoiceOver's own gesture for going back closes it.
 - Anything in a list (a page on the front page, one in Recently Deleted) is swiped to delete it, or held for the same actions, as in Notes. Delete is iOS's red, the look's one colour; any other swipe action is grey.
 
 ## The box
@@ -96,11 +97,11 @@ One row at the foot of the display, over both leaves when folded and under Talk 
 
 ## Talk
 
-- The world's whole conversation in one column, oldest first, opened at its end. A quiet line of the date where a day begins. Earlier conversations of the world, from before there was one, stand above in the order they were had.
+- The conversation in one column, oldest first, opened at its end. A quiet line of the date where a day begins.
 - **What he said:** on the right, raised, in New York.
 - **What his words did:** straight under what he said, at the left, before the reply. One entry for each page his words went to: the page's name, then his sentence as it now stands there, or the fact as a name and its value (a corrected value shows the old one struck through beside the new). A rule down its left edge, no fill. Tapping the page's name turns World to that page, opened at the sentence, which is marked there; each has its own Undo. While his words are being read: "Adding to your pages…". When nothing came of them, nothing shows.
 - **What the companion said:** at the left, plain, San Francisco, with its Markdown shown (headings, lists, tables), written as it comes. Under it, quietly: what it looked up, and what it added to his instructions. While it thinks, "Thinking…" can be opened to read the thought, and "Thought" after (Kevin, 2026-11-24: "That was cool being able to see that"); the arrow that opens it stands beside the word, as quiet as the note.
-- **A reply tried again** (hold it: Try Again) keeps each try: "‹ 2 of 3 ›" under it, and a swipe, turn between them, and the one showing when he answers is the one the conversation goes on from (Kevin, 2026-11-24).
+- **A reply tried again** (hold it: Try Again) keeps each try: "‹ 2 of 3 ›" under it turns between them, and the one showing when he answers is the one the conversation goes on from (Kevin, 2026-11-24).
 - A reply never moves what he's reading: sending brings the conversation to its end, and the reply grows below.
 - An empty world shows one line over the field, at the margin: "Talk about your world. What you say becomes its pages." Its front page says "No Pages Yet", and that they are made from what he says.
 
@@ -159,7 +160,7 @@ What iOS itself does, from test screens rendered on the simulator (iOS 27.2, 202
 - **A sheet at half height** is a card across the foot of the folded display, and a centred card about 480 pt wide unfolded; with the vertical bar turned off it has its own bar across its top.
 - **Folding:** screens with text, a trail, the focus and the keyboard, folded and unfolded twenty times and turned on its side and back four: no crash, and nothing made again.
 - **With no bar at all** iOS still keeps its column at the trailing edge (84 pt: the clock, the ring with the Wi-Fi symbol, the camera when the keyboard is up), and nothing at the top: the content area is 382 by 678 pt folded and 867 by 669 unfolded, less 34 pt at the foot. A scroll view draws past its sides into the column unless it is cut there.
-- **The fold** is the middle of the display, 475.5 pt, which is not the middle of the content area: the leaves meet on it when Talk has the display's left half and World the 391.5 pt left beside the column.
+- **The fold** is the middle of the display, 475.5 pt, which is not the middle of the content area: the leaves meet on it when World has the display's left half and Talk the 391.5 pt left beside the column.
 - **A search field declared with no navigation container** is put by iOS in a bar of its own across the foot of the display.
 - **Inside the glass of a bar over the keyboard**, a template symbol is recoloured for the glass, light on dark, whatever colour it was given: a dark tick on a white shape vanished, and showed only with Increase Contrast on.
 

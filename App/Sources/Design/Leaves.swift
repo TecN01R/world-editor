@@ -4,10 +4,11 @@ import WidgetKit   // NSUserActivityTypeLiveActivity
 import DesignTokens
 import WriterCore
 
-/// The whole app: two leaves and the box under them (docs/design.md, The two leaves). Talk, the
-/// world's one conversation, on the left; World, his world as it stands, on the right. Folded,
-/// one leaf shows and the column's button turns to the other (`ColumnBar`); unfolded, both
-/// show, meeting at the fold. There is no bar across the screen, no tab or drawer: what he can
+/// The whole app: two leaves and the box under them (docs/design.md, The two leaves). World, his
+/// world as it stands, on the left; Talk, the conversation, on the right, with the world's
+/// conversations in a drawer over it from the right (`ConversationsDrawer`). Folded, one leaf
+/// shows and a swipe or the column's button turns to the other (`ColumnBar`); unfolded, both
+/// show, meeting at the fold. There is no bar across the screen and no tab bar: what he can
 /// press is in the box, in the Duo's column, or is one of his own words (Kevin, 2026-11-27: "I
 /// can't know I'm using an app"; 2026-11-28: "radical, new, zero cognitive load, doesn't feel
 /// like an app").
@@ -20,7 +21,8 @@ struct Leaves: View {
     @Environment(Companion.self) private var companion
     @Environment(Router.self) private var router
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
-    /// The leaf the row has scrolled to, where one shows at a time.
+    /// The leaf the row is scrolled to, where one shows at a time: set from the router's
+    /// (`place.tab`), as the row isn't scrolled by hand.
     @State private var shown: Place.Tab?
 
     /// The least width of display that shows both leaves: unfolded and turned upright is too
@@ -57,34 +59,32 @@ struct Leaves: View {
     private var chromeHidden: Bool { router.focus && !router.focusControls && !voiceOver }
 
     var body: some View {
+        // A stack with nothing pushed: iOS puts its toolbar's buttons in the Duo's column, where
+        // a bar's go (`ColumnBar`). (Without it they were nowhere: rendered 2026-11-29.)
+        NavigationStack { leaves }
+    }
+
+    private var leaves: some View {
         @Bindable var router = router
-        GeometryReader { display in
+        return GeometryReader { display in
             // The leaves have the display less what iOS keeps at its sides: on the Duo, the column
             // at the trailing edge, where the clock is (measured in the first render of this
             // shell, 2026-11-28: 84 pt, folded and unfolded, bars or no bars).
             let across = display.size.width
             let whole = across + display.safeAreaInsets.leading + display.safeAreaInsets.trailing
             let two = whole >= Self.widthForTwo
-            // Both in view, they meet on the fold, the middle of the display: Talk has the
-            // display's left half, and World what is left beside the column.
-            let talkWidth = two ? whole / 2 - display.safeAreaInsets.leading : across
-            let worldWidth = two ? across - talkWidth : across
+            // Both in view, they meet on the fold, the middle of the display: World, his pages,
+            // has the display's left half, and Talk what is left beside the column (Kevin,
+            // 2026-11-29: "I'd actually prefer conversation on the right page on the left").
+            let worldWidth = two ? whole / 2 - display.safeAreaInsets.leading : across
+            let talkWidth = two ? across - worldWidth : across
             ScrollView(.horizontal) {
                 HStack(alignment: .top, spacing: 0) {
                     // Where one leaf shows, the other is out of VoiceOver's way as well as out of
-                    // sight: the column's first button turns to it. Talk is hidden while it isn't in
-                    // front and otherwise left alone: saying "not hidden" of a leaf is handed
-                    // down to every element in it, over what each says of itself.
-                    talk
-                        .scrollDisabled(false)   // see `.scrollDisabled(true)` below
-                        .frame(width: talkWidth)
-                        .accessibilityHidden(true, isEnabled: !two && router.place.tab != .talk)
-                        .id(Place.Tab.talk)
-                    // (World says of its own screens that they are out of VoiceOver's way while
-                    // it isn't in front: said of the leaf from here, nothing its screens say of
-                    // themselves is heard, `covered`.)
+                    // sight. (World says so of its own screens: said of the leaf from here, nothing
+                    // its screens say of themselves is heard, `covered`.)
                     WorldLeaf(inFront: two || router.place.tab == .world)
-                        .scrollDisabled(false)
+                        .scrollDisabled(false)   // see `.scrollDisabled(true)` below
                         .frame(width: worldWidth)
                         // Beside the conversation World has no box over its foot: what scrolls
                         // down to the display's edge fades out there too, as it does behind the
@@ -93,28 +93,44 @@ struct Leaves: View {
                             if two { Self.fade.frame(height: Self.footFade).ignoresSafeArea(edges: .bottom) }
                         }
                         .overlay(alignment: .leading) {
-                            if !two, router.editing == nil, !router.focus { edgeBack }
+                            if router.editing == nil, !router.focus { edge(.leading) }
+                        }
+                        .overlay(alignment: .trailing) {
+                            if !two, router.editing == nil, !router.focus { edge(.trailing) }
                         }
                         .id(Place.Tab.world)
+                    // Talk is hidden while it isn't in front and otherwise left alone: saying "not
+                    // hidden" of a leaf is handed down to every element in it, over what each says
+                    // of itself.
+                    talk
+                        .scrollDisabled(false)
+                        .frame(width: talkWidth)
+                        .simultaneousGesture(talkSwipe(two: two))
+                        .overlay {
+                            if router.conversationsOpen || drawerPull > 0 {
+                                ConversationsDrawer(width: min(talkWidth - Self.talkPeeks, Self.drawerWidth), pull: drawerPull)
+                            }
+                        }
+                        .accessibilityHidden(true, isEnabled: !two && router.place.tab != .talk)
+                        .id(Place.Tab.talk)
                 }
                 .scrollTargetLayout()
             }
             .scrollTargetBehavior(.paging)
             .scrollPosition(id: $shown)
             // Where he left off, before the first frame.
-            .defaultScrollAnchor(router.place.tab == .world ? .trailing : .leading)
+            .defaultScrollAnchor(router.place.tab == .world ? .leading : .trailing)
             .scrollIndicators(.hidden)
             .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
-            // Folded, a swipe turns the leaves only where no row wants it (Kevin, 2026-11-29: "I
-            // can't seem to delete anything by swiping because it just changes to chat", then "I
-            // liked the idea of swiping between pages and chat as long as it seems more
-            // discoverable"). From Talk, which has no rows to delete, a swipe anywhere brings
-            // World in, following the finger. In World the row stands still, so a swipe left is a
-            // row's again, to delete it; a swipe right from the leading edge goes back, as iOS's
-            // Back does (`edgeBack`). The column's button turns them too, sliding the row across,
-            // which shows where the other leaf lies. SwiftUI hands this down to every scroll view
-            // inside: each leaf turns it back on for its own (the conversation, the pages).
-            .scrollDisabled(two || router.place.tab == .world || router.editing != nil || router.focus)
+            // The leaves turn by swipes that no row wants, and by the column's button, never by
+            // the row scrolling under the finger: a swipe left in World is a row's, to delete it
+            // (Kevin, 2026-11-29: "I can't seem to delete anything by swiping because it just
+            // changes to chat"). In Talk, which has no rows, a swipe right brings World in from
+            // the left and a swipe left pulls the conversations out from the right
+            // (`talkSwipe`); in World, a swipe from either edge (`edge`). Turned by the router,
+            // the row slides to the leaf. SwiftUI hands this down to every scroll view inside:
+            // each leaf turns it back on for its own.
+            .scrollDisabled(true)
             .columnBar(two: two)
             // A scroll view draws past its sides: the leaf not in front would show under the
             // clock. Cut at the sides only; top and bottom still run under the box and the edges.
@@ -128,16 +144,16 @@ struct Leaves: View {
                         // the glass and below it, and neither could be read).
                         .background { Self.fade.padding(.top, -Spacing.block).ignoresSafeArea(edges: .bottom) }
                         .frame(width: talkWidth)   // under Talk when both show
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .frame(maxWidth: .infinity, alignment: .trailing)
                 }
             }
             // The router says which leaf is in front.
             .onChange(of: router.place.tab) { _, leaf in
                 if shown != leaf { withAnimation(.smooth(duration: Motion.standard)) { shown = leaf } }
             }
-            .onChange(of: shown) { _, leaf in
-                if let leaf, leaf != router.place.tab { router.turn(to: leaf) }
-            }
+            // (Not the other way: the row is never scrolled by hand, and unfolded, where both
+            // leaves fit, it reports World, the first, as its place, which would turn the folded
+            // leaf to World. The router alone says which leaf is in front.)
             // Folded again: the leaf he last acted in is the one in front.
             .onChange(of: two) { shown = router.place.tab }
             // Both in view, World follows the conversation: the page his words just went to
@@ -151,7 +167,8 @@ struct Leaves: View {
         .overlay {
             if router.focus { FocusScreen().ignoresSafeArea().transition(.opacity) }
         }
-        // Each world has its own conversation, and its own place kept (`Router.enter`).
+        // Each world has its own conversations, and its own place kept (`Router.enter`): it opens
+        // in the conversation he was last in.
         .task(id: library.world.id) {
             companion.loadWorldConversations(in: library)
             let conversation = library.lastWorldConversation ?? companion.worldConversations.first?.page ?? UUID()
@@ -213,24 +230,56 @@ struct Leaves: View {
         .onChange(of: router.focus) { _, focus in router.focusControls = focus }
     }
 
-    /// World's leading edge, folded: a swipe right from it goes back, as iOS's Back does from
-    /// a screen's edge: along World's trail, and from its front page to Talk, which lies to its
-    /// left. The margin's width, where nothing of a page stands; VoiceOver goes back by its own
-    /// gesture (`underRunningHead`) and turns by the column's button.
-    private var edgeBack: some View {
+    /// An edge of World, the margin's width, where nothing of a page stands: a swipe in from it.
+    /// From the leading edge, a swipe right goes back along World's trail, as iOS's Back does;
+    /// from the trailing edge, folded, a swipe left brings Talk in from the right, where it lies.
+    /// VoiceOver goes back by its own gesture (`underRunningHead`) and turns by the column's button.
+    private func edge(_ side: HorizontalEdge) -> some View {
         Color.clear
             .frame(width: Spacing.margin)
             .frame(maxHeight: .infinity)
             .contentShape(.rect)
             .gesture(DragGesture(minimumDistance: Spacing.row).onEnded { drag in
-                let across = drag.translation.width
+                let across = side == .leading ? drag.translation.width : -drag.translation.width
                 guard across > Spacing.section, across > abs(drag.translation.height) else { return }
                 withAnimation(.smooth(duration: Motion.standard)) {
-                    if router.place.world.isEmpty { router.turn(to: .talk) } else { router.back() }
+                    switch side {
+                    case .leading: if !router.place.world.isEmpty { router.back() }
+                    case .trailing: router.turn(to: .talk)
+                    }
                 }
             })
             .accessibilityHidden(true)
     }
+
+    /// A sideways swipe on Talk: right, World comes in from the left (folded); left, the
+    /// conversations come out from the right, following the finger (`ConversationsDrawer`).
+    /// Only a swipe more across than down: the conversation still scrolls under it.
+    private func talkSwipe(two: Bool) -> some Gesture {
+        DragGesture(minimumDistance: Spacing.row)
+            .onChanged { drag in
+                let (across, down) = (drag.translation.width, drag.translation.height)
+                guard router.editing == nil, !router.focus, !router.conversationsOpen,
+                      across < 0, -across > 1.5 * abs(down) else { return }
+                drawerPull = -across
+            }
+            .onEnded { drag in
+                let (across, down) = (drag.translation.width, drag.translation.height)
+                let pulled = drawerPull
+                withAnimation(.smooth(duration: Motion.standard)) {
+                    drawerPull = 0
+                    guard router.editing == nil, !router.focus, abs(across) > 1.5 * abs(down) else { return }
+                    if across < 0, pulled > Spacing.section { router.conversationsOpen = true }
+                    if across > Spacing.section, !two, !router.conversationsOpen { router.turn(to: .world) }
+                }
+            }
+    }
+
+    /// How far a swipe on Talk has pulled the conversations out, before they're open.
+    @State private var drawerPull: CGFloat = 0
+    /// How wide the drawer of conversations is, at most: Talk beside it keeps `talkPeeks`.
+    private static let drawerWidth: CGFloat = 340
+    private static let talkPeeks: CGFloat = 56
 
     /// Where the words of his newest message went, once they have been read into his pages: the
     /// first page they reached that is still there. Only what was read just now counts, so
@@ -251,7 +300,7 @@ struct Leaves: View {
     /// How lately a message must have been read for World to turn to where it went, in seconds.
     private static let justNow: TimeInterval = 30
 
-    /// Talk: the world's one conversation, once it has been found.
+    /// Talk: the world's conversation in front, once it has been found.
     @ViewBuilder private var talk: some View {
         if let id = router.conversation {
             CompanionPanel(worldConversation: id)

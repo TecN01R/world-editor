@@ -1,13 +1,15 @@
 import SwiftUI
+import DesignTokens
 import WriterCore
 
 /// The Duo's column (docs/design.md, The two leaves): the strip at the display's trailing edge that
 /// iOS keeps in every pose, where the clock is, and where iOS itself puts a bar's buttons, one
 /// under another from under the clock. The app's few controls that aren't words of his stand
-/// there, placed by iOS: folded, the other leaf; New Page; and iOS's own overflow menu with
-/// the rest. (The column stood empty, the controls crowded into the box and the foot of the
-/// front page; Kevin, 2026-11-29: "The UI also makes horrible use of the side area on the
-/// Duo".) Hidden in Focus mode, as every bar is.
+/// there, placed by iOS: folded, the other leaf; the conversations (`ConversationsDrawer`);
+/// and iOS's own overflow menu with the rest, New Conversation and New Page first. Three, as
+/// many as the folded column holds over the keyboard. (The column stood empty, the controls
+/// crowded into the box and the foot of the front page; Kevin, 2026-11-29: "The UI also makes
+/// horrible use of the side area on the Duo".) Hidden in Focus mode, as every bar is.
 struct ColumnBar: ViewModifier {
     @Environment(Library.self) private var library
     @Environment(Companion.self) private var companion
@@ -19,8 +21,8 @@ struct ColumnBar: ViewModifier {
         content
             .toolbar {
                 if !two {
-                    // The other leaf: how he turns, folded (the leaves no longer turn by a swipe,
-                    // which a row's own swipe to delete needs).
+                    // The other leaf, folded: it turns there as the swipes do (`Leaves`), and
+                    // shows where the other leaf lies.
                     let toWorld = router.place.tab == .talk
                     ToolbarItem(placement: .primaryAction) {
                         Button(toWorld ? "World" : "Talk", systemImage: toWorld ? Symbols.world : Symbols.talk) {
@@ -30,11 +32,19 @@ struct ColumnBar: ViewModifier {
                     }
                 }
                 ToolbarItem(placement: .primaryAction) {
-                    Button("New Page", systemImage: Symbols.newPage, action: newPage)
-                        .keyboardShortcut("n")
+                    Button("Conversations", systemImage: Symbols.conversations) {
+                        withAnimation(.smooth(duration: Motion.standard)) {
+                            router.turn(to: .talk)
+                            router.conversationsOpen.toggle()
+                        }
+                    }
+                    .accessibilityHint("Your conversations, and a new one")
                 }
                 // iOS's own overflow menu ("More"), in the order a reader needs them.
                 ToolbarItemGroup(placement: .secondaryAction) {
+                    Button("New Conversation", systemImage: Symbols.newConversation) { router.open(conversation: UUID()) }
+                    Button("New Page", systemImage: Symbols.newPage, action: newPage)
+                        .keyboardShortcut("n")
                     Button("Connections", systemImage: Symbols.connections) { open(.connections) }
                     if !library.recentlyDeleted.isEmpty {
                         Button("Recently Deleted", systemImage: Symbols.delete) { open(.recentlyDeleted) }
