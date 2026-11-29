@@ -27,6 +27,8 @@ public enum Radius {
     public static let card = 16.0
     /// A bubble: the author's message.
     public static let bubble = 20.0
+    /// A drawer's inner corners, as iOS rounds a sheet's.
+    public static let sheet = 28.0
 }
 
 /// The few fixed sizes shared parts are built to, in points.

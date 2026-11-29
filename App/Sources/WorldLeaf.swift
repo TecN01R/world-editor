@@ -2,13 +2,14 @@ import SwiftUI
 import DesignTokens
 import WriterCore
 
-/// World (docs/design.md, World): his world as it stands, the right-hand leaf. It shows the end
-/// of World's trail (`Router.place`): with no trail the front page, then whatever he has turned
-/// to from it: a page, Connections, Recently Deleted. Each of those has a line at its head that
-/// leads back the way he came (`RunningHead`).
+/// World (docs/design.md, World): the page open, the left-hand leaf. It shows the end of
+/// World's trail (`Router.place`): a page, and whatever he has turned to from it: another page,
+/// Connections, Recently Deleted. Each has a line at its head that leads back the way he came,
+/// and from the first to all his pages (`RunningHead`, `PagesDrawer`). The trail is empty only
+/// where the world has no pages (`Leaves.openSomePage`), and then says so.
 ///
-/// The screens are laid one over another as he turns to them, as pushed screens are: the front
-/// page always at the bottom, then the screen in front and the one it came from, so going back
+/// The screens are laid one over another as he turns to them, as pushed screens are: the empty
+/// state always at the bottom, then the screen in front and the one it came from, so going back
 /// uncovers a screen that is where he left it. A screen he turns to comes in from the trailing
 /// edge and goes back out by it; another page taking a page's place pushes it out by the
 /// leading edge. With Reduce Motion they fade.
@@ -28,7 +29,11 @@ struct WorldLeaf: View {
         // shows: every screen here is then under something.
         let allCovered = router.focus || !inFront
         ZStack {
-            FrontPage()
+            // No page open yet: the world has none. (Where it has any, one is always open:
+            // the drawer of pages lists them all, `Leaves`.)
+            EmptyState(missing: "No Pages Yet", fills: "They are made from what you say in the conversation.")
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .readingColumn()
                 .covered(allCovered || !trail.isEmpty)
             // Only the last two are kept as screens: a page under others is set again at every
             // change to the world, and a trail may be forty long (`Place.longestTrail`).
@@ -41,7 +46,12 @@ struct WorldLeaf: View {
                     // words just went to, beside the conversation): the new one in from the
                     // trailing edge, the old one out by the leading edge.
                     .transition(reduceMotion ? .opacity : .asymmetric(insertion: .move(edge: .trailing), removal: .move(edge: .leading)))
-                    .underRunningHead(name(before: depth, in: trail), scroll: scroll) { router.back() }
+                    // Back the way he came; from the first, all his pages (the drawer from the left).
+                    .underRunningHead(name(before: depth, in: trail), scroll: scroll) {
+                        withAnimation(.smooth(duration: Motion.standard)) {
+                            if depth == 0 { router.toggle(.pages) } else { router.back() }
+                        }
+                    }
                     .lookBackground()   // over the screen it came from
                     .covered(allCovered || depth != trail.count - 1)
                     .zIndex(Double(depth + 1))
@@ -74,7 +84,7 @@ struct WorldLeaf: View {
     }
 
     /// Where back leads from the screen at `depth` of the trail: the screen before it, by name;
-    /// from the first, the front page, which goes by the world's.
+    /// from the first, all his pages, which go by the world's.
     private func name(before depth: Int, in trail: [Place.WorldRoute]) -> RunningHead.Name {
         guard depth > 0 else { return .his(Typeset.printed(library.world.name)) }
         switch trail[depth - 1] {

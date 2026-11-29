@@ -59,7 +59,7 @@ SHEET_BAR = "Nav bar"
 PANNING = ("connections",)
 # Scenes whose open part is iOS's own, laid out by iOS: its overflow menu (rows 42 pt tall) and a
 # row swiped open (the row slid past the screen's edge, its action buttons iOS's size).
-IOS_OWNS = ("world-more", "world-swipe")
+IOS_OWNS = ("world-more", "talk-more", "pages-swipe")
 # Test screens for the Duo (App/Sources/Scenes/Probes.swift): not the app's, so not checked.
 PROBE = "probe-"
 

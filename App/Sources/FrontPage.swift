@@ -2,15 +2,17 @@ import SwiftUI
 import DesignTokens
 import WriterCore
 
-/// World's front page (docs/design.md, World): the world at a glance, set as a book's contents
-/// (Kevin, 2026-11-27, of a list with a Types section: "This looks awful and not inviting or
-/// relaxing or frictionless"). Its name, as a title, which is the menu of worlds; then his pages
-/// under each kind, the kind most lately added to first (`WorldContents`): a page's name, and
-/// under it one line of his own writing, with a dot while it has grown since he last opened it.
-/// New Page, Connections and Recently Deleted are in the Duo's column (`ColumnBar`). iOS's own
-/// plain list, so a page is deleted by swiping it or holding it; the box under the leaves finds
-/// one by its name.
+/// All his pages, in the drawer from the left (`PagesDrawer`): the world at a glance, set as a
+/// book's contents (Kevin, 2026-11-27, of a list with a Types section: "This looks awful and not
+/// inviting or relaxing or frictionless"). Its name, as a title, which is the menu of worlds;
+/// New Page, Connections and Recently Deleted; then his pages under each kind, the kind most
+/// lately added to first (`WorldContents`): a page's name, and under it one line of his own
+/// writing, with a dot while it has grown since he last opened it. iOS's own plain list, so a
+/// page is renamed or deleted by swiping it or holding it; the box under the leaves finds one
+/// by its name.
 struct FrontPage: View {
+    /// Opens a screen chosen here in the page's leaf, and puts the drawer away (`PagesDrawer`).
+    let choose: (Place.WorldRoute) -> Void
     @Environment(Library.self) private var library
     @Environment(Companion.self) private var companion
     @Environment(Router.self) private var router
@@ -24,6 +26,9 @@ struct FrontPage: View {
     @State private var deleting: PageType?
     @State private var newName = ""
     @State private var editingFields: PageType?
+    /// A page being renamed from its row.
+    @State private var renamingPage: WriterCore.Document?
+    @State private var pageName = ""
 
     var body: some View {
         let sections = WorldContents(pages: library.pages, schema: library.schema, grown: grown).sections
@@ -32,8 +37,16 @@ struct FrontPage: View {
                 WorldMenu(renamingWorld: $renamingWorld, deletingWorld: $deletingWorld,
                           worldName: $worldName, worldError: $worldError)
             }
-            // Where a page's title is, under the line at its head.
-            .contentsRow(above: Sizing.minimumTarget + PageMetrics.aboveTitle, below: Spacing.gap)
+            .contentsRow(above: Spacing.section, below: 0)
+            // What the drawer makes, as the conversations' does; then the world's own screens.
+            DrawerHead.make("New Page", symbol: Symbols.newPage, action: newPage)
+                .contentsRow(above: Spacing.gap, below: 0)
+            DrawerHead.make("Connections", symbol: Symbols.connections) { choose(.connections) }
+                .contentsRow(above: 0, below: 0)
+            if !library.recentlyDeleted.isEmpty {
+                DrawerHead.make("Recently Deleted", symbol: Symbols.delete) { choose(.recentlyDeleted) }
+                    .contentsRow(above: 0, below: Spacing.row)
+            }
             if sections.isEmpty {
                 // (Not the conversation's own line over again: unfolded, that stands beside this.)
                 EmptyState(missing: "No Pages Yet", fills: "They are made from what you say in the conversation.")
@@ -78,6 +91,12 @@ struct FrontPage: View {
             Text(Self.deletingTypeMessage(pages: library.pageCount(ofType: kind.id)))
         }
         .sheet(item: $editingFields) { TypeFieldsSheet(type: $0.id) }
+        .alert("Rename Page", isPresented: Binding { renamingPage != nil } set: { if !$0 { renamingPage = nil } },
+               presenting: renamingPage) { page in
+            TextField("Title", text: $pageName)
+            Button("Cancel", role: .cancel) {}
+            Button("Rename") { library.rename(page: page.id, to: pageName) }
+        }
     }
 
     /// When his words last went into each page, from every conversation of the world: what he
@@ -89,24 +108,40 @@ struct FrontPage: View {
 
     /// A page: its name and how it begins, as print sets them. All of its name (`displayTitle`):
     /// the row wraps it, to two lines and then an ellipsis, or to as many as it takes at the
-    /// accessibility text sizes. Tapped, World turns to it; swiped, or held and deleted, it goes
-    /// to Recently Deleted.
+    /// accessibility text sizes. Tapped, it opens in the page's leaf; swiped or held, it is
+    /// renamed, or deleted to Recently Deleted.
     private func row(_ page: WriterCore.Document) -> some View {
-        Button { router.follow(to: page.id) } label: {
+        Button { choose(.page(page.id)) } label: {
             EntityRow(name: Typeset.printed(page.displayTitle), line: Typeset.printed(page.preview),
                       isNew: library.unseen.contains(page.id))
         }
         .buttonStyle(.plain)
         .contentsRow()
+        // Swiped or held, as a conversation is in its drawer (Kevin, 2026-11-29: "Both can be
+        // managed the same way").
         .swipeActions {
             Button("Delete", systemImage: Symbols.delete, role: .destructive) { library.delete(page.id) }
                 .swipeAction(deletes: true)
+            Button("Rename", systemImage: Symbols.rename) { rename(page) }
+                .swipeAction()
         }
-        // Held, as a note in Notes is held (Kevin, 2026-11-29: "there's no long press").
         .contextMenu {
-            Button("Open", systemImage: Symbols.open) { router.follow(to: page.id) }
+            Button("Rename\u{2026}", systemImage: Symbols.rename) { rename(page) }
             Button("Delete", systemImage: Symbols.delete, role: .destructive) { library.delete(page.id) }
         }
+    }
+
+    private func rename(_ page: WriterCore.Document) {
+        pageName = page.title
+        renamingPage = page
+    }
+
+    /// A new page, in the page's leaf, open ready to write on: the keyboard in its title.
+    private func newPage() {
+        library.newPage()
+        guard let page = library.selection else { return }
+        choose(.page(page))
+        router.editing = page
     }
 
     /// The heading over a section: its kind in the plural; over the pages of no kind, "Other

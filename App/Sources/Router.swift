@@ -31,8 +31,10 @@ final class Router {
     /// tapped in the conversation, or the words landing beside it): where the page is read,
     /// those words are brought into view (`EntryView`), which takes this back.
     var revealing: UUID?
-    /// The list of the world's conversations is over Talk (`ConversationsDrawer`).
-    var conversationsOpen = false
+    /// A drawer is out (docs/design.md, The two leaves): all his pages from the left, all his
+    /// conversations from the right. One at a time.
+    enum Drawer: Sendable { case pages, conversations }
+    var drawer: Drawer?
 
     /// The world `place` is kept under; nil in a scene, which keeps nothing.
     private var world: String?
@@ -63,9 +65,10 @@ final class Router {
     // MARK: Moving
 
     /// Turns to `page` from outside World: what his words did in the conversation, a name the
-    /// box found, a result from outside the app. Back from it is the front page. With `atWords`,
+    /// box found, a result from outside the app: the one screen on World's trail. With `atWords`,
     /// it is turned to for the words a message put there, and is read at them (`revealing`).
     func show(page: UUID, atWords: Bool = false) {
+        drawer = nil
         if page != self.page { editing = nil }
         place.reveal(page: page)
         if atWords, editing == nil { revealing = page }
@@ -92,7 +95,15 @@ final class Router {
         place.open(route)
     }
 
-    /// Back the way he came in World, at last to the front page.
+    /// Turns to one of World's own screens chosen from all his pages: a new trail, its Back
+    /// the drawer again (as `show(page:)` is for a page).
+    func begin(at route: Place.WorldRoute) {
+        editing = nil
+        place.world = [route]
+        turn(to: .world)
+    }
+
+    /// Back the way he came in World. With nothing left, `Leaves` opens some page.
     func back() {
         editing = nil
         place.back()
@@ -100,14 +111,19 @@ final class Router {
 
     /// The leaf in front where one shows at a time.
     func turn(to leaf: Place.Tab) {
-        if leaf == .world { conversationsOpen = false }
+        drawer = nil
         place.tab = leaf
     }
 
-    /// Talk shows the world's conversation `id`, in front, the list of conversations closed: one
+    /// Opens `drawer`, or closes it where it's out.
+    func toggle(_ drawer: Drawer) {
+        self.drawer = self.drawer == drawer ? nil : drawer
+    }
+
+    /// Talk shows the world's conversation `id`, in front, the drawers closed: one
     /// chosen from it, or a new one (a new id, which is a conversation once something is said).
     func open(conversation id: UUID) {
-        conversationsOpen = false
+        drawer = nil
         place.talk = [.conversation(id)]
         place.tab = .talk
     }

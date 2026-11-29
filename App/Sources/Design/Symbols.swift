@@ -22,6 +22,8 @@ enum Symbols {
     /// The two leaves (`ColumnBar`).
     static let talk = "bubble.left"
     static let world = "book"
+    /// All his pages (the drawer from the left).
+    static let pages = "books.vertical"
     /// The world's conversations, and a new one.
     static let conversations = "bubble.left.and.bubble.right"
     static let newConversation = "square.and.pencil"

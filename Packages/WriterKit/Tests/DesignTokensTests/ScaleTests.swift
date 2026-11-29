@@ -16,7 +16,7 @@ final class ScaleTests: XCTestCase {
     }
 
     func testCornersGrowWithWhatTheyRound() {
-        XCTAssertEqual([Radius.chip, Radius.card, Radius.bubble], [12, 16, 20])
+        XCTAssertEqual([Radius.chip, Radius.card, Radius.bubble, Radius.sheet], [12, 16, 20, 28])
     }
 
     func testFixedSizes() {

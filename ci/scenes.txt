@@ -31,14 +31,17 @@ talk-filing          | core | closed open | default large          | -scene talk
 talk-composing       | full | closed open | default                | -scene talk-composing
 talk-long            | full | closed open | default                | -scene talk-long
 talk-finding         | core | closed open | default large          | -scene talk-finding
-talk-to-world        | core | closed      | default                | -scene talk | World
+talk-to-page-leaf    | core | closed      | default                | -scene talk | Page
 talk-to-page         | core | closed open | default                | -scene talk-failed | Map of the Coast
-world-to-talk        | core | closed      | default                | -scene world | Talk
-world-to-page        | core | closed      | default                | -scene world | Mara, Keeps the lighthouse.
+world-to-talk        | core | closed      | default                | -scene world | Conversation
+pages-to-page        | core | closed      | default                | -scene pages-drawer | Mara, Keeps the lighthouse.
 world-more           | core | closed open | default                | -scene world | More
 talk-conversations   | core | closed open | default large          | -scene talk-conversations
 talk-to-conversations | core | closed open | default               | -scene talk | Conversations
-world-swipe          | core | closed open | default                | -scene world | swipe:Mara, Keeps
+pages-drawer         | core | closed open | default large          | -scene pages-drawer
+page-to-pages        | core | closed open | default                | -scene page-read | Pages
+talk-more            | core | closed      | default                | -scene talk | More
+pages-swipe          | core | closed open | default                | -scene pages-drawer | swipe:Mara, Keeps
 page-back            | core | closed      | default                | -scene page-read | Back to Breakwater
 page-tap-to-edit     | core | closed open | default                | -scene page-read-notes | Writing
 

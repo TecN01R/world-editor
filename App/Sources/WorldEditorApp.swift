@@ -537,6 +537,18 @@ final class Library {
         }
     }
 
+    /// Gives page `id` a new title, from the drawer of pages (his words; links to it follow).
+    func rename(page id: UUID, to title: String) {
+        let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !title.isEmpty, let i = pages.firstIndex(where: { $0.id == id }), pages[i].title != title else { return }
+        pages[i].title = title
+        let page = pages[i]
+        scheduleSave(page)
+        for j in pages.indices where j != i && pages[j].retitleLinks(to: page.id, as: page.heading) {
+            scheduleSave(pages[j])
+        }
+    }
+
     private func discardIfEmpty(_ id: UUID) {
         guard let page = pages.first(where: { $0.id == id }), page.isEmpty else { return }
         // A blank page you've talked through with the companion is kept; its
