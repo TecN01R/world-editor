@@ -54,7 +54,7 @@ A picture is only a first pass at motion and behaviour: what a still can't show 
 ## What a still can't show
 
 Checked by hand in the simulator's run or on the phone, and by UI tests as they are added:
-- The column's first button turns between Talk and World, folded, sliding across; in Talk a swipe right brings World in and a swipe left pulls the conversations out, following the finger; in World a row swiped left, or held, deletes it, a swipe in from the trailing edge goes to Talk, and one from the leading edge goes back along the trail; the line at a page's head goes back the way he came.
+- The column's first button turns between Talk and World, folded, sliding across; in Talk a swipe right brings World in and a swipe left pulls the conversations out, following the finger; in World a row swiped left, from anywhere on it, or held, deletes it; a flick left on a page goes to Talk; a swipe in from the leading edge goes back along the trail; the line at a page's head goes back the way he came.
 - The drawer of conversations: a tap beside it or a swipe back closes it; a conversation tapped opens; renaming and deleting from a swipe or a hold.
 - Each leaf keeps its place when the other is in front; the app reopens where he left off.
 - Unfolded, World turns to the page his words went to as they land, and the page scrolls to them; sending from World, folded, turns to Talk.

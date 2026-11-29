@@ -278,13 +278,20 @@ struct Box: View {
                     .role(.chip)
                     .strikethrough(leftOut, color: .ink2)
                     .lineLimit(1)
+                    .truncationMode(.tail)
+                    .frame(maxWidth: Self.longestChip, alignment: .leading)   // a long title cut short, in the box's row
             }
+            .frame(minHeight: Sizing.minimumTarget)   // a touch target tall
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Goes with your message: \(page.displayName)")
         .accessibilityValue(leftOut ? "Left out" : "Included")
         .accessibilityHint(leftOut ? "Sends it with your next message" : "Leaves it out of your next message")
     }
+
+    /// How wide the page's name over the field may run before it's cut short: the folded
+    /// column's width less the eye and the capsule's ends.
+    private static let longestChip: CGFloat = 260
 
     /// One waiting file's capsule.
     private func waiting<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {

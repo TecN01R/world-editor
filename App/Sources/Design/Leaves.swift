@@ -93,11 +93,9 @@ struct Leaves: View {
                             if two { Self.fade.frame(height: Self.footFade).ignoresSafeArea(edges: .bottom) }
                         }
                         .overlay(alignment: .leading) {
-                            if router.editing == nil, !router.focus { edge(.leading) }
+                            if router.editing == nil, !router.focus { edgeBack }
                         }
-                        .overlay(alignment: .trailing) {
-                            if !two, router.editing == nil, !router.focus { edge(.trailing) }
-                        }
+                        .simultaneousGesture(worldSwipe(two: two))
                         .id(Place.Tab.world)
                     // Talk is hidden while it isn't in front and otherwise left alone: saying "not
                     // hidden" of a leaf is handed down to every element in it, over what each says
@@ -127,7 +125,8 @@ struct Leaves: View {
             // (Kevin, 2026-11-29: "I can't seem to delete anything by swiping because it just
             // changes to chat"). In Talk, which has no rows, a swipe right brings World in from
             // the left and a swipe left pulls the conversations out from the right
-            // (`talkSwipe`); in World, a swipe from either edge (`edge`). Turned by the router,
+            // (`talkSwipe`); in World, a flick left on a page (`worldSwipe`), and a swipe in from
+            // the leading edge goes back (`edgeBack`). Turned by the router,
             // the row slides to the leaf. SwiftUI hands this down to every scroll view inside:
             // each leaf turns it back on for its own.
             .scrollDisabled(true)
@@ -224,33 +223,47 @@ struct Leaves: View {
         #if DEBUG
         .sceneShows(.changes) { router.showing = .changes }   // a scene's (Scenes/), as a tap would
         .sceneShows(.instructions) { router.showing = .instructions }
+        .sceneShows(.conversations) { router.conversationsOpen = true }
         .sceneShows(.focusControls, $router.focusControls)
         #endif
         // Entering Focus mode, its controls show and then fade on their usual timer.
         .onChange(of: router.focus) { _, focus in router.focusControls = focus }
     }
 
-    /// An edge of World, the margin's width, where nothing of a page stands: a swipe in from it.
-    /// From the leading edge, a swipe right goes back along World's trail, as iOS's Back does;
-    /// from the trailing edge, folded, a swipe left brings Talk in from the right, where it lies.
-    /// VoiceOver goes back by its own gesture (`underRunningHead`) and turns by the column's button.
-    private func edge(_ side: HorizontalEdge) -> some View {
+    /// World's leading edge, the margin's width, where nothing of a page stands: a swipe right
+    /// in from it goes back along World's trail, as iOS's Back does from a screen's edge.
+    /// VoiceOver goes back by its own gesture (`underRunningHead`).
+    private var edgeBack: some View {
         Color.clear
             .frame(width: Spacing.margin)
             .frame(maxHeight: .infinity)
             .contentShape(.rect)
             .gesture(DragGesture(minimumDistance: Spacing.row).onEnded { drag in
-                let across = side == .leading ? drag.translation.width : -drag.translation.width
-                guard across > Spacing.section, across > abs(drag.translation.height) else { return }
-                withAnimation(.smooth(duration: Motion.standard)) {
-                    switch side {
-                    case .leading: if !router.place.world.isEmpty { router.back() }
-                    case .trailing: router.turn(to: .talk)
-                    }
-                }
+                let across = drag.translation.width
+                guard across > Spacing.section, across > abs(drag.translation.height), !router.place.world.isEmpty else { return }
+                withAnimation(.smooth(duration: Motion.standard)) { router.back() }
             })
             .accessibilityHidden(true)
     }
+
+    /// A flick left on a page in World, folded, brings Talk in from the right, where it lies.
+    /// Only on a page: on the front page and in Recently Deleted a swipe left is a row's, to
+    /// delete it, wherever it starts (a strip at the trailing edge took the row's swipe in the
+    /// render of 2026-11-29: a thumb starts there), and Talk is the column's first button. Only a
+    /// flick, quick and more across than down, so dragging over his words to select them never
+    /// turns the leaf.
+    private func worldSwipe(two: Bool) -> some Gesture {
+        DragGesture(minimumDistance: Spacing.row).onEnded { drag in
+            let (across, down) = (drag.translation.width, drag.translation.height)
+            guard !two, router.editing == nil, !router.focus, case .page? = router.place.world.last,
+                  across < -Spacing.section, -across > 1.5 * abs(down),
+                  drag.predictedEndTranslation.width < Self.flick * across else { return }
+            withAnimation(.smooth(duration: Motion.standard)) { router.turn(to: .talk) }
+        }
+    }
+
+    /// How much further than it went a swipe must be thrown to be a flick.
+    private static let flick: CGFloat = 2
 
     /// A sideways swipe on Talk: right, World comes in from the left (folded); left, the
     /// conversations come out from the right, following the finger (`ConversationsDrawer`).

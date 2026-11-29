@@ -35,9 +35,9 @@ talk-to-world        | core | closed      | default                | -scene talk
 talk-to-page         | core | closed open | default                | -scene talk-failed | Map of the Coast
 world-to-talk        | core | closed      | default                | -scene world | Talk
 world-to-page        | core | closed      | default                | -scene world | Mara, Keeps the lighthouse.
-world-to-new-page    | core | closed      | default                | -scene world-empty | New Page
 world-more           | core | closed open | default                | -scene world | More
-talk-conversations   | core | closed open | default large          | -scene talk | Conversations
+talk-conversations   | core | closed open | default large          | -scene talk-conversations
+talk-to-conversations | core | closed open | default               | -scene talk | Conversations
 world-swipe          | core | closed open | default                | -scene world | swipe:Mara, Keeps
 page-back            | core | closed      | default                | -scene page-read | Back to Breakwater
 page-tap-to-edit     | core | closed open | default                | -scene page-read-notes | Writing

@@ -57,6 +57,9 @@ STOCK_SIZED_LABELS = {"Date Picker", "Sheet Grabber"}
 SHEET_BAR = "Nav bar"
 # Scenes whose content is a canvas that pans both ways: what's off its sides is only out of view.
 PANNING = ("connections",)
+# Scenes whose open part is iOS's own, laid out by iOS: its overflow menu (rows 42 pt tall) and a
+# row swiped open (the row slid past the screen's edge, its action buttons iOS's size).
+IOS_OWNS = ("world-more", "world-swipe")
 # Test screens for the Duo (App/Sources/Scenes/Probes.swift): not the app's, so not checked.
 PROBE = "probe-"
 
@@ -105,7 +108,7 @@ BACK_TO = "Back to "
 EXIT_FOCUS = "Exit Focus"
 
 
-def check(tree, pans=False, pose=None):
+def check(tree, pans=False, pose=None, ios_owns=False):
     elements = flatten(tree)
     if not elements:
         return ["no elements"]
@@ -125,6 +128,12 @@ def check(tree, pans=False, pose=None):
         turned = reach > width * 1.2 and reach <= height + 1
     if turned:
         width, height = height, width
+
+    def leaf_width(x):
+        """The width of the leaf an element at `x` is in: unfolded, two leaves meet on the
+        fold, and a list's row as wide as its leaf is a row, not text off the margin."""
+        fold = width / 2
+        return width if width < 900 else (fold if x < fold - 1 else width - fold)
 
     # The keyboard, when it's up: everything from its prediction bar down is iOS's.
     labels = {e.get("AXLabel") for e, _ in elements if e.get("type") == "Button"}
@@ -181,9 +190,9 @@ def check(tree, pans=False, pose=None):
         showing = y < height and y + h > 0
         # (An unlabelled picture larger than the screen on every side is iOS's own, behind a sheet.)
         backdrop = kind == "Image" and not labelled and x < 0 and y < 0 and x + w > width and y + h > height
-        if showing and not pans and not backdrop and (x < -1 or x + w > width + 1):
+        if showing and not pans and not ios_owns and not backdrop and (x < -1 or x + w > width + 1):
             found.append(f"rule 3: {kind} “{name(e)}” runs off the side of the screen, {where(e)} (screen {width:.0f}×{height:.0f})")
-        elif showing and not pans and kind in TEXT and x < MARGIN - 0.5 and w < 0.8 * width:
+        elif showing and not pans and not ios_owns and kind in TEXT and x < MARGIN - 0.5 and w < 0.8 * leaf_width(x):
             # (A list's row is one element as wide as the list, its text inset within it.)
             found.append(f"rule 3: {kind} “{name(e)}” starts {x:.0f} pt from the edge, inside the {MARGIN} pt margin")
 
@@ -198,7 +207,7 @@ def check(tree, pans=False, pose=None):
         # (Not on the canvas that pans and zooms, Connections: it opens with the whole web in
         # view, its cards a picture where they're smaller than a touch target; a tap anywhere
         # brings that place to full size, where a card is a button again.)
-        if kind in CONTROLS and not stock and not pans and e.get("enabled", True) and rounded not in seen_targets:
+        if kind in CONTROLS and not stock and not pans and not ios_owns and e.get("enabled", True) and rounded not in seen_targets:
             seen_targets.add(rounded)
             if w < TARGET - 0.5 or h < TARGET - 0.5:
                 found.append(f"rule 9: {kind} “{name(e)}” is {w:.0f}×{h:.0f}, under {TARGET} pt, {where(e)}")
@@ -423,7 +432,8 @@ def main(root):
                        if not p.name.endswith(".metrics.json") and not p.name.startswith(PROBE)):
         scenes += 1
         try:
-            found = check(json.loads(path.read_text()), pans=path.stem.startswith(PANNING), pose=path.parent.name)
+            found = check(json.loads(path.read_text()), pans=path.stem.startswith(PANNING), pose=path.parent.name,
+                          ios_owns=path.stem.startswith(IOS_OWNS))
         except (ValueError, KeyError, TypeError) as error:
             found = [f"tree unreadable: {error}"]
         for line in found:

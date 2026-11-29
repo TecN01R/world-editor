@@ -19,7 +19,7 @@ struct LaunchScene: Sendable {
 
     /// What the scene presents after the first frame, from the view that presents it.
     enum Shows: Hashable, Sendable {
-        case changes, instructions, typeFields, field, fieldTimeline, focusControls
+        case changes, instructions, typeFields, field, fieldTimeline, focusControls, conversations
     }
 
     var name: String
@@ -198,6 +198,7 @@ struct LaunchScene: Sendable {
         case "focus-long": focus(oneLongParagraph)
         // Sheets. A page's fields ask for theirs from Edit mode; the sheet takes the keyboard
         // down, so those scenes leave it down.
+        case "talk-conversations": scene.shows = .conversations
         case "sheet-changes": scene.shows = .changes
         case "sheet-instructions": scene.shows = .instructions
         case "sheet-type-fields": page(ID.mara, .edit); scene.shows = .typeFields
