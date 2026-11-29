@@ -106,6 +106,19 @@ struct CompanionPanel: View {
         }
         // Sent from the box (`Box`): the conversation comes to its end, and the reply grows below.
         .onChange(of: router.sent) { scrollToEnd() }
+        // The box growing takes the room the conversation's end was in (a second line typed in
+        // it; at the large text sizes, its taller field arriving once the conversation is
+        // already laid out): the end comes up with it, where he was at the end. A change of
+        // size otherwise keeps the conversation's top where it is (`.sizeChanges`, above), and
+        // the last of a reply was left behind the box in two unfolded pictures of the third
+        // render (2026-11-29), with nothing to say it was there.
+        .onScrollGeometryChange(for: EndOfTalk.self) { geometry in
+            let shows = geometry.containerSize.height - geometry.contentInsets.top - geometry.contentInsets.bottom
+            let foot = geometry.contentOffset.y + geometry.containerSize.height - geometry.contentInsets.bottom
+            return EndOfTalk(shows: shows, atEnd: foot >= geometry.contentSize.height - Spacing.gap)
+        } action: { was, now in
+            if now.shows < was.shows, was.atEnd { position.scrollTo(edge: .bottom) }
+        }
         // The keyboard coming up for the box takes the room the conversation's end was in: the
         // end comes up with it, as in Messages (first render of the two leaves, 2026-11-28: the
         // box rose over the middle of the conversation). Not for a page's own keyboard.
@@ -561,6 +574,12 @@ struct CompanionPanel: View {
     private func scrollToEnd() {
         withAnimation { position.scrollTo(edge: .bottom) }
     }
+}
+
+/// How much of the conversation shows, and whether its end is in it (`CompanionPanel`'s scroll).
+private struct EndOfTalk: Equatable {
+    var shows: CGFloat
+    var atEnd: Bool
 }
 
 /// A note under a reply that opens to show more, as the companion's thought does: iOS's

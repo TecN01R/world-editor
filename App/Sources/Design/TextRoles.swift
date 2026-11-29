@@ -68,20 +68,24 @@ enum Role {
     }
 
     /// The role's font at the current text size.
-    var font: UIFont {
+    var font: UIFont { font(at: nil) }
+
+    /// The role's font at the text size `traits` have; at the app's own where they're nil.
+    func font(at traits: UITraitCollection?) -> UIFont {
         let numbers = numbers
         let system = UIFont.systemFont(ofSize: numbers.size, weight: numbers.weight.uiKit)
         let newYork = numbers.face == .newYork ? system.fontDescriptor.withDesign(.serif) : nil
         let base = newYork.map { UIFont(descriptor: $0, size: numbers.size) } ?? system
-        return UIFontMetrics(forTextStyle: numbers.scalesAs.uiKit).scaledFont(for: base)
+        return UIFontMetrics(forTextStyle: numbers.scalesAs.uiKit).scaledFont(for: base, compatibleWith: traits)
     }
 
-    /// Baseline to baseline at the current text size, on a whole pixel of a screen with
-    /// `displayScale` of them to the point (0, UIKit's "unspecified", leaves it unrounded). Nil
-    /// for `writing`, whose line height follows its column (`ReadingType`).
-    func lineHeight(displayScale: CGFloat) -> CGFloat? {
+    /// Baseline to baseline at the current text size (or the one `traits` have), on a whole
+    /// pixel of a screen with `displayScale` of them to the point (0, UIKit's "unspecified",
+    /// leaves it unrounded). Nil for `writing`, whose line height follows its column
+    /// (`ReadingType`).
+    func lineHeight(displayScale: CGFloat, at traits: UITraitCollection? = nil) -> CGFloat? {
         guard let lineHeight = numbers.lineHeight else { return nil }
-        let scaled = UIFontMetrics(forTextStyle: numbers.scalesAs.uiKit).scaledValue(for: lineHeight)
+        let scaled = UIFontMetrics(forTextStyle: numbers.scalesAs.uiKit).scaledValue(for: lineHeight, compatibleWith: traits)
         return scaled.onPixel(of: displayScale)
     }
 
@@ -116,14 +120,18 @@ extension View {
 
 private struct RoleStyle: ViewModifier {
     let role: Role
-    /// Read so a new text size sets the text again at that size.
+    /// The text size where this text stands: its font and line are made for that size, not for
+    /// whatever size UIKit holds current while the screen is being laid out. (In a sheet's list
+    /// a page's name was measured at one size and drawn at another, and lost its end: third
+    /// render, 2026-11-29.)
     @Environment(\.dynamicTypeSize) private var textSize
     @Environment(\.displayScale) private var displayScale
 
     func body(content: Content) -> some View {
+        let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(textSize))
         content
-            .font(Font(role.font))
-            .lineHeight(role.lineHeight(displayScale: displayScale).map { .exact(points: $0) })
+            .font(Font(role.font(at: traits)))
+            .lineHeight(role.lineHeight(displayScale: displayScale, at: traits).map { .exact(points: $0) })
             .foregroundStyle(Color(uiColor: role.color))
     }
 }
