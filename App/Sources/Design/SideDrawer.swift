@@ -54,6 +54,11 @@ struct SideDrawer<Content: View>: View {
                     if pushed > width / 3 { close() } else { withAnimation(motion) { pushed = 0 } }
                 })
         }
+        // Put away, it lets go of touches at once, though it's still sliding out: its dimming
+        // covers the display, and held a swipe on the leaves for as long as it took to go
+        // (Kevin, 2026-11-29: "a perceptible delay between a drawer closing and being able to
+        // swipe"). Being pulled out, the finger is the leaf's.
+        .allowsHitTesting(open)
         .accessibilityAddTraits(.isModal)   // nothing under it is VoiceOver's while it's out
         .accessibilityAction(.escape, close)
     }
@@ -97,14 +102,32 @@ struct DrawerHead: View {
 
     /// One of a drawer's own rows: what it makes, or one of the world's own screens.
     static func make(_ title: LocalizedStringKey, symbol: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Label(title, systemImage: symbol)
-                .role(.body)
-                .foregroundStyle(.ink)
-                .frame(maxWidth: .infinity, minHeight: Sizing.minimumTarget, alignment: .leading)
-                .contentShape(.rect)
+        Button(action: action) { MakeRow(title: title, symbol: symbol) }
+            .buttonStyle(.plain)
+    }
+}
+
+/// The symbol and the words side by side, the words wrapping beside it, each symbol in a column
+/// of one width so the words line up. (iOS's `Label` in a drawer's row measured its words at one
+/// text size and drew them at another, cutting "New Page" to "New P" at the large size: renders,
+/// 2026-11-29.)
+private struct MakeRow: View {
+    let title: LocalizedStringKey
+    let symbol: String
+    @ScaledMetric(relativeTo: .body) private var symbolColumn = Spacing.block + Spacing.tight
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: Spacing.row) {
+            Image(systemName: symbol)
+                .frame(width: symbolColumn)
+                .accessibilityHidden(true)
+            Text(title)
+                .fixedSize(horizontal: false, vertical: true)
         }
-        .buttonStyle(.plain)
+        .role(.body)
+        .foregroundStyle(.ink)
+        .frame(maxWidth: .infinity, minHeight: Sizing.minimumTarget, alignment: .leading)
+        .contentShape(.rect)
     }
 }
 
