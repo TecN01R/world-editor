@@ -33,7 +33,7 @@ A picture is only a first pass at motion and behaviour: what a still can't show 
 
 **Reading** (crops and the reported measurements)
 13. Line height is what the line's length calls for (docs/design.md, Reading): 1.40 times the type size folded and 1.47 unfolded at the default text size, down to 1.30 on very short lines, as drawn: the check measures the step between baselines in the picture as well as reading the app's own figures, which once said 26.67 pt under lines drawn 24.7 apart.
-14. A line holds about 36 to 40 characters folded and 60 to 66 unfolded (the median of full lines), never over 68 by that measure; one line of narrow letters may run longer.
+14. A line holds about 36 to 40 characters in a leaf, folded or unfolded (each leaf's column is about 350 pt), and 60 to 66 where the writing has the whole display, in Focus mode (the median of full lines), never over 68 by that measure; one line of narrow letters may run longer.
 15. Ragged right; no stack of three hyphens; no single short word alone on a last line where pushing out could avoid it.
 16. Punctuation as print sets it: curly quotes, true dashes, ellipses.
 17. Read and Edit agree: the title and kind sit within 1 pt of each other, the writing starts as far under the title, and it is set in the same column, type size and line height (its lines may break at different words where reading shows print's punctuation).
