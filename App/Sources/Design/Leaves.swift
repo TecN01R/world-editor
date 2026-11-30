@@ -66,14 +66,14 @@ struct Leaves: View {
             // the conversation a third of the way across with the page's edge beside it (Kevin's
             // screenshot, 2026-11-29: "This happens when I open the right drawer sometimes").
             let front = shown ?? router.place.tab
-            let menuWidth = RevealsMenus.width(across)
+            let reach = RevealsMenus.travel(across)
             HStack(alignment: .top, spacing: 0) {
                 // Where one leaf shows, the other is out of VoiceOver's way as well as out of
                 // sight. (World says so of its own screens: said of the leaf from here, nothing
                 // its screens say of themselves is heard, `covered`.)
                 WorldLeaf(inFront: two || router.place.tab == .world)
                     .frame(width: worldWidth)
-                    .simultaneousGesture(leafSwipe(on: .world, two: two, leafWidth: worldWidth, menuWidth: menuWidth))
+                    .simultaneousGesture(leafSwipe(on: .world, two: two, leafWidth: worldWidth, reach: reach))
                     // Unfolded, the leaf he touches is the one he's looking at (`ColumnBar`).
                     .simultaneousGesture(TapGesture().onEnded { if two { router.place.tab = .world } })
                 // Talk is hidden while it isn't in front and otherwise left alone: saying "not
@@ -83,7 +83,7 @@ struct Leaves: View {
                 talk
                     .frame(width: talkWidth)
                     .zIndex(1)
-                    .simultaneousGesture(leafSwipe(on: .talk, two: two, leafWidth: talkWidth, menuWidth: menuWidth))
+                    .simultaneousGesture(leafSwipe(on: .talk, two: two, leafWidth: talkWidth, reach: reach))
                     .simultaneousGesture(TapGesture().onEnded { if two { router.place.tab = .talk } })
                     .accessibilityHidden(true, isEnabled: !two && router.place.tab != .talk)
             }
@@ -206,7 +206,7 @@ struct Leaves: View {
     /// on the display, not on the leaf, which moves under the finger (measured on the leaf, the
     /// two fed each other and the reveal juddered). Connections pans under the finger: there
     /// only a flick outward brings his pages out. No row is swiped (docs/design.md, The two leaves).
-    private func leafSwipe(on leaf: Place.Tab, two: Bool, leafWidth: CGFloat, menuWidth: CGFloat) -> some Gesture {
+    private func leafSwipe(on leaf: Place.Tab, two: Bool, leafWidth: CGFloat, reach: CGFloat) -> some Gesture {
         // Which way is toward the leaf's own edge, where its drawer is.
         let outward: CGFloat = leaf == .world ? 1 : -1
         let pans = { leaf == .world && router.place.world.last == .connections }
@@ -237,8 +237,8 @@ struct Leaves: View {
                         withAnimation(motion) { router.drawer = .pages }
                     }
                 } else if outward * across > 0 {
-                    let opens = Settle.goesOn(across, drag, toward: outward, half: menuWidth / 2)
-                    let animation = Settle.fromFinger(outward * speed, over: (opens ? menuWidth : 0) - outward * across,
+                    let opens = Settle.goesOn(across, drag, toward: outward, half: reach / 2)
+                    let animation = Settle.fromFinger(outward * speed, over: (opens ? reach : 0) - outward * across,
                                                       reduceMotion: reduceMotion)
                     withAnimation(animation) {
                         swipe.pages = 0
