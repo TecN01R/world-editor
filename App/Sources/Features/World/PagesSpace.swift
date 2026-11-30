@@ -164,12 +164,16 @@ struct PagesSpace: View {
 }
 
 /// A page as a card in Pages, as Claude shows an artifact: its name in his words' face with the
-/// dot while it's new, its kind, and the first lines of his writing on it (the picture of it,
-/// once there are pictures). Content, on iOS's raised grey, not glass.
+/// dot while it's new, its kind, and the first lines of his writing on it, as many as fit (the
+/// picture of it, once there are pictures). Every card the same size, as Claude's and ChatGPT's
+/// are (Kevin, 2026-11-30: "why are these cards all different sizes?"), growing only with the
+/// text size. iOS has no card: the app's own, on iOS's raised grey, in a stock grid.
 struct PageCard: View {
     let page: WriterCore.Document
     let kind: String?
     var isNew = false
+    /// How tall every card is: its name, its kind and a few lines of writing.
+    @ScaledMetric(relativeTo: .body) private var height: CGFloat = 220
 
     /// The narrowest a card is: two across folded, three or more unfolded.
     static let narrowest: CGFloat = 160
@@ -179,13 +183,12 @@ struct PageCard: View {
             EntityRow(name: Typeset.printed(page.displayName), line: kind, isNew: isNew)
             Text(Typeset.printed(opening))
                 .role(.line)
-                .lineLimit(5)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            Spacer(minLength: 0)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)   // as many lines as fit
         }
         .multilineTextAlignment(.leading)
         .padding(Spacing.inset)
-        .frame(maxWidth: .infinity, minHeight: PageCard.narrowest, alignment: .topLeading)
+        .frame(maxWidth: .infinity, alignment: .topLeading)
+        .frame(height: height)
         .background(.raised, in: .rect(cornerRadius: Radius.card, style: .continuous))
         .contentShape(.rect(cornerRadius: Radius.card, style: .continuous))
         .accessibilityElement(children: .combine)
