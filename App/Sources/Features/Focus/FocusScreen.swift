@@ -3,17 +3,17 @@ import SwiftUI
 import UIKit
 import DesignTokens
 
-/// Focus mode over both leaves (docs/design.md; docs/focus-mode.md), shown by `Leaves` across
-/// the whole display while `Router.focus` is on: the writing, one paragraph to a page, and its
+/// Focus mode over everything (docs/design.md; docs/focus-mode.md), shown by `AppShell` across
+/// the whole display while `Navigator.focus` is on: the writing, one paragraph to a page, and its
 /// two controls drawn over it at the top trailing corner, Exit Focus and Done. They show on
-/// entering and then fade; a tap outside the text brings them back (`Router.focusControls`,
+/// entering and then fade; a tap outside the text brings them back (`Navigator.focusControls`,
 /// kept by `FocusEditor`). VoiceOver users always have them: hidden, they couldn't be reached.
 ///
 /// Focus is for writing: the keyboard is up throughout. Exit Focus goes back to the page being
 /// edited, which takes the keyboard over (`PageEditor`); Done, or the keyboard going away by
 /// any other means, leaves Focus and Edit both, and the page is read again.
 struct FocusScreen: View {
-    @Environment(Router.self) private var router
+    @Environment(Navigator.self) private var navigator
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     /// How much of the writing's page lies outside the display's safe area at each edge (the
     /// Duo's column for the clock, the home indicator): the page fills the display, and the
@@ -21,9 +21,9 @@ struct FocusScreen: View {
     @State private var outside = EdgeInsets()
 
     var body: some View {
-        @Bindable var router = router
-        let showsControls = router.focusControls || voiceOver
-        FocusEditor(showsControls: $router.focusControls, outside: $outside)
+        @Bindable var navigator = navigator
+        let showsControls = navigator.focusControls || voiceOver
+        FocusEditor(showsControls: $navigator.focusControls, outside: $outside)
             .overlay(alignment: .topTrailing) {
                 FocusControls(exitFocus: exitFocus, done: done)
                     .padding(Spacing.inset)
@@ -36,14 +36,14 @@ struct FocusScreen: View {
             // Focus is for writing, so the keyboard going down (Done, or swiped away) leaves it (Kevin).
             .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in leave() }
             // And Edit ending by any other way takes Focus with it.
-            .onChange(of: router.editing) { _, editing in
-                if editing == nil { router.focus = false }
+            .onChange(of: navigator.editing) { _, editing in
+                if editing == nil { navigator.focus = false }
             }
     }
 
     /// Back to the page being edited, the keyboard still up.
     private func exitFocus() {
-        withAnimation(.smooth(duration: Motion.standard)) { router.focus = false }
+        withAnimation(.smooth(duration: Motion.standard)) { navigator.focus = false }
     }
 
     /// Closes the keyboard (the iPhone keyboard has no key for it), which leaves Focus.
@@ -55,10 +55,10 @@ struct FocusScreen: View {
     /// Out of Focus and of Edit together, so the page under it is read and doesn't take the
     /// keyboard back.
     private func leave() {
-        guard router.focus else { return }
+        guard navigator.focus else { return }
         withAnimation(.smooth(duration: Motion.standard)) {
-            router.editing = nil
-            router.focus = false
+            navigator.editing = nil
+            navigator.focus = false
         }
     }
 }

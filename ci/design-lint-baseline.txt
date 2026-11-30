@@ -25,4 +25,3 @@ App/Sources/Features/Talk/ChangesView.swift
 App/Sources/Features/Talk/CompanionInstructions.swift
 App/Sources/Features/Talk/CompanionPanel.swift
 App/Sources/Features/World/WorldMapView.swift
-App/Sources/Shell/ColumnBar.swift

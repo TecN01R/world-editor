@@ -20,7 +20,7 @@ struct FieldValueView: View {
     }
 
     @Environment(Library.self) private var library
-    @Environment(Router.self) private var router
+    @Environment(Navigator.self) private var navigator
     let field: FieldDefinition
     @Binding var value: FieldValue?
     let focused: FocusState<UUID?>.Binding
@@ -91,7 +91,7 @@ struct FieldValueView: View {
                 // least the ones with a link"). Read or edited, the same menu.
                 dropdown(page, current: name) {
                     if let id = page.wrappedValue, let name {
-                        Button("Open \(Typeset.printed(name))", systemImage: Symbols.open) { router.follow(to: id) }
+                        Button("Open \(Typeset.printed(name))", systemImage: Symbols.open) { navigator.follow(to: id) }
                     }
                 } options: {
                     Text("None").tag(UUID?.none)

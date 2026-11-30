@@ -4,21 +4,14 @@ import UIKit
 import DesignTokens
 import WriterCore
 
-/// The box (docs/design.md, The box): the one row at the foot of the display, the same on
-/// every leaf. It is how he talks, how he finds, and how he goes anywhere (Kevin, 2026-11-24:
-/// "companion always at the bottom"; "I like search at the very bottom at all times"): **+**
-/// (something for it to see or read), the field, and Send. As he types, the pages whose names
-/// begin with it stand over the field.
+/// The field at the foot of a conversation (docs/design.md, The field): **+** (something for
+/// it to see or read), the field, and Send.
 struct Box: View {
     @Environment(Library.self) private var library
     @Environment(Companion.self) private var companion
-    @Environment(Router.self) private var router
+    @Environment(Navigator.self) private var navigator
     @Environment(\.dynamicTypeSize) private var textSize
     @State private var message = ""
-    /// The field has the keyboard. A drawer coming out takes it away, as ChatGPT's and Claude's
-    /// do (Kevin, 2026-11-30: "the input should not remain selected and the keyboard should
-    /// collapse when the sidebar opens").
-    @FocusState private var typing: Bool
     /// Files chosen to go with the next message (`AttachedFile`), and why one couldn't be read.
     @State private var attached: [Conversation.Attached] = []
     @State private var attaching = false
@@ -39,7 +32,6 @@ struct Box: View {
         // Always there, on every leaf: while the model isn't on the phone yet it still finds
         // his pages, and Send waits for the download the conversation shows.
         VStack(alignment: .leading, spacing: Spacing.gap) {
-            found
             waitingFiles
             GlassEffectContainer {
                 HStack(alignment: .bottom, spacing: Spacing.gap) {
@@ -55,11 +47,8 @@ struct Box: View {
         } message: {
             Text(unreadable ?? "")
         }
-        .readingColumn()   // under the leaf's column
+        .readingColumn()   // under the conversation's column
         .padding(.vertical, Spacing.inset)
-        .onChange(of: router.drawer) { _, drawer in
-            if drawer != nil { typing = false }
-        }
     }
 
     /// The model is on the phone.
@@ -72,7 +61,10 @@ struct Box: View {
     private var round: CGFloat { min(height, Sizing.largestBarButton) }
 
     /// What the conversation is about: the world as a whole (a stand-in page, `Library.worldSubject`).
-    private var subject: WriterCore.Document? { router.conversation.map(library.worldSubject) }
+    /// Which conversation it sends to.
+    let about: Talk
+
+    private var subject: WriterCore.Document? { about.subject(in: library) }
 
     // MARK: The field
 
@@ -85,7 +77,6 @@ struct Box: View {
             .font(Font(Role.writing.font))
             .foregroundStyle(.ink)
             .lineLimit(1...6)
-            .focused($typing)
             .padding(.horizontal, Spacing.inset)
             .padding(.vertical, Spacing.gap)
             .frame(minHeight: height)
@@ -95,8 +86,7 @@ struct Box: View {
 
     /// Send, at the row's end: white with a dark arrow once it can send, as ChatGPT's Send;
     /// until then plain glass with a faint arrow, as the other round button is. (Dimming the
-    /// white one didn't show: the glass was as bright at 40%; second render, 2026-11-28.) The
-    /// leaves turn in the Duo's column (`ColumnBar`), so the field keeps one width throughout.
+    /// white one didn't show: the glass was as bright at 40%; second render, 2026-11-28.)
     private var last: some View {
         Button(action: send) {
             Image(systemName: Symbols.send)
@@ -129,48 +119,7 @@ struct Box: View {
         companion.answer(message, attached: attached, page: subject, in: library)
         message = ""
         attached = []
-        router.turn(to: .talk)
-        router.sent += 1
-    }
-
-    // MARK: Finding
-
-    /// The pages whose names begin with what he's typing, or with its last word (`Finding`):
-    /// a name tapped turns World to that page.
-    @ViewBuilder private var found: some View {
-        let pages = Finding.pages(for: message, in: library.pagesAtRest)
-        if !pages.isEmpty {
-            // As many as fit across the box, best first: the row never runs past its end.
-            ViewThatFits(in: .horizontal) {
-                ForEach((1...pages.count).reversed(), id: \.self) { count in
-                    HStack(spacing: Spacing.gap) {
-                        ForEach(pages.prefix(count)) { page in name(of: page) }
-                    }
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .transition(.opacity)
-        }
-    }
-
-    /// A page the box found, by its name: tapped, World turns to it. A long name is cut short,
-    /// so one name always fits.
-    private func name(of page: WriterCore.Document) -> some View {
-        Button {
-            if Finding.isOnlySearch(message, for: page) { message = "" }
-            router.show(page: page.id)
-        } label: {
-            Text(page.displayName)
-                .role(.chip)
-                .lineLimit(1)
-                .truncationMode(.tail)
-                .padding(.horizontal, Spacing.row)
-                .frame(minHeight: height)
-                .contentShape(.capsule)
-        }
-        .buttonStyle(.plain)
-        .glassEffect(.regular.interactive(), in: .capsule)
-        .accessibilityHint("Opens this page")
+        navigator.sent += 1
     }
 
     // MARK: The + menu

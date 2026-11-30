@@ -2,21 +2,17 @@ import SwiftUI
 import DesignTokens
 import WriterCore
 
-/// Recently Deleted, one of World's own screens (docs/design.md, World), reached from the
-/// drawer of pages (`PagesDrawer`) or the page's More, in the Duo's column (`ColumnBar`): its title where a page has one, then the pages he deleted, newest first,
-/// each kept for 30 days. Tapping one offers to recover it or delete it now, and so does
-/// holding it.
+/// Recently Deleted (docs/design.md, Pages and a page), pushed from Pages' menu: the pages he
+/// deleted, newest first, each kept for 30 days. Tapping one offers to recover it or delete it
+/// now, and so do holding it and swiping it.
 struct RecentlyDeleted: View {
     @Environment(Library.self) private var library
-    @Environment(Router.self) private var router
+    @Environment(Navigator.self) private var navigator
     /// The page whose choices (recover, delete now) are showing.
     @State private var choosing: WriterCore.Document?
 
     var body: some View {
         List {
-            // Where a page's title is, under the line at the screen's head.
-            ScreenTitle("Recently Deleted")
-                .contentsRow(above: PageMetrics.aboveTitle, below: Spacing.row)
             ForEach(library.recentlyDeleted) { row($0) }
             // A row as the pages are, not the list's footer: iOS rules a footer off, past the
             // column's edge, and there are no rules between rows here.
@@ -25,9 +21,10 @@ struct RecentlyDeleted: View {
                 .contentsRow(above: Spacing.inset, below: Spacing.inset)
         }
         .contentsList()
+        .navigationTitle("Recently Deleted")
         // The last of them recovered or gone: nothing to stay for, so back the way he came.
         .onChange(of: library.recentlyDeleted.isEmpty, initial: true) { _, empty in
-            if empty, router.place.world.last == .recentlyDeleted { router.back() }
+            if empty, navigator.path.last == .recentlyDeleted { navigator.back() }
         }
     }
 
@@ -45,9 +42,11 @@ struct RecentlyDeleted: View {
         .buttonStyle(.plain)
         .accessibilityHint("Recover it, or delete it now")
         .contentsRow()
-        // Held, the same two (Kevin, 2026-11-29: "there's no long press"). Never swiped: a
-        // swipe on a page's screen turns the leaves ("We can't have the delete swipe in the menu
-        // anymore because it fights the gesture").
+        // Held or swiped, the same two (Kevin, 2026-11-29: "there's no long press").
+        .swipeActions {
+            Button("Delete Now", systemImage: Symbols.delete, role: .destructive) { choosing = page }
+            Button("Recover", systemImage: Symbols.recover) { library.recover(page.id) }
+        }
         .contextMenu {
             Button("Recover", systemImage: Symbols.recover) { library.recover(page.id) }
             Button("Delete Now", systemImage: Symbols.delete, role: .destructive) { choosing = page }

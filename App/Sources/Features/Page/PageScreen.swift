@@ -1,0 +1,95 @@
+import SwiftUI
+import DesignTokens
+import WriterCore
+
+/// A page (docs/design.md, Pages and a page): read, or edited where he tapped it. Edit means the
+/// keyboard is up on the same page, nothing moved; the keyboard leaving ends it (`PageEditor`).
+/// Pushed over a space, with iOS's own Back; or beside a conversation, as Claude opens an
+/// artifact beside its chat, with Close and Expand.
+struct PageScreen: View {
+    @Environment(Library.self) private var library
+    @Environment(Navigator.self) private var navigator
+    let page: UUID
+    /// Beside a conversation (the inspector), not pushed over a space.
+    var beside = false
+    /// How far down the page he is, the same read and edited.
+    @State private var scroll = PageScroll()
+    /// Where the keyboard starts: what he tapped. Nil until he has (a scene opens a page in
+    /// Edit mode, and its keyboard waits for a tap).
+    @State private var start: EditStart?
+
+    var body: some View {
+        ZStack {
+            // The page being edited is the library's open page, which its editor writes to
+            // (`AppShell` keeps the navigator's page and the library's in step).
+            if navigator.editing == page, library.selection == page {
+                // In Focus mode the writing is over everything (`FocusScreen`). Stepping into it
+                // and out of it fades, so the keyboard is handed straight from the one editor to
+                // the other and never goes down between them.
+                if !navigator.focus {
+                    EditorView(start: start, scroll: scroll) {
+                        withAnimation(.smooth(duration: Motion.standard)) { navigator.focus = true }
+                    }
+                    .transition(.opacity)
+                }
+            } else if let document = library.page(page)?.document {
+                // By its id, so a page under another is never shown with that one's contents.
+                EntryView(page: document, scroll: scroll) { tapped in
+                    start = tapped
+                    navigator.editing = page
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .surfaceBackground()
+        .toolbar { bar }
+        // Back from Focus mode the keyboard is in the writing, wherever Edit began.
+        .onChange(of: navigator.focus, initial: true) { _, focus in
+            if focus { start = .writing }
+        }
+        // A name in a page is followed, in the same place, so Back retraces the way he came.
+        .environment(\.openURL, OpenURLAction { [navigator] url in
+            guard let id = RichText.page(url) else { return .systemAction }
+            navigator.follow(to: id)
+            return .handled
+        })
+    }
+
+    @ToolbarContentBuilder private var bar: some ToolbarContent {
+        if beside {
+            ToolbarItem(placement: .cancellationAction) {
+                Button("Close", systemImage: Symbols.close) { navigator.closeBeside() }
+            }
+            ToolbarItem(placement: .primaryAction) {
+                Button("Expand", systemImage: Symbols.expand) {
+                    withAnimation(.smooth(duration: Motion.standard)) { navigator.expand() }
+                }
+            }
+        }
+        if navigator.navigation.talkingAbout != page {
+            ToolbarItem(placement: .primaryAction) {
+                Button("Talk About This Page", systemImage: Symbols.talk) { navigator.talk(about: page) }
+            }
+        }
+        ToolbarItemGroup(placement: .secondaryAction) {
+            Button("Edit", systemImage: Symbols.edit) { navigator.editing = page }
+                .disabled(navigator.editing == page)
+            Button("Delete Page", systemImage: Symbols.delete, role: .destructive) { library.delete(page) }
+        }
+    }
+}
+
+/// The page, or the pages followed from it, beside a conversation: a stack of its own, so a
+/// name followed there is pushed there and its Back retraces it.
+struct PageBeside: View {
+    @Environment(Navigator.self) private var navigator
+    let first: UUID
+
+    var body: some View {
+        @Bindable var navigator = navigator
+        NavigationStack(path: $navigator.besideTrail) {
+            PageScreen(page: first, beside: true)
+                .navigationDestination(for: UUID.self) { PageScreen(page: $0, beside: true) }
+        }
+    }
+}

@@ -1,0 +1,185 @@
+import SwiftUI
+import DesignTokens
+import WriterCore
+
+/// Pages (docs/design.md, Pages and a page), as Claude's Artifacts and ChatGPT's Space: tabs
+/// across the top, All and one for each kind; every page as a card, the one most lately added to
+/// first; a search field at the foot. A card opens its page, pushed.
+struct PagesSpace: View {
+    @Environment(Library.self) private var library
+    @Environment(Companion.self) private var companion
+    @Environment(Navigator.self) private var navigator
+    @State private var query = ""
+    @State private var renaming: PageType?
+    @State private var deleting: PageType?
+    @State private var newName = ""
+    @State private var editingFields: PageType?
+    @State private var renamingPage: WriterCore.Document?
+    @State private var pageName = ""
+
+    var body: some View {
+        let contents = WorldContents(pages: library.pagesAtRest, schema: library.schema, grown: grown)
+        let kinds = contents.sections.compactMap(\.kind)
+        let kind = kinds.first { $0.id == navigator.kind }
+        let pages = (kind.flatMap { k in contents.sections.first { $0.kind?.id == k.id }?.pages } ?? contents.latestFirst)
+            .filter { query.isEmpty || $0.heading.localizedStandardContains(query) || $0.preview.localizedStandardContains(query) }
+        ScrollView {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: PageCard.narrowest), spacing: Spacing.gap)], spacing: Spacing.gap) {
+                ForEach(pages) { card($0) }
+            }
+            .padding(Spacing.margin)
+        }
+        .overlay {
+            if contents.latestFirst.isEmpty {
+                EmptyState(missing: "No Pages Yet", fills: "They are made from what you say in the conversation.")
+                    .readingColumn()
+            } else if pages.isEmpty, !query.isEmpty {
+                ContentUnavailableView.search(text: query)
+            }
+        }
+        .safeAreaBar(edge: .top) {
+            if !kinds.isEmpty { tabs(kinds) }
+        }
+        .surfaceBackground()
+        .navigationTitle("Pages")
+        .searchable(text: $query, prompt: "Pages")
+        .toolbar { bar(kind) }
+        .renameAlert("Rename Type", presenting: $renaming, name: $newName) { kind, typed in
+            let name = typed.trimmingCharacters(in: .whitespaces)
+            if !name.isEmpty { library.renameType(kind.id, to: name) }
+        }
+        .confirmationDialog("Delete \u{201C}\(deleting?.name ?? "")\u{201D}?",
+                            isPresented: Binding { deleting != nil } set: { if !$0 { deleting = nil } },
+                            titleVisibility: .visible, presenting: deleting) { kind in
+            Button("Delete Type", role: .destructive) {
+                navigator.kind = nil
+                library.deleteType(kind.id)
+            }
+        } message: { kind in
+            Text(Self.deletingTypeMessage(pages: library.pageCount(ofType: kind.id)))
+        }
+        .sheet(item: $editingFields) { TypeFieldsSheet(type: $0.id) }
+        .renameAlert("Rename Page", presenting: $renamingPage, name: $pageName, field: "Title") { page, title in
+            library.rename(page: page.id, to: title)
+        }
+    }
+
+    /// All, and a tab for each kind, the kind most lately added to first; sideways when there
+    /// are more than fit.
+    private func tabs(_ kinds: [PageType]) -> some View {
+        ScrollView(.horizontal) {
+            Picker("Kind", selection: Binding { navigator.kind } set: { navigator.kind = $0 }) {
+                Text("All").tag(UUID?.none)
+                ForEach(kinds) { Text(Self.plural($0.name)).tag(Optional($0.id)) }
+            }
+            .pickerStyle(.segmented)
+            .fixedSize()
+            .padding(.horizontal, Spacing.margin)
+        }
+        .scrollIndicators(.hidden)
+        .padding(.vertical, Spacing.tight)
+    }
+
+    @ToolbarContentBuilder private func bar(_ kind: PageType?) -> some ToolbarContent {
+        ToolbarItem(placement: .primaryAction) {
+            Button("New Page", systemImage: Symbols.newPage, action: newPage)
+        }
+        ToolbarItemGroup(placement: .secondaryAction) {
+            if !library.recentlyDeleted.isEmpty {
+                Button("Recently Deleted", systemImage: Symbols.delete) { navigator.push(.recentlyDeleted) }
+            }
+            // The kind shown, its own options.
+            if let kind {
+                Section(Self.plural(kind.name)) {
+                    Button("Edit Fields\u{2026}", systemImage: Symbols.fields) { editingFields = kind }
+                    Button("Rename\u{2026}", systemImage: Symbols.rename) {
+                        newName = kind.name
+                        renaming = kind
+                    }
+                    Button("Delete\u{2026}", systemImage: Symbols.delete, role: .destructive) { deleting = kind }
+                }
+            }
+        }
+    }
+
+    private func card(_ page: WriterCore.Document) -> some View {
+        Button { navigator.push(.page(page.id)) } label: {
+            PageCard(page: page, kind: library.type(of: page)?.name, isNew: library.unseen.contains(page.id))
+        }
+        .buttonStyle(.plain)
+        .contextMenu {
+            Button("Rename\u{2026}", systemImage: Symbols.rename) {
+                pageName = page.title
+                renamingPage = page
+            }
+            Button("Delete", systemImage: Symbols.delete, role: .destructive) { library.delete(page.id) }
+        }
+    }
+
+    /// When his words from the conversations last went into each page.
+    private var grown: [UUID: Date] {
+        FilingRecord.grown(by: ([companion.conversation] + companion.others + companion.worldConversations)
+            .lazy.flatMap(\.turns).compactMap(\.filed))
+    }
+
+    /// A new page, opened ready to write on, the keyboard in its title.
+    private func newPage() {
+        library.newPage()
+        guard let page = library.selection else { return }
+        navigator.push(.page(page))
+        navigator.editing = page
+    }
+
+    /// "Characters" for Character: a kind's name as its tab's, its pages in the plural.
+    static func plural(_ name: String) -> String {
+        var morphology = Morphology()
+        morphology.number = .plural
+        var text = AttributedString(name)
+        text.inflect = InflectionRule(morphology: morphology)
+        return String(text.inflected().characters)
+    }
+
+    private static func deletingTypeMessage(pages count: Int) -> String {
+        switch count {
+        case 0: "No pages use it."
+        case 1: "1 page uses it. It\u{2019}ll have no type; its field values stay saved."
+        default: "\(count) pages use it. They\u{2019}ll have no type; their field values stay saved."
+        }
+    }
+}
+
+/// A page as a card in Pages, as Claude shows an artifact: its name in his words' face with the
+/// dot while it's new, its kind, and the first lines of his writing on it (the picture of it,
+/// once there are pictures). Content, on iOS's raised grey, not glass.
+struct PageCard: View {
+    let page: WriterCore.Document
+    let kind: String?
+    var isNew = false
+
+    /// The narrowest a card is: two across folded, three or more unfolded.
+    static let narrowest: CGFloat = 160
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Spacing.tight) {
+            EntityRow(name: Typeset.printed(page.displayName), line: kind, isNew: isNew)
+            Text(Typeset.printed(opening))
+                .role(.line)
+                .lineLimit(5)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Spacer(minLength: 0)
+        }
+        .multilineTextAlignment(.leading)
+        .padding(Spacing.inset)
+        .frame(maxWidth: .infinity, minHeight: PageCard.narrowest, alignment: .topLeading)
+        .background(.raised, in: .rect(cornerRadius: Radius.card, style: .continuous))
+        .contentShape(.rect(cornerRadius: Radius.card, style: .continuous))
+        .accessibilityElement(children: .combine)
+        .accessibilityHint("Opens this page")
+    }
+
+    /// How his writing on it begins: its first few paragraphs, run together.
+    private var opening: String {
+        page.paragraphs.lazy.map { $0.text.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+            .prefix(3).joined(separator: " ")
+    }
+}

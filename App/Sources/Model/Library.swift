@@ -28,7 +28,7 @@ final class Library {
     }
 
     /// The pages as they were when editing last paused (`restsAfter`): what shows many pages at
-    /// once reads these (the drawer of pages, under the card; Connections; the box's finds), so
+    /// once reads these (Pages, Connections, the sidebar's search), so
     /// typing in a page doesn't draw them again at every key.
     private(set) var pagesAtRest: [WriterCore.Document] = []
     @ObservationIgnored private var resting: Task<Void, Never>?
@@ -71,7 +71,7 @@ final class Library {
     }
 
     /// Pages the companion made or added to that the author hasn't opened since: marked on the
-    /// front page, in Connections and under Mentioned In until they do, so each arrives as a new
+    /// Pages, in Connections and under Mentioned In until they do, so each arrives as a new
     /// part of the world (Kevin, 2026-11-27, of watching the world grow as the pull to come
     /// back: "Yes, that"). Kept per world.
     var unseen: Set<UUID> = [] {
@@ -182,7 +182,7 @@ final class Library {
     func filingPrompt(for page: WriterCore.Document, aboutWorld: Bool, asked: String?, message: String,
                       focus: [UUID] = [], saidBefore: String? = nil) -> FilingPrompt {
         aboutWorld ? FilingPrompt(world: pages, schema: schema, asked: asked, message: message, focus: focus, saidBefore: saidBefore)
-                   : FilingPrompt(open: page, pages: pages, schema: schema, asked: asked, message: message)
+                   : FilingPrompt(open: page, pages: [page], schema: schema, asked: asked, message: message)   // that page alone
     }
 
     /// The words of his to show on the pages they went to (their placements): those his last
@@ -205,15 +205,21 @@ final class Library {
     ///   this one only adds.
     /// - Parameter focus: in a conversation about the whole world, who they were last
     ///   talking about, as the model was told (`filingPrompt`).
+    /// - Parameter alone: from a page's own conversation, which files into that page alone and
+    ///   makes no other (docs/design.md, The shell).
     func file(_ filings: Filings, message: String, on page: UUID, again: FilingRecord? = nil,
-              sent: (values: [UUID: FieldValue], title: String)? = nil, late: Bool = false, focus: [UUID] = []) -> FilingRecord {
-        var pages = pages, schema = schema
+              sent: (values: [UUID: FieldValue], title: String)? = nil, late: Bool = false, focus: [UUID] = [],
+              alone: Bool = false) -> FilingRecord {
+        let all = pages
+        var pages = alone ? all.filter { $0.id == page } : all, schema = schema
         let open = pages.first { $0.id == page }
         let seen = again?.seen ?? sent?.values ?? open?.values ?? [:]
         let seenTitle = again.map { $0.seenTitle } ?? sent?.title ?? open?.title
         var record = Filer.file(filings, message: message, open: page, pages: &pages, schema: &schema,
                                 replaceable: { p, field, was in p == page ? seen[field] == was : again == nil },
-                                renames: seenTitle != nil && seenTitle == open?.title, late: late, focus: focus)
+                                renames: seenTitle != nil && seenTitle == open?.title, late: late, focus: focus,
+                                makes: !alone)
+        if alone, let changed = pages.first { pages = all.map { $0.id == changed.id ? changed : $0 } }
         record.seen = seen
         record.seenTitle = seenTitle
         record.date = Date()
@@ -430,7 +436,7 @@ final class Library {
     /// "1 page", "2 pages".
     private static func count(_ n: Int, _ thing: String) -> String { "\(n) \(thing)\(n == 1 ? "" : "s")" }
 
-    /// Reads a world from disk. No page opens: its conversation is in front (`Leaves`).
+    /// Reads a world from disk. No page opens: its conversation is in front (`AppShell`).
     private func load(_ world: World) {
         self.world = world
         unseen = Set((UserDefaults.standard.stringArray(forKey: perWorld("unseen")) ?? []).compactMap(UUID.init))
@@ -568,7 +574,7 @@ final class Library {
         if page.heading != heading { retitleLinks(to: page) }
     }
 
-    /// Gives page `id` a new title, from the drawer of pages (his words; links to it follow).
+    /// Gives page `id` a new title, from Pages (his words; links to it follow).
     func rename(page id: UUID, to title: String) {
         let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !title.isEmpty, let model = models[id], model.document.title != title else { return }

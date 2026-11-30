@@ -33,14 +33,14 @@ final class Companion {
     /// or sent back to the model (its makers' advice).
     private(set) var thoughts: [String: String] = [:]
     /// The page World shows beside the conversation, or showed last where one leaf shows at a
-    /// time (`Router.page`): the page he is looking at. It goes with his message to the reply,
+    /// time (`Navigator.page`): the page he is looking at. It goes with his message to the reply,
     /// as the open page did when each page had a conversation of its own (Kevin, 2026-11-26:
     /// "obviously the companion should get the open page's text"; 2026-11-29: "The
     /// conversation isn't context aware based on the page I'm on?").
     var inView: UUID? {
         didSet { if inView != oldValue { leavesOutInView = false } }   // another page: with the message again
     }
-    /// He has said to leave the page in view out of his next messages (the chip over the box,
+    /// He has said to leave the page in view out of his next messages (the chip over the field,
     /// as VS Code's current file is left out; Kevin, 2026-11-29: "Like you know in VS Code it
     /// shows the context you could do that for the page you're on"). Until another page is in view.
     var leavesOutInView = false
@@ -50,7 +50,7 @@ final class Companion {
     /// that page, whenever the message is read (not kept across launches).
     private var inViewWhenSaid: [UUID: UUID] = [:]
 
-    /// Its conversation is on screen (the world's, in `Leaves`). Opening it prepares the
+    /// Its conversation is on screen (`AppShell`, while the app is open). Opening it prepares the
     /// open conversation's reply, if one is due (`prepareSoon`); leaving it files what they
     /// said that's still to be (`fileWaiting`), if a reply had stopped that.
     var isOpen = false {
@@ -370,17 +370,21 @@ final class Companion {
                                      maxTurnCharacters: kept)
     }
 
-    /// What the reply's tools reach: every page, with its type and fields, and what the author
-    /// said in their other conversations (this one's words are in the prompt already).
+    /// What the reply's tools reach: in a world conversation, every page, with its type and
+    /// fields, and what the author said in their other conversations (this one's words are in
+    /// the prompt already); in a page's own, that page alone (docs/design.md, The shell).
     private func tools(for page: WriterCore.Document, in library: Library) -> ReplyTools {
-        let talks = (settled?.all() ?? []).filter { $0.page != page.id }
-        let pageLookup = model.canSearch ? PageLookup(pages: library.pages, schema: library.schema, conversations: talks) : nil
+        let world = conversation.aboutWorld
+        let talks = world ? (settled?.all() ?? []).filter { $0.page != page.id } : []
+        let reach = world ? library.pages : library.pages.filter { $0.id == page.id }
+        let pageLookup = model.canSearch ? PageLookup(pages: reach, schema: library.schema, conversations: talks) : nil
         // A look-up never sends their names: their pages', and those they wrote, unless the
         // phone's dictionary knows the word (a real place's name).
-        return ReplyTools(pages: pageLookup, lookingUp: looksUp && pageLookup != nil, listing: true,
+        return ReplyTools(pages: pageLookup, lookingUp: looksUp && pageLookup != nil, listing: world,
                           instructing: model.canSearch,
                           documents: model.canSearch ? Documents.Lookup(conversation) : nil,
-                          theirNames: WebLookup.theirNames(pages: pageLookup, said: conversation.turns.compactMap(\.answer),
+                          theirNames: WebLookup.theirNames(pages: world ? pageLookup : PageLookup(pages: library.pages, schema: library.schema),
+                                                           said: conversation.turns.compactMap(\.answer),
                                                            known: Self.dictionary()))
     }
 
@@ -413,6 +417,17 @@ final class Companion {
     func delete(_ version: String, in turn: UUID) {
         conversation.delete(version, in: turn)
         save()
+    }
+
+    /// Starts a page's own conversation again (docs/design.md, The shell): what it put into the
+    /// page stays.
+    func resetConversation(about page: UUID, in library: Library) {
+        guard conversation.page == page, !conversation.aboutWorld else { return }
+        preparing?.cancel()
+        if let store { writer.write { store.delete(page) } }
+        conversation = Conversation(page: page)
+        retracted = nil
+        others.removeAll { $0.page == page }
     }
 
     /// Lists the world's conversations about the world as a whole, newest first.
@@ -694,7 +709,8 @@ final class Companion {
         let late = Filer.isLate(turn.id, in: now, elsewhere: others + [conversation])
         let sent = turn.seen.map { (values: $0, title: turn.seenTitle ?? "") }
         // Its record is kept even when empty: it has been read. (The pages are on disk before it.)
-        let record = library.file(filings, message: message, on: page, again: turn.filed, sent: sent, late: late, focus: focus)
+        let record = library.file(filings, message: message, on: page, again: turn.filed, sent: sent, late: late, focus: focus,
+                                  alone: !aboutWorld)
         guard setFiled(record, turn: turn.id, page: page) else { return true }   // its conversation couldn't be saved
         skipped.remove(turn.id)
         DiagnosticLog.shared.note("FILING", place + [.seconds("took", ContinuousClock.now - began)]

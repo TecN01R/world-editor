@@ -3,29 +3,30 @@ import UIKit
 import DesignTokens
 import WriterCore
 
-/// Talk, the world's conversation in front (docs/design.md, Talk; the right leaf in `Leaves`), laid out
+/// A conversation (docs/design.md, Talk; one of the world's, or a page's own, `ConversationScreen`), laid out
 /// as ChatGPT and Claude are: the author's messages on the right in a bubble (New York, their
 /// words), what his words did straight under each (`Landing`), and the companion's replies on the
 /// left across the reading column (San Francisco), newest at the bottom. What he says is typed in
-/// the box under the leaves (`Box`). iOS has no chat view: the conversation is stock text,
+/// the field at its foot (`Box`). iOS has no chat view: the conversation is stock text,
 /// arranged by the app.
 struct CompanionPanel: View {
     @Environment(Library.self) private var library
     @Environment(Companion.self) private var companion
-    @Environment(Router.self) private var router
+    @Environment(Navigator.self) private var navigator
     @Environment(\.scenePhase) private var scenePhase
     /// Where the conversation is scrolled: the newest message, as in Messages.
     @State private var position = ScrollPosition(edge: .bottom)
     /// The arrows beside "2 of 3": the HIG's minimum touch size, growing with Dynamic Type.
     @ScaledMetric(relativeTo: .body) private var arrowSize: CGFloat = 44
-    /// The world's conversation in front (`Router.conversation`).
-    let worldConversation: UUID
+    /// Which conversation: one of the world's, or a page's own.
+    let about: Talk
 
-    /// What the conversation is about: the world as a whole (a stand-in page, `Library.worldSubject`).
-    private var subject: WriterCore.Document { library.worldSubject(worldConversation) }
+    /// What the conversation is about: the world as a whole (a stand-in page,
+    /// `Library.worldSubject`), or the page.
+    private var subject: WriterCore.Document { about.subject(in: library) }
 
     /// Nothing has been said in this conversation yet: what the companion is doing shows in the
-    /// middle of the leaf (`empty`) and not at the conversation's end (`status`).
+    /// middle of the screen (`empty`) and not at the conversation's end (`status`).
     private var nothingSaid: Bool { companion.conversation.turns.isEmpty }
 
     /// Whether turn `i` of `turns` is the first of its day: the first of all, or one begun on a
@@ -60,7 +61,7 @@ struct CompanionPanel: View {
         .scrollEdgeEffectStyle(.soft, for: [.top, .bottom])   // softened under the status bar and the box, as the page is
         .defaultScrollAnchor(.bottom)
         .defaultScrollAnchor(.top, for: .alignment)          // a short conversation starts at the top
-        // Sending brings the conversation to the bottom (`router.sent`, below); the reply
+        // Sending brings the conversation to the bottom (`navigator.sent`, below); the reply
         // then grows below without moving it, so you read at your own pace (Kevin).
         .defaultScrollAnchor(.top, for: .sizeChanges)
         .scrollPosition($position)
@@ -81,20 +82,21 @@ struct CompanionPanel: View {
         // (docs/design.md, Talk), at the margin as everything is.
         .overlay(alignment: .bottomLeading) {
             if nothingSaid, companion.state == .idle, companion.download == nil, !companion.needsDownload {
-                Text("Talk about your world. What you say becomes its pages.")
+                Text(about.isWorld ? "Talk about your world. What you say becomes its pages."
+                                   : "Talk about this page. What you say goes into it.")
                     .role(.body)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .readingColumn()
                     .padding(.bottom, Spacing.gap)
             }
         }
-        // Sent from the box (`Box`): the conversation comes to its end, and the reply grows below.
-        .onChange(of: router.sent) { scrollToEnd() }
-        // The keyboard coming up for the box takes the room the conversation's end was in: the
+        // Sent from the field (`Box`): the conversation comes to its end, and the reply grows below.
+        .onChange(of: navigator.sent) { scrollToEnd() }
+        // The keyboard coming up for the field takes the room the conversation's end was in: the
         // end comes up with it, as in Messages (first render of the two leaves, 2026-11-28: the
         // box rose over the middle of the conversation). Not for a page's own keyboard.
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
-            if router.editing == nil, !router.focus { scrollToEnd() }
+            if navigator.editing == nil, !navigator.focus { scrollToEnd() }
         }
         .task { companion.readModelVersion() }
         // Back in the app: a download that dropped picks up where it stopped; otherwise the
@@ -176,7 +178,7 @@ struct CompanionPanel: View {
                 lookedUp(lookup)
             }
             ForEach(Array((turn.instructions?[turn.question] ?? []).enumerated()), id: \.offset) { _, instruction in
-                Button { router.showing = .instructions } label: {
+                Button { navigator.showing = .instructions } label: {
                     note(Text("Added to Instructions: \u{201C}\(instruction)\u{201D}"), systemImage: Symbols.addedInstruction)
                         .frame(minHeight: Sizing.minimumTarget)   // a touch target tall
                         .contentShape(.rect)
@@ -321,7 +323,8 @@ struct CompanionPanel: View {
     /// on it from then on (`Library.fresh`); to its top where the message put none.
     private func open(_ page: UUID, at placed: Set<UUID>) {
         if !placed.isEmpty { library.fresh = placed }
-        router.show(page: page, atWords: !placed.isEmpty)
+        // In a page's own conversation the page is the one beside it already.
+        if about.isWorld { navigator.show(page: page, atWords: !placed.isEmpty) }
     }
 
     /// One thing his words did there: a fact as its name and value, his sentence as it stands,
@@ -565,7 +568,7 @@ private struct NoteDisclosure: DisclosureGroupStyle {
                 .frame(maxWidth: .infinity, minHeight: Sizing.minimumTarget, alignment: .leading)   // a touch target tall
                 .contentShape(.rect)
             }
-            .buttonStyle(.row)   // the note keeps its own colours; never set off by a swipe
+            .buttonStyle(.plain)   // the note keeps its own colours
             .accessibilityValue(configuration.isExpanded ? "Expanded" : "Collapsed")
             if configuration.isExpanded { configuration.content }
         }

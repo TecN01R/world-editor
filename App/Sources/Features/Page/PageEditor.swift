@@ -36,7 +36,7 @@ extension View {
 /// page ends it: Done in the bar, a swipe down on the keyboard, or a keyboard's own key.
 struct PageEditor: UIViewRepresentable {
     @Environment(Library.self) private var library
-    @Environment(Router.self) private var router
+    @Environment(Navigator.self) private var navigator
     /// Where the keyboard starts. Nil where nothing was tapped (a scene opens a page in Edit
     /// mode, `LaunchStart`): it waits for a tap.
     private let start: EditStart?
@@ -51,7 +51,7 @@ struct PageEditor: UIViewRepresentable {
     }
 
     func makeCoordinator() -> Coordinator {
-        Coordinator(library: library, router: router, scroll: scroll, onFocus: onFocus)
+        Coordinator(library: library, navigator: navigator, scroll: scroll, onFocus: onFocus)
     }
 
     func makeUIView(context: Context) -> PageView {
@@ -72,7 +72,7 @@ struct PageEditor: UIViewRepresentable {
         var startsIn: UUID?
         if case .field(let id)? = start, !library.document.isEmpty { startsIn = id }
         let fields = UIHostingController(rootView: PageFields(startsIn: startsIn) { [weak tv] in tv?.fieldsExtent = $0 }
-            .environment(library).environment(router))
+            .environment(library).environment(navigator))
         fields.view.backgroundColor = .clear
         fields.safeAreaRegions = []
         tv.fieldsController = fields
@@ -96,7 +96,7 @@ struct PageEditor: UIViewRepresentable {
     @MainActor
     final class Coordinator: NSObject, UITextViewDelegate {
         let library: Library
-        let router: Router
+        let navigator: Navigator
         weak var textView: PageTextView?
         /// Replacing the text moves the selection; that isn't the user moving the caret.
         private var isRendering = false
@@ -120,9 +120,9 @@ struct PageEditor: UIViewRepresentable {
             return title
         }()
 
-        init(library: Library, router: Router, scroll: PageScroll, onFocus: @escaping () -> Void) {
+        init(library: Library, navigator: Navigator, scroll: PageScroll, onFocus: @escaping () -> Void) {
             self.library = library
-            self.router = router
+            self.navigator = navigator
             self.scroll = scroll
             self.onFocus = onFocus
             super.init()
@@ -185,15 +185,15 @@ struct PageEditor: UIViewRepresentable {
             guard let tv = textView, typingIn == nil else { return }
             showBar()
             let presenting = tv.window?.rootViewController?.presentedViewController != nil
-            guard let page = router.editing, page == library.selection, !router.focus,
+            guard let page = navigator.editing, page == library.selection, !navigator.focus,
                   library.fieldsRequest == nil, !presenting else { return }
-            router.editing = nil
+            navigator.editing = nil
         }
 
         /// Done: the keyboard goes, and the page is read again.
         private func done() {
             textView?.window?.endEditing(true)
-            router.editing = nil
+            navigator.editing = nil
         }
 
         /// The page was scrolled: where to, for the page read when Edit ends. The `@` menu
@@ -348,7 +348,7 @@ struct PageEditor: UIViewRepresentable {
 
         private func open(_ page: UUID) {
             guard library.pages.contains(where: { $0.id == page }) else { return }
-            DispatchQueue.main.async { [router] in router.follow(to: page) }   // this editor goes away
+            DispatchQueue.main.async { [navigator] in navigator.follow(to: page) }   // this editor goes away
         }
 
         /// Turns the typed `@query` into a link to `page`, then a plain space.

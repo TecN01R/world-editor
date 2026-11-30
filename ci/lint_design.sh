@@ -30,7 +30,9 @@ RULES=(
   'color|foregroundStyle\(\.(primary|secondary|tertiary|quaternary)\b|\.tint\(|\b(UI)?Color\.(red|orange|gray|white|black|system[A-Z]\w*|\w*[lL]abel)\b|\b(UI)?Color\((red|white|hue)|\)\.opacity\(0?\.[0-9]'
   'space|\.padding\(([^)]*[ (,])?[1-9]|\bspacing: *[1-9]|cornerRadius: *[0-9]|EdgeInsets\([^)]*[1-9]|constant: *-?[1-9]|([wW]idth|[hH]eight): *[1-9]'
   'motion|[dD]uration: *[0-9.]|\.delay\([0-9.]|UIView\.animate\('
-  'chrome|\.toolbar *[({]|ToolbarItem|navigationTitle\(|navigationBarTitleDisplayMode\(|toolbarVerticalBehavior\(|presentationDetents\(|containerBackground\(|listRowSeparator\(|listRowInsets\('
+  # A screen's own toolbar and title are iOS's (docs/design.md, The shell: "Completely stock"),
+  # so they're the screen's; how a bar or sheet is set up is the design system's.
+  'chrome|navigationBarTitleDisplayMode\(|toolbarVerticalBehavior\(|presentationDetents\(|containerBackground\(|listRowSeparator\(|listRowInsets\('
   'glass|glassEffect\(|UIGlassEffect|GlassEffectContainer'
   'symbol|system(Image|Name): *"'
   # Liquid Glass only (docs/design.md): nothing painted to imitate depth or glass.

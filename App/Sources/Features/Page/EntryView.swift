@@ -13,7 +13,7 @@ import WriterCore
 /// no name to follow (`edit`); the keyboard comes up and nothing else moves.
 struct EntryView: View {
     @Environment(Library.self) private var library
-    @Environment(Router.self) private var router
+    @Environment(Navigator.self) private var navigator
     /// Read so a new text size sets the page again at that size.
     @Environment(\.dynamicTypeSize) private var textSize
     let page: WriterCore.Document
@@ -35,7 +35,7 @@ struct EntryView: View {
         // the last of that, keeps part of the room under itself (`pageKindLine`).
         let aboveWriting = facts.isEmpty ? PageMetrics.kindLineToWriting : PageMetrics.aboveWriting
         // Turned to for the words a message put here: the writing brings them into view.
-        let reveals = router.revealing == page.id
+        let reveals = navigator.revealing == page.id
         PageScroller(scroll: scroll) { viewport in
             // Down the page by `PageMetrics`, as the editor has it (`PageTextView`, `PageFields`).
             VStack(alignment: .leading, spacing: 0) {
@@ -98,8 +98,8 @@ struct EntryView: View {
         // show them in: either way the asking is over.
         .onChange(of: reveals, initial: true) { _, reveals in
             guard reveals else { return }
-            DispatchQueue.main.async { [router, id = page.id] in
-                if router.revealing == id { router.revealing = nil }
+            DispatchQueue.main.async { [navigator, id = page.id] in
+                if navigator.revealing == id { navigator.revealing = nil }
             }
         }
     }
@@ -217,12 +217,12 @@ struct EntryView: View {
             VStack(alignment: .leading, spacing: Spacing.row) {
                 ForEach(mentions, id: \.page) { mention in
                     if let other = library.page(mention.page)?.document {
-                        Button { router.follow(to: other.id) } label: {
+                        Button { navigator.follow(to: other.id) } label: {
                             EntityRow(name: Typeset.printed(other.displayTitle),
                                       line: mention.quote.map { Typeset.printed("\"\($0)\"") } ?? Typeset.printed(other.preview),
                                       isNew: library.unseen.contains(other.id), wholeLine: true)
                         }
-                        .buttonStyle(.row)   // never set off by a swipe that began on it
+                        .buttonStyle(.plain)
                     }
                 }
             }
@@ -269,13 +269,13 @@ private struct PageScroller<Content: View>: View {
 /// tap anywhere else on it edits it there (`onTap`, with how far into the text shown).
 private struct PageWriting: UIViewRepresentable {
     @Environment(Library.self) private var library
-    @Environment(Router.self) private var router
+    @Environment(Navigator.self) private var navigator
     let text: NSAttributedString
     /// The page was turned to for the words marked in it: they are brought into view.
     let reveals: Bool
     let onTap: (Int) -> Void
 
-    func makeCoordinator() -> Coordinator { Coordinator(library: library, router: router, onTap: onTap) }
+    func makeCoordinator() -> Coordinator { Coordinator(library: library, navigator: navigator, onTap: onTap) }
 
     func makeUIView(context: Context) -> ReadingTextView {
         let tv = ReadingTextView(usingTextLayoutManager: true)
@@ -315,12 +315,12 @@ private struct PageWriting: UIViewRepresentable {
 
     @MainActor final class Coordinator: NSObject, UITextViewDelegate, UIGestureRecognizerDelegate {
         let library: Library
-        let router: Router
+        let navigator: Navigator
         var onTap: (Int) -> Void
 
-        init(library: Library, router: Router, onTap: @escaping (Int) -> Void) {
+        init(library: Library, navigator: Navigator, onTap: @escaping (Int) -> Void) {
             self.library = library
-            self.router = router
+            self.navigator = navigator
             self.onTap = onTap
         }
 
@@ -370,7 +370,7 @@ private struct PageWriting: UIViewRepresentable {
 
         private func open(_ page: UUID) {
             guard library.pages.contains(where: { $0.id == page }) else { return }
-            DispatchQueue.main.async { [router] in router.follow(to: page) }   // this page goes away
+            DispatchQueue.main.async { [navigator] in navigator.follow(to: page) }   // this page goes away
         }
     }
 }
@@ -402,7 +402,7 @@ final class ReadingTextView: UITextView {
     private var reveal: (wanted: Bool, animated: Bool) = (false, false)
 
     /// Brings the words marked as just placed (`RichText`'s highlight) into view, once the
-    /// writing is laid out on the screen: the page was turned to for them (`Router.revealing`).
+    /// writing is laid out on the screen: the page was turned to for them (`Navigator.revealing`).
     func revealMarked() {
         guard !reveal.wanted else { return }
         reveal = (true, window != nil)

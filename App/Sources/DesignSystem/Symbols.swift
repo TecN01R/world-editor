@@ -1,10 +1,6 @@
 /// The app's symbols, one to a meaning (docs/design.md, Type): SF Symbols, outline, one colour.
 /// A screen names what it means; only here is that a symbol's name.
 enum Symbols {
-    /// Back, at a screen's head.
-    static let back = "chevron.backward"
-    /// A name that opens a menu.
-    static let menu = "chevron.down"
     /// Into Focus mode.
     static let focus = "arrow.up.left.and.arrow.down.right"
     /// Out of Focus mode.
@@ -66,13 +62,13 @@ enum Symbols {
     static let fields = "list.bullet.rectangle"
     /// A new name for something.
     static let rename = "pencil"
-    /// The two leaves (`ColumnBar`).
+    /// A page's own conversation, opened from the page.
     static let talk = "bubble.left"
-    static let world = "book"
-    /// All his pages (the drawer from the left).
+    /// Pages, the gallery of his pages (a row in the sidebar).
     static let pages = "books.vertical"
-    /// The world's conversations, and a new one.
-    static let conversations = "bubble.left.and.bubble.right"
+    /// A page beside the conversation opened in the conversation's place.
+    static let expand = "arrow.up.backward.and.arrow.down.forward"
+    /// A new conversation.
     static let newConversation = "square.and.pencil"
     /// A new page.
     static let newPage = "doc.badge.plus"
@@ -87,10 +83,6 @@ enum Symbols {
     /// The page in view, going with his message; and left out of it.
     static let withMessage = "eye"
     static let leftOut = "eye.slash"
-    /// Choosing several rows of a drawer, to delete them together; a row chosen, and not.
-    static let select = "checkmark.circle"
-    static let chosen = "checkmark.circle.fill"
-    static let notChosen = "circle"
     /// Taking a deleted page back.
     static let recover = "arrow.uturn.backward"
     /// A kind for a page that has none.

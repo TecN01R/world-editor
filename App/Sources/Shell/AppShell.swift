@@ -1,0 +1,153 @@
+import CoreSpotlight
+import SwiftUI
+import WidgetKit   // NSUserActivityTypeLiveActivity
+import DesignTokens
+import WriterCore
+
+/// The whole app (docs/design.md, The shell), as the Claude and ChatGPT apps are on the Duo, in
+/// iOS's own parts (Kevin, 2026-11-30: "Completely stock, Liquid Glass"): a split view, the
+/// sidebar beside what's open (a conversation, Pages or Connections, with the screens pushed over
+/// it); beside that, in the inspector, a page beside a conversation or a page's own conversation
+/// beside the page. Folded, iOS makes the split view one stack, the sidebar a screen of its own,
+/// and the inspector a sheet. iOS owns the split view's layout: the app writes only its two
+/// bindings, never a column's width (the 2026-11-24 rotation crash came from writing both).
+struct AppShell: View {
+    @Environment(Library.self) private var library
+    @Environment(Companion.self) private var companion
+    @Environment(Navigator.self) private var navigator
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+    @Environment(\.horizontalSizeClass) private var width
+    @State private var columns = NavigationSplitViewVisibility.automatic
+
+    /// In Focus mode everything but the writing hides (the status bar, the home indicator)
+    /// until a tap outside the text brings it back. VoiceOver users keep the controls.
+    private var chromeHidden: Bool { navigator.focus && !navigator.focusControls && !voiceOver }
+
+    var body: some View {
+        @Bindable var navigator = navigator
+        NavigationSplitView(columnVisibility: $columns, preferredCompactColumn: compactColumn) {
+            Sidebar()
+        } detail: {
+            NavigationStack(path: $navigator.path) {
+                space
+                    .navigationDestination(for: Navigation.Route.self, destination: screen)
+            }
+            .inspector(isPresented: $navigator.besideShown) {
+                beside
+                    .besideSheet()
+            }
+        }
+        .navigationSplitViewStyle(.balanced)
+        // Unfolded, the sidebar steps out of the way while something is beside, as Claude's
+        // does for an artifact, and comes back when it goes.
+        .onChange(of: navigator.besideShown) { _, shown in
+            guard width == .regular else { return }
+            withAnimation(.smooth(duration: Motion.standard)) { columns = shown ? .detailOnly : .automatic }
+        }
+        .surfaceBackground()
+        // Focus mode takes the whole display, over everything.
+        .fullScreenCover(isPresented: $navigator.focus) {
+            FocusScreen()
+                .statusBarHidden(chromeHidden)
+                .persistentSystemOverlays(chromeHidden ? .hidden : .automatic)
+        }
+        // Open while the app is, so it has the model ready before he sends, and files what he
+        // said (`Companion.isOpen`).
+        .onAppear { companion.isOpen = true }
+        // Each world has its own conversations, and its own place kept (`Navigator.enter`): it
+        // opens in the conversation he was last in.
+        .task(id: library.world.id) {
+            companion.loadWorldConversations(in: library)
+            let conversation = library.lastWorldConversation ?? companion.worldConversations.first?.page ?? UUID()
+            let talks = Set(companion.worldConversations.map(\.page))
+            navigator.enter(world: library.world.id, conversation: conversation,
+                            hasPage: library.order.contains, hasConversation: { talks.contains($0) || $0 == conversation })
+        }
+        // A page deleted leaves where he is (`Navigation.prune`).
+        .onChange(of: library.order) { _, order in
+            let ids = Set(order)
+            navigator.prune(hasPage: ids.contains, hasConversation: { _ in true })
+        }
+        // The page he's looking at is the library's open page, which the editors read and whose
+        // leaving discards an empty page; a page the library opens itself (a new page) is pushed.
+        .onChange(of: navigator.page, initial: true) { _, page in
+            if library.selection != page { library.selection = page }
+        }
+        .onChange(of: library.selection) { _, page in
+            if let page, page != navigator.page { navigator.push(.page(page)) }
+            if page != navigator.editing { navigator.editing = nil }
+        }
+        // Coming back to the app opens nothing: it's where he left it. Only a tap on the
+        // download's Live Activity shows the download, in the conversation (Kevin, 2026-11-24).
+        .onContinueUserActivity(NSUserActivityTypeLiveActivity) { _ in
+            guard companion.download != nil, !navigator.focus, let id = navigator.conversation else { return }
+            navigator.open(.conversation(id))
+        }
+        // A page chosen in the system's Spotlight search opens here. A result's id is a
+        // passage's, "<page>/<part>" (`Search.Item`).
+        .onContinueUserActivity(CSSearchableItemActionType) { activity in
+            if let id = (activity.userInfo?[CSSearchableItemActivityIdentifier] as? String)
+                .flatMap(Search.Item.init(id:))?.page {
+                library.open(page: id)   // switching to its world if need be
+                navigator.reveal(page: id)
+            }
+        }
+        // Files this version couldn't read (a newer version's, or damaged): said once, kept as they are.
+        .alert("Some of This World Couldn\u{2019}t Be Read", isPresented: Binding { !library.unreadable.isEmpty } set: { shown in
+            if !shown { library.unreadable = [] }
+        }) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("World Editor couldn\u{2019}t read \(library.unreadable.formatted(.list(type: .and))). They may be from a newer version of the app, or damaged. They\u{2019}re kept exactly as they are and nothing is saved over them, so a version that reads them shows them again.")
+        }
+        .sheet(item: $navigator.showing) { sheet in
+            switch sheet {
+            case .changes: ChangesView().environment(library).environment(companion)
+            case .instructions: CompanionInstructions().environment(companion)
+            }
+        }
+        #if DEBUG
+        .sceneShows(.changes) { navigator.showing = .changes }   // a scene's (Debug/Scenes/), as a tap would
+        .sceneShows(.instructions) { navigator.showing = .instructions }
+        .sceneShows(.conversations) { navigator.sidebarInFront = true }
+        .sceneShows(.focusControls, $navigator.focusControls)
+        #endif
+        // Entering Focus mode, its controls show and then fade on their usual timer.
+        .onChange(of: navigator.focus) { _, focus in navigator.focusControls = focus }
+    }
+
+    /// Folded, the sidebar is a screen of its own: in front when asked for (a scene's), and
+    /// otherwise what's open, so the app opens in his conversation with the sidebar a Back away.
+    private var compactColumn: Binding<NavigationSplitViewColumn> {
+        Binding { navigator.sidebarInFront ? .sidebar : .detail } set: { navigator.sidebarInFront = $0 == .sidebar }
+    }
+
+    /// What's open beside the sidebar.
+    @ViewBuilder private var space: some View {
+        switch navigator.space {
+        case .conversation(let id)?: ConversationScreen(about: .world(id))
+        case .pages?: PagesSpace()
+        case .connections?:
+            WorldMapView { navigator.push(.page($0)) }
+                .navigationTitle("Connections")
+        case nil: Color.clear
+        }
+    }
+
+    /// A screen pushed over the space.
+    @ViewBuilder private func screen(_ route: Navigation.Route) -> some View {
+        switch route {
+        case .page(let id): PageScreen(page: id)
+        case .recentlyDeleted: RecentlyDeleted()
+        }
+    }
+
+    /// What's beside: a page beside the conversation, or a page's own conversation.
+    @ViewBuilder private var beside: some View {
+        switch navigator.navigation.beside {
+        case .pages(let trail)?: PageBeside(first: trail[0])
+        case .conversation(let page)?: NavigationStack { ConversationScreen(about: .page(page)) }
+        case nil: EmptyView()
+        }
+    }
+}

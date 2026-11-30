@@ -13,9 +13,8 @@ import WriterCore
 /// there a card opens its page.
 ///
 /// Called Connections, not a map: it isn't geography (Kevin, 2026-11-27, of a map: "I'd have to
-/// know the geology and geography of the world and I don't yet"). One of World's own screens,
-/// reached from the overflow menu in the Duo's column (`ColumnBar`), under the line that leads back (`WorldLeaf`) and its
-/// own title.
+/// know the geology and geography of the world and I don't yet"). Its own place, reached from
+/// the sidebar (docs/design.md, The shell).
 struct WorldMapView: View {
     @Environment(Library.self) private var library
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -33,12 +32,6 @@ struct WorldMapView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            // Where a page's title is, under the line at the screen's head. It stays while the
-            // world under it is moved about.
-            ScreenTitle("Connections")
-                .padding(.top, PageMetrics.aboveTitle)
-                .padding(.bottom, Spacing.gap)
-                .readingColumn()
             if let map, !map.cards.isEmpty {
                 canvas(map)
                     .clipped()

@@ -14,6 +14,11 @@ extension View {
         navigationTitle(title).sheetBar()
     }
 
+    /// What's beside, folded: the inspector's sheet, at full height (docs/design.md, The shell).
+    func besideSheet() -> some View {
+        presentationDetents([.large])
+    }
+
     private func sheetBar() -> some View {
         navigationBarTitleDisplayMode(.inline)
             .toolbarVerticalBehavior(.disabled)

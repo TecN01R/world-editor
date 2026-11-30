@@ -1,6 +1,6 @@
 import Foundation
 
-/// The author's world as a book's contents, for its front page (docs/design.md, World): his
+/// The author's world by kind, for Pages (docs/design.md, Pages and a page): his
 /// pages under each kind, the kind most lately added to first, and within it the page most
 /// lately changed first. The pages of no kind come after them, in the same order.
 ///
@@ -17,6 +17,8 @@ public struct WorldContents: Equatable, Sendable {
 
     /// Kinds with no pages are left out.
     public var sections: [Section]
+    /// Every page, whatever its kind, the one most lately added to first (Pages' All).
+    public var latestFirst: [Document]
 
     /// The contents of `pages` (those in Recently Deleted left out), their kinds from `schema`.
     /// Pages changed at the same moment keep the order they came in, and kinds whose latest
@@ -37,5 +39,6 @@ public struct WorldContents: Equatable, Sendable {
         .map(\.section)
         let ofNone = latestFirst.filter { page in page.type.map { !known.contains($0) } ?? true }
         sections = ofAKind + (ofNone.isEmpty ? [] : [Section(kind: nil, pages: ofNone)])
+        self.latestFirst = latestFirst
     }
 }

@@ -19,13 +19,13 @@ struct LaunchScene: Sendable {
 
     /// What the scene presents after the first frame, from the view that presents it.
     enum Shows: Hashable, Sendable {
-        case changes, instructions, typeFields, field, fieldTimeline, focusControls, conversations, pages
+        case changes, instructions, typeFields, field, fieldTimeline, focusControls, conversations
     }
 
     var name: String
     var fixture = Fixture.sample
     /// What the app opens on.
-    var start = LaunchStart(place: Place())
+    var start = LaunchStart(navigation: Navigation())
     var shows: Shows?
     /// The keyboard is brought up after the first frame, in the first place to write on screen.
     var keyboard = false
@@ -123,9 +123,9 @@ struct LaunchScene: Sendable {
     static func named(_ name: String) -> LaunchScene? {
         typealias ID = SampleWorld.ID
         var scene = LaunchScene(name: name)
-        /// World in front, turned to `route` from its front page (nil: the front page itself).
-        func world(_ route: Place.WorldRoute? = nil, _ mode: LaunchStart.Mode = .read) {
-            scene.start = LaunchStart(place: Place(tab: .world, world: route.map { [$0] } ?? []), mode: mode)
+        /// Pages open, with `route` pushed over it (nil: Pages itself).
+        func world(_ route: Navigation.Route? = nil, _ mode: LaunchStart.Mode = .read) {
+            scene.start = LaunchStart(navigation: Navigation(space: .pages, path: route.map { [$0] } ?? []), mode: mode)
         }
         func page(_ id: UUID, _ mode: LaunchStart.Mode = .read) { world(.page(id), mode) }
         func focus(_ made: Document) {
@@ -154,13 +154,16 @@ struct LaunchScene: Sendable {
         case "talk-filing": scene.conversation = ID.conversationYesterday; scene.script = .filing
         case "talk-composing": scene.keyboard = true; scene.typed = "the keeper's lamp went out the night"
         case "talk-long": scene.conversation = ID.conversationLastMonth
-        case "talk-finding": scene.keyboard = true; scene.typed = "ma"   // the box finds pages by their names
         // World: its front page, Connections, Recently Deleted
         case "world": world()
         case "world-empty": world(); scene.fixture = .empty
         case "world-deleted": world(.recentlyDeleted)
-        case "connections": world(.connections)
-        case "connections-empty": world(.connections); scene.fixture = .empty
+        case "connections": scene.start = LaunchStart(navigation: Navigation(space: .connections))
+        case "connections-empty": scene.start = LaunchStart(navigation: Navigation(space: .connections)); scene.fixture = .empty
+        // A page beside the conversation, as a name under his message opens it; a page's own conversation.
+        case "page-beside": scene.start = LaunchStart(navigation: Navigation(beside: .pages([ID.mara])))
+        case "page-talk":
+            scene.start = LaunchStart(navigation: Navigation(space: .pages, path: [.page(ID.mara)], beside: .conversation(about: ID.mara)))
         // A page, read
         case "page-read": page(ID.mara)
         case "page-read-chapter": page(ID.nightTheBellRang)
@@ -199,7 +202,6 @@ struct LaunchScene: Sendable {
         // Sheets. A page's fields ask for theirs from Edit mode; the sheet takes the keyboard
         // down, so those scenes leave it down.
         case "talk-conversations": scene.shows = .conversations
-        case "pages-drawer": scene.shows = .pages
         case "sheet-changes": scene.shows = .changes
         case "sheet-instructions": scene.shows = .instructions
         case "sheet-type-fields": page(ID.mara, .edit); scene.shows = .typeFields

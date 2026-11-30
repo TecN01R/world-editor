@@ -1,18 +1,18 @@
 import Foundation
 import WriterCore
 
-/// What the app opens on, for the first state of `Router`: on a normal launch, where he left
+/// What the app opens on, for the first state of `Navigator`: on a normal launch, where he left
 /// off (the place kept for the world); in a scene (`LaunchScene`, a debug build in the
 /// simulator), what the scene shows.
 struct LaunchStart: Sendable {
     enum Mode: Sendable { case read, edit, focus }
-    /// The leaf in front and World's trail; nil for where he left off.
-    var place: Place?
-    /// How the page World shows is open.
+    /// What's open, pushed and beside; nil for where he left off.
+    var navigation: Navigation?
+    /// How the page in front is open.
     var mode = Mode.read
 
-    /// The page World shows, if a scene opens on one.
-    var page: UUID? { place?.pageShown }
+    /// The page in front, if a scene opens on one.
+    var page: UUID? { navigation.flatMap { $0.pageBeside ?? $0.pageInFront } }
 
     static let current: LaunchStart = {
         #if DEBUG

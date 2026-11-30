@@ -6,7 +6,7 @@ import WriterCore
 struct WorldEditorApp: App {
     @State private var library = Library()
     @State private var companion = Companion()
-    @State private var router = Router()
+    @State private var navigator = Navigator()
     @Environment(\.scenePhase) private var phase
 
     /// The look (`Ink`) in what UIKit draws: the window behind everything (and, if iOS lets it,
@@ -25,21 +25,21 @@ struct WorldEditorApp: App {
     }
 
     private var root: some View {
-        Leaves()
+        AppShell()
             #if DEBUG
             .sceneDirector()   // a scene's set-up after launch (Debug/Scenes/), inside the environment it reads
             #endif
             // A link to a page (`RichText.url`) in SwiftUI's text turns World to it. Within World
-            // a name is followed instead, so Back retraces the way (`WorldLeaf`); the text views'
-            // own links ask the router themselves.
-            .environment(\.openURL, OpenURLAction { [router] url in
+            // a name is followed instead, so Back retraces the way (`PageScreen`); the text views'
+            // own links ask the navigator themselves.
+            .environment(\.openURL, OpenURLAction { [navigator] url in
                 guard let id = RichText.page(url) else { return .systemAction }
-                router.show(page: id)
+                navigator.show(page: id)
                 return .handled
             })
             .environment(library)
             .environment(companion)
-            .environment(router)
+            .environment(navigator)
             .tint(.primary)   // every control white (`Ink`)
             .onAppear(perform: Self.applyLook)
     }

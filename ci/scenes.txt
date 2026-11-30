@@ -13,8 +13,8 @@
 #             its own sheet, alert or keyboard after launch, and makes Documents/scene-ready in
 #             the app's container when its screen is final, which is when the shot is taken,
 #             with Documents/scene-metrics.json beside it: the page's type, measured.
-#   tap       a control's label to tap before the shot, for an open menu or a leaf turned to
-#             (the column's button, a page's name in what his words did) (optional);
+#   tap       a control's label to tap before the shot, for an open menu or a screen opened
+#             (a bar's button, a page's name in what his words did) (optional);
 #             or `fold:<n>`: the device folded and unfolded n times under the screen first, and
 #             turned on its side and back after every fifth
 #
@@ -29,19 +29,12 @@ talk-downloading     | full | closed open | default                | -scene talk
 talk-filing          | core | closed open | default large          | -scene talk-filing
 talk-composing       | full | closed open | default                | -scene talk-composing
 talk-long            | full | closed open | default                | -scene talk-long
-talk-finding         | core | closed open | default large          | -scene talk-finding
-talk-to-page-leaf    | core | closed      | default                | -scene talk | Page
 talk-to-page         | core | closed open | default                | -scene talk-failed | Map of the Coast
-world-to-talk        | core | closed      | default                | -scene world | Conversation
-pages-to-page        | core | closed      | default                | -scene pages-drawer | Mara, Keeps the lighthouse.
+page-beside          | core | closed open | default large          | -scene page-beside
+page-talk            | core | closed open | default                | -scene page-talk
 world-more           | core | closed open | default                | -scene world | More
 talk-conversations   | core | closed open | default large          | -scene talk-conversations
-talk-to-conversations | core | closed open | default               | -scene talk | Conversations
-pages-drawer         | core | closed open | default large          | -scene pages-drawer
-page-to-pages        | core | closed open | default                | -scene page-read | Pages
 talk-more            | core | closed      | default                | -scene talk | More
-pages-select         | core | closed open | default large          | -scene pages-drawer | Select
-conversations-select | core | closed       | default               | -scene talk-conversations | Select
 page-fact-menu       | core | closed open | default                | -scene page-read | Home
 page-tap-to-edit     | core | closed open | default                | -scene page-read-notes | Writing
 
