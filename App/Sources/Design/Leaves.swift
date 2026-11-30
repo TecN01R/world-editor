@@ -66,16 +66,14 @@ struct Leaves: View {
             // the conversation a third of the way across with the page's edge beside it (Kevin's
             // screenshot, 2026-11-29: "This happens when I open the right drawer sometimes").
             let front = shown ?? router.place.tab
-            // Each menu as wide as the card leaves it: where both show, the leaf beside it whole.
-            let pagesWidth = RevealsMenus.width(across: across, beside: two ? worldWidth : nil)
-            let conversationsWidth = RevealsMenus.width(across: across, beside: two ? talkWidth : nil)
+            let menuWidth = RevealsMenus.width(two: two)
             HStack(alignment: .top, spacing: 0) {
                 // Where one leaf shows, the other is out of VoiceOver's way as well as out of
                 // sight. (World says so of its own screens: said of the leaf from here, nothing
                 // its screens say of themselves is heard, `covered`.)
                 WorldLeaf(inFront: two || router.place.tab == .world)
                     .frame(width: worldWidth)
-                    .simultaneousGesture(leafSwipe(on: .world, two: two, leafWidth: worldWidth, menuWidth: pagesWidth))
+                    .simultaneousGesture(leafSwipe(on: .world, two: two, leafWidth: worldWidth, menuWidth: menuWidth))
                     // Unfolded, the leaf he touches is the one he's looking at (`ColumnBar`).
                     .simultaneousGesture(TapGesture().onEnded { if two { router.place.tab = .world } })
                 // Talk is hidden while it isn't in front and otherwise left alone: saying "not
@@ -85,7 +83,7 @@ struct Leaves: View {
                 talk
                     .frame(width: talkWidth)
                     .zIndex(1)
-                    .simultaneousGesture(leafSwipe(on: .talk, two: two, leafWidth: talkWidth, menuWidth: conversationsWidth))
+                    .simultaneousGesture(leafSwipe(on: .talk, two: two, leafWidth: talkWidth, menuWidth: menuWidth))
                     .simultaneousGesture(TapGesture().onEnded { if two { router.place.tab = .talk } })
                     .accessibilityHidden(true, isEnabled: !two && router.place.tab != .talk)
             }
@@ -107,8 +105,7 @@ struct Leaves: View {
             }
             // The menus, revealed by the content sliding aside, and the clock's column covered
             // over the leaf not in front, which lies past the side (`RevealsMenus`).
-            .modifier(RevealsMenus(swipe: swipe, across: across, pagesWidth: pagesWidth,
-                                   conversationsWidth: conversationsWidth, beside: display.safeAreaInsets))
+            .modifier(RevealsMenus(swipe: swipe, menuWidth: menuWidth, beside: display.safeAreaInsets))
             // The page's leaf always has a page where the world has any: the one he last talked
             // about, or else the first.
             .onChange(of: library.pages.map(\.id), initial: true) { _, _ in openSomePage() }

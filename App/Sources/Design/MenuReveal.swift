@@ -121,19 +121,15 @@ struct Turned: ViewModifier {
 /// corners, the curve of the display's own (`DisplayShape`), so it reads as the screen itself
 /// moved aside (Kevin, 2026-11-30: "no margin at the top or the bottom, no zoom out, just the
 /// outer curve ok? So it looks like the curve of the duo screen"; shrunk to 82%, then to 85%,
-/// it read as a window cut from the content). It stops at the menu's edge, its far side off the
-/// display, as the device is shaped (`width(across:beside:)`; Kevin: "the far edge away from the
-/// drawer should continue off screen like 1/2 the screen. And device dependent on shape"). A tap
+/// it read as a window cut from the content). It stops at the menu's edge, its far side running
+/// off the display (Kevin: "the far edge away from the drawer should continue off screen"). A tap
 /// on it, or a swipe back, brings it home. While a menu is out, it is out of VoiceOver's way.
 struct RevealsMenus: ViewModifier {
     @Environment(Router.self) private var router
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let swipe: Swipe
-    /// How wide the content is.
-    let across: CGFloat
-    /// How wide each menu is (`width(across:beside:)`).
-    let pagesWidth: CGFloat
-    let conversationsWidth: CGFloat
+    /// How wide a menu is (`width(two:)`).
+    let menuWidth: CGFloat
     /// What iOS keeps at the display's sides: on the Duo, the clock's column at the trailing edge.
     let beside: EdgeInsets
     /// The side last shown, kept so the menu fades out with the card coming home rather than
@@ -150,7 +146,7 @@ struct RevealsMenus: ViewModifier {
     @State private var meter = FrameMeter()
 
     func body(content: Content) -> some View {
-        let shown = revealed, side = drawn, width = menuWidth(side)
+        let shown = revealed, side = drawn, width = menuWidth
         content
             // The card: the leaves' own grey from the display's top to its foot, so the strip
             // under the box goes with it, rounded.
@@ -246,7 +242,7 @@ struct RevealsMenus: ViewModifier {
     /// How far a menu is revealed, from none to all of it (0 to 1): all while it's out, less a
     /// swipe back; as far as the finger has pulled it while it's being pulled.
     private var revealed: CGFloat {
-        let width = menuWidth(drawn)
+        let width = menuWidth
         if router.drawer != nil { return max(0, 1 - swipe.back / width) }
         return min(1, max(swipe.pages, swipe.conversations) / width)
     }
@@ -258,9 +254,9 @@ struct RevealsMenus: ViewModifier {
     private func menus(_ side: Side, shown: CGFloat) -> some View {
         ZStack {
             Color(Look.ground).opacity(shown).ignoresSafeArea()
-            menu(.pages, drawn: side, shown: shown) { PagesDrawer(width: pagesWidth) }
+            menu(.pages, drawn: side, shown: shown) { PagesDrawer(width: menuWidth) }
                 .frame(maxWidth: .infinity, alignment: .leading)
-            menu(.conversations, drawn: side, shown: shown) { ConversationsDrawer(width: conversationsWidth) }
+            menu(.conversations, drawn: side, shown: shown) { ConversationsDrawer(width: menuWidth) }
                 .frame(maxWidth: .infinity, alignment: .trailing)
         }
     }
@@ -279,7 +275,7 @@ struct RevealsMenus: ViewModifier {
             .offset(x: -side.sign * (1 - shown) * Spacing.section)   // comes in a little as it's revealed
             .allowsHitTesting(out)   // put away, it lets go of touches at once
             .accessibilityHidden(!out)
-            .simultaneousGesture(swipeBack(width: menuWidth(side)))   // beside the list's own scrolling, never over it
+            .simultaneousGesture(swipeBack(width: menuWidth))   // beside the list's own scrolling, never over it
     }
 
     /// A swipe back toward the menu's side, on it or on the card: the card follows the finger
@@ -315,16 +311,13 @@ struct RevealsMenus: ViewModifier {
     /// Slides, or with Reduce Motion is there at once.
     private var motion: Animation? { reduceMotion ? nil : .spring(Settle.spring) }
 
-    /// The menu on `side`; at rest, either.
-    private func menuWidth(_ side: Side) -> CGFloat { side == .conversations ? conversationsWidth : pagesWidth }
+    /// How wide a menu is. Where both leaves show, as wide as iOS's own sidebar (Kevin,
+    /// 2026-11-30, of his pages at 390 pt, as wide as the page's leaf left them: "Please make the
+    /// sidebar only take as much as a native sidebar would take"): the leaf beside it is whole,
+    /// the other running off the display past it. Folded, where iOS has no sidebar, as narrow as
+    /// its title allows (at a quarter of a leaf, the menu was chopped words).
+    static func width(two: Bool) -> CGFloat { two ? sidebar : narrowest }
 
-    /// How wide a menu is: what the content leaves beside it, slid aside with its far side off
-    /// the display, as the device is shaped. Where both leaves show, `leaf` is the width of the
-    /// one beside the menu, whole, the other off the display; folded, half the leaf is in view,
-    /// or as much as the menu's title leaves (at a quarter of a leaf, the menu was chopped words).
-    static func width(across: CGFloat, beside leaf: CGFloat?) -> CGFloat {
-        max(across - (leaf ?? across / 2), narrowest)
-    }
     /// How long the card takes to come home, with room to spare, in seconds: twice the spring's.
     private static let homeTime = 2 * Motion.standard
     /// The longest a pull is held at the display's full rate, in seconds, should its end be lost.
@@ -332,4 +325,6 @@ struct RevealsMenus: ViewModifier {
     /// The narrowest a menu is, its title on one line at the usual text size: "Conversations" is
     /// 189 pt in `ui.title`, and its margins 20 either side.
     private static let narrowest: CGFloat = 236
+    /// iOS's own sidebar: the first column of a split view on an iPad.
+    private static let sidebar: CGFloat = 320
 }
