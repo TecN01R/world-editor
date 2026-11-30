@@ -201,32 +201,6 @@ shoot() {
       fi
     done
     sleep 2   # its last measurements, written once a second
-  elif [[ "$tap" == swipe:* ]]; then
-    # A row swiped from its trailing end to its middle, as a thumb opens its actions: found by
-    # its label in the tree, in the screen's points.
-    local label="${tap#swipe:}" at
-    at=$(limit 30 axe describe-ui --udid "$UDID" 2>/dev/null | python3 -c '
-import json, sys
-label = sys.argv[1]
-def walk(n):
-    if isinstance(n, list):
-        for m in n:
-            r = walk(m)
-            if r: return r
-        return None
-    if (n.get("AXLabel") or "").startswith(label):
-        f = n["frame"]
-        return "%.0f %.0f %.0f" % (f["x"] + f["width"] - 12, f["y"] + f["height"] / 2, f["x"] + f["width"] / 2)
-    return walk(n.get("children") or [])
-print(walk(json.load(sys.stdin)) or "")' "$label")
-    if [ -n "$at" ]; then
-      read -r from y to <<<"$at"
-      axe swipe --start-x "$from" --start-y "$y" --end-x "$to" --end-y "$y" --duration 0.3 --udid "$UDID" >/dev/null 2>&1 \
-        || echo "   ${name}: couldn't swipe “${label}”"
-    else
-      echo "   ${name}: found no “${label}” to swipe"
-    fi
-    sleep 1
   elif [ -n "$tap" ]; then
     local tries=0
     until axe tap --label "$tap" --udid "$UDID" >/dev/null 2>&1; do

@@ -27,7 +27,8 @@ a scene without those measurements is left out of them. Rule 13 also reads the s
 (<trees>/../<pose>/<scene>.jpg, with ImageMagick), where both are there: what the app says of
 its own layout isn't proof of what it drew.
 
-A test screen for the Duo (a scene named probe-…) isn't the app's and isn't checked.
+A test screen for the Duo (a scene named probe-…), should one be added, isn't the app's and
+isn't checked.
 
 What iOS draws itself is left out: its bars' buttons (38 pt in the Duo's side column), the
 keyboard, scroll bars, and the size of a stock switch or date picker (their rows are held
@@ -59,7 +60,7 @@ SHEET_BAR = "Nav bar"
 PANNING = ("connections",)
 # Scenes whose open part is iOS's own, laid out by iOS: its overflow menu (rows 42 pt tall).
 IOS_OWNS = ("world-more", "talk-more")
-# Test screens for the Duo (App/Sources/Scenes/Probes.swift): not the app's, so not checked.
+# Test screens for the Duo, should one be added (a scene named probe-…): not the app's, so not checked.
 PROBE = "probe-"
 
 

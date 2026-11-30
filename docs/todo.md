@@ -45,6 +45,9 @@ off until a paid team; ChatGPTExport stays (Install 3 reads his export).
       `View.inkLinks`, a field's unreachable Open, a horizontal bounce that did nothing, Recently
       Deleted's unread scroll, `Look.ink`'s light-mode branch; `Look.column` now `Reading.column`,
       Connections' arrival `Motion.arrival`; Router.open(conversation:) uses `Place.show`
+      Repo: autodeploy gone (it installed every commit CI passed), the review gate gone (the phone
+      script runs the design lint itself), the unused `swipe:` of the renders, `docs/handoff.md`
+      (from 2026-11-21, contradicting CLAUDE.md); CI now builds eval's parity check
 - [ ] M2, files in their places and one design system; the lint over all the app's code
 - [ ] M3, storage and state (install B): Spotlight results open their page (today they open
       nothing); Undo of placed words that never depends on guessed paragraph ids; one place that

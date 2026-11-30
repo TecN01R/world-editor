@@ -27,8 +27,9 @@ only once it's on Kevin's phone and checked, or he has answered it.
 5. **Fast iterations, few renders** (Kevin, 2026-11-29: "faster iterations with fewer
    needed renders please. If you need a render ask me and I'll give you a screenshot").
    Install as soon as a change builds, tests pass and the design lint is clean
-   (`scripts/run-on-phone.sh --unreviewed`); don't wait for CI's renders. To see a
-   screen, ask Kevin for a screenshot of it, naming the screen. CI still renders the
+   (`scripts/run-on-phone.sh --no-launch`, which runs the design lint itself); don't wait
+   for CI's renders. To see a screen, ask Kevin for a screenshot of it, naming the screen.
+   CI still renders the
    scenes (`ci/scenes.txt`) on every push that touches the app (the repo is public, so
    they cost nothing): look at them when they're there, for something a change may have
    broken elsewhere, but never hold an install for them. (Before this, 2026-11-27 to

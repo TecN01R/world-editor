@@ -1,6 +1,6 @@
 # Design review
 
-How a screen is checked before it reaches Kevin's phone (CLAUDE.md, "Workflow"). The specification is docs/design.md; this is the checklist that holds a rendered screen against it.
+How a rendered screen is checked (CLAUDE.md, "Workflow"). The specification is docs/design.md; this is the checklist that holds a rendered screen against it. Since 2026-11-29 an install doesn't wait for the renders (Kevin: "faster iterations with fewer needed renders"): they are looked at when they come, for anything a change broke elsewhere, and Kevin is asked for a screenshot when a screen needs seeing.
 
 ## How
 
@@ -8,8 +8,7 @@ How a screen is checked before it reaches Kevin's phone (CLAUDE.md, "Workflow").
 2. `ci/fetch_screenshots.sh` copies them into `build/shots/current` and keeps the set before as `build/shots/previous`.
 3. Look in this order: `missing.txt` and `checks.txt`; the contact sheets (`sheets/`), where differences between screens show; each screen; the type crops (`crops/`); the large-text shots; then the previous set, for anything that changed and wasn't meant to: `ci/compare_shots.py <reviewed set> <new set>` lists every picture that differs and where, and each one is looked at, not only the screens the change was for.
 4. Write each finding as: the scene, the place on it, the rule's number, and how bad (blocker, major, minor). A finding that can't name a rule is dropped or becomes a new rule here first. Sizes and positions come from the accessibility tree, not from the eye.
-5. A second reviewer who hasn't seen the change repeats step 3.
-6. No blocker or major finding left: record the pass (`ci/review_gate.sh pass`), and the install script lets the build through.
+5. For a change that alters a screen on purpose, a second reviewer who hasn't seen the change repeats step 3.
 
 A picture is only a first pass at motion and behaviour: what a still can't show (a push, a swipe back, a fold) is in the last section.
 

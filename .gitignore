@@ -21,7 +21,7 @@ build/
 # xtool dev build output
 /xtool/
 
-# TurboFieldfare, the companion's engine, fetched by scripts/fetch-turbo-fieldfare.sh
+# llama.cpp's framework, the companion's engine, fetched by scripts/fetch-llama.sh
 /Vendor/
 
 # Python bytecode (ci/ and scripts/ helpers)

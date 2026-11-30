@@ -39,15 +39,15 @@ On the iPhone, the first install also needs **Settings → Privacy & Security �
 Developer Mode** turned on, and possibly trusting your developer certificate
 under **Settings → General → VPN & Device Management**.
 
-It then sets up two things that run in the background:
+It then sets up one thing that runs in the background:
 
 6. **Wireless installs.** It turns on Wi-Fi connections for the pairing
    (`pymobiledevice3`) and runs `netmuxd`, which finds the iPhone on your
    network and stands in for `usbmuxd`, so the cable is only needed once.
-7. **Automatic updates.** A user service (`world-editor-autodeploy`) checks
-   GitHub every 90 seconds; when a new commit on `main` has passed CI it pulls,
-   rebuilds only what changed and installs it on the phone. Failed CI is
-   skipped. Watch it with `journalctl --user -u world-editor-autodeploy -f`.
+
+Nothing installs itself: a build goes on the phone when it's a finished step
+(CLAUDE.md, "Few, complete installs"). The service that installed every commit
+CI passed was removed in the rebuild (2026-11-30).
 
 ## Installing by hand
 
@@ -55,19 +55,19 @@ It then sets up two things that run in the background:
 scripts/run-on-phone.sh
 ```
 
-Pulls, rebuilds what changed, installs and launches. Handy if the service is
-stopped or you want it immediately. Launching wakes the phone and asks for its
-passcode; `scripts/run-on-phone.sh --no-launch` installs only, and the app
-opens with the new build the next time Kevin opens it.
+Pulls, runs the design lint, rebuilds what changed (a release build), installs
+and launches. Launching wakes the phone and asks for its passcode;
+`scripts/run-on-phone.sh --no-launch` installs only, and the app opens with the
+new build the next time Kevin opens it.
 
 ## Limits to know about
 
-- **Free Apple ID:** apps expire after 7 days. The service reinstalls on the
-  next commit, but with no new commits you'd run the script by hand. A paid
-  Developer Program membership removes this, and also enables TestFlight.
+- **Free Apple ID:** apps expire after 7 days: with no install in that time,
+  run the script by hand. A paid Developer Program membership removes this,
+  and also enables TestFlight.
 - **Wireless** relies on `netmuxd` and Wi-Fi pairing, which xtool doesn't
   officially document. The phone must be on the same network and awake
-  enough to answer; if it can't be reached the install is retried next round.
+  enough to answer; if it can't be reached the script says so and stops.
   To re-pair over USB: `sudo systemctl stop netmuxd`, plug in, `idevicepair
   pair`, then `sudo systemctl start netmuxd`. Charging from this PC over USB
   pauses wireless installs until the cable is out.

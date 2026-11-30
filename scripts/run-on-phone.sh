@@ -6,8 +6,6 @@
 #   scripts/run-on-phone.sh --no-launch  build and install only: the phone stays
 #                                        locked and asleep (Kevin, 2026-11-24: the
 #                                        launch asked him to unlock it)
-#   scripts/run-on-phone.sh --unreviewed …  skip the review gate below, for a build Kevin
-#                                        asked for as it is
 #   CONFIGURATION=debug scripts/run-on-phone.sh …  a debug build, with the companion's filing
 #                                        self-check (docs/companion.md); else a release build
 #
@@ -15,18 +13,14 @@
 # app's own animations, worked out in its code, ran several times slower (Kevin, 2026-11-29,
 # of the drawers: "Still looks stuttering and sloppy"); its filing self-check also kept the GPU
 # busy for up to forty seconds after each install, just as he tried the new build.
-# What goes on the phone has passed the design lint and been rendered by CI and reviewed
-# (ci/review_gate.sh, docs/design-review.md; Kevin, 2026-11-27: nothing had been looked at
-# on a screen before it reached him).
+# What goes on the phone has passed the design lint. It no longer waits for CI's renders to be
+# reviewed (Kevin, 2026-11-29: "faster iterations with fewer needed renders"; CLAUDE.md): the
+# renders are looked at when they come, and screenshots asked of him.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 git pull --ff-only --quiet || echo "(couldn't pull; building what's here)"
-if [[ "${1:-}" == "--unreviewed" ]]; then
-    shift
-else
-    ci/lint_design.sh
-    ci/review_gate.sh check
-fi
+[[ "${1:-}" == "--unreviewed" ]] && shift   # the review gate's old way past it; there is no gate now
+ci/lint_design.sh
 # The private netmuxd (docs/fedora.md) when it runs: the system one loses the phone, and a
 # shell without USBMUXD_SOCKET_ADDRESS set reported it unreachable while it was on the Wi-Fi.
 if [[ -z "${USBMUXD_SOCKET_ADDRESS:-}" ]] && pgrep -u "$USER" -f "netmuxd .*-p 27099" >/dev/null; then

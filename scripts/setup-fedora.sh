@@ -140,25 +140,5 @@ systemctl is-enabled --quiet netmuxd && systemctl is-active --quiet netmuxd \
   || sudo systemctl enable --now netmuxd
 xtool devices || true
 
-say "Automatic updates"
-# Installs every commit that passes CI, from the background, even when you're
-# not logged in (lingering). Logs: journalctl --user -u world-editor-autodeploy -f
-mkdir -p "$HOME/.config/systemd/user"
-cat > "$HOME/.config/systemd/user/world-editor-autodeploy.service" <<UNIT
-[Unit]
-Description=Install new World Editor builds on the iPhone
-After=network-online.target
-[Service]
-ExecStart=$REPO_DIR/scripts/autodeploy.sh
-Environment=PATH=$BIN:${SWIFTLY_HOME_DIR:-$HOME/.local/share/swiftly}/bin:/usr/local/bin:/usr/bin:/bin
-Restart=always
-[Install]
-WantedBy=default.target
-UNIT
-systemctl --user daemon-reload
-systemctl --user enable --now world-editor-autodeploy
-[ "$(loginctl show-user "$USER" -p Linger --value 2>/dev/null)" = yes ] || sudo loginctl enable-linger "$USER"
-
 say "Done"
-echo "New builds now install on the iPhone by themselves once CI passes."
-echo "To install right now by hand:  scripts/run-on-phone.sh"
+echo "To install on the iPhone:  scripts/run-on-phone.sh --no-launch"

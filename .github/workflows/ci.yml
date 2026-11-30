@@ -23,6 +23,10 @@ jobs:
         run: bash ci/lint_design.sh
       - name: Test WriterKit
         run: swift test --package-path Packages/WriterKit
+      # The eval suite's parity check prints the app's prompts with WriterKit's own code: it
+      # must keep building as WriterKit changes (the companion's rework checks itself with it).
+      - name: Build eval's parity check
+        run: swift build --package-path eval/parity
 
   # Does this push change the app? Then the Macs build it and render its scenes. The
   # repository is public, so the Mac jobs cost nothing; they run on every push that
