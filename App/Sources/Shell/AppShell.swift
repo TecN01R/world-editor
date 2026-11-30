@@ -179,7 +179,9 @@ struct AppShell: View {
     private func withBeside(_ conversation: some View, when inFront: Bool) -> some View {
         conversation.inspector(isPresented: Binding { inFront && navigator.besideShown } set: { if !$0 { navigator.closeBeside() } }) {
             if case .pages(let trail)? = navigator.navigation.beside {
-                PageBeside(first: trail[0]).besideSheet()
+                PageBeside(first: trail[0])
+                    .besideSheet()
+                    .besideWidth()
             }
         }
     }

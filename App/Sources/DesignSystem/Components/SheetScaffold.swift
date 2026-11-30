@@ -26,6 +26,13 @@ extension View {
         presentationDetents([.large])
     }
 
+    /// How wide the page beside a conversation is, unfolded: half the display, as Claude's
+    /// artifact beside its chat (Kevin, 2026-11-30: "This side page isn't big enough"; iOS's
+    /// own inspector width was a third). iOS's own setting for the inspector's width.
+    func besideWidth() -> some View {
+        inspectorColumnWidth(min: Layout.besideNarrowest, ideal: Layout.besideIdeal, max: Layout.besideWidest)
+    }
+
     /// The bar of what's beside: folded, where it's a sheet, across the sheet's top, as a sheet's
     /// is (in the Duo's column, the sheet covered it: render of 2026-11-30); unfolded, in the
     /// column beside it, as every bar is.

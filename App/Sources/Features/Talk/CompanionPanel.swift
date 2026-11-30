@@ -118,7 +118,7 @@ struct CompanionPanel: View {
     /// `ui.reply`, 17 on 24 lines), which it never had until the rebuild (it took the body text's
     /// 22), in ink, brighter with Increase Contrast as a page's words are.
     private func words(_ text: String) -> some View {
-        Text(Self.markdown(text))
+        Text(linkingNames(Self.markdown(text)))
             .role(.reply)
             .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -215,6 +215,22 @@ struct CompanionPanel: View {
             ?? AttributedString(text)
     }
 
+    /// `text` with the names of his pages in it linked, each the first time, as a page he reads
+    /// links them (`WikiEntry.pieces`); tapped, the page opens beside the conversation (Kevin,
+    /// 2026-11-30: "why aren't all mentions of valid pages clickable?"). A link already there
+    /// stays.
+    private func linkingNames(_ text: AttributedString) -> AttributedString {
+        var linked = text
+        var at = linked.startIndex
+        let except: UUID = if case .page(let id) = about { id } else { UUID() }   // a page's own name, in its own conversation, goes nowhere
+        for piece in WikiEntry.pieces(of: String(text.characters), linking: library.pagesAtRest, except: except) {
+            let end = linked.characters.index(at, offsetBy: piece.text.count)
+            if let page = piece.page, linked[at..<end].link == nil { linked[at..<end].link = RichText.url(page) }
+            at = end
+        }
+        return linked
+    }
+
     /// Hold a message to copy it, as in Messages.
     private func copy(_ text: String) -> some View {
         Button("Copy", systemImage: Symbols.copy) { UIPasteboard.general.string = text }
@@ -234,7 +250,7 @@ struct CompanionPanel: View {
                 }
             }
             if !text.isEmpty {
-                Text(text)
+                Text(linkingNames(AttributedString(text)))
                     .font(.authored(.body))
                     .foregroundStyle(.ink)   // brighter with Increase Contrast, as a page's words are
                     .padding(.horizontal, 14)
