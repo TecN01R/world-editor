@@ -65,7 +65,7 @@ struct WorldLeaf: View {
         .animation(.smooth(duration: Motion.standard), value: trail)
         // A screen on its way in or out is cut at the leaf's sides, so it never shows over the
         // conversation; top and bottom still run under the box and the edges.
-        .mask { Rectangle().ignoresSafeArea(edges: .vertical) }
+        .clipShape(SidesOnly())
         // A name in World is followed, so the line at the next page's head leads back here.
         .environment(\.openURL, OpenURLAction { [router] url in
             guard let id = RichText.page(url) else { return .systemAction }

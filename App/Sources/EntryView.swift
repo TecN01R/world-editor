@@ -346,6 +346,11 @@ private struct PageWriting: UIViewRepresentable {
             true
         }
 
+        /// Words selected: a sideways swipe leaves the page where it is (`Leaves`).
+        func textViewDidChangeSelection(_ tv: UITextView) {
+            if tv.selectedRange.length > 0 { ReadingTextView.selecting = tv as? ReadingTextView }
+        }
+
         /// Tapping a link opens its page.
         func textView(_ tv: UITextView, primaryActionFor textItem: UITextItem, defaultAction: UIAction) -> UIAction? {
             guard case .link(let url) = textItem.content, let page = RichText.page(url) else { return defaultAction }
@@ -374,6 +379,16 @@ private struct PageWriting: UIViewRepresentable {
 /// column it's given (`ReadingType`), setting it again in place when that changes, as the
 /// editor's does (`PageTextView`).
 final class ReadingTextView: UITextView {
+    /// The one he last selected words in.
+    static weak var selecting: ReadingTextView?
+
+    /// Words of a page are selected where it's read, on the screen: a sideways swipe then moves
+    /// nothing, so dragging over them to select more never moves the page (`Leaves`).
+    static var wordsSelected: Bool {
+        guard let tv = selecting else { return false }
+        return tv.window != nil && tv.selectedRange.length > 0
+    }
+
     /// The writing as it was handed over, before it was set for a column: what the next is
     /// compared with.
     private var source: NSAttributedString?
