@@ -19,7 +19,6 @@ App/Sources/Features/Page/FieldSheets.swift
 App/Sources/Features/Page/FieldValueView.swift
 App/Sources/Features/Page/FormatBar.swift
 App/Sources/Features/Page/MentionMenu.swift
-App/Sources/Features/Page/PageFields.swift
 App/Sources/Features/Page/RichText.swift
 App/Sources/Features/Talk/AttachedPicture.swift
 App/Sources/Features/Talk/ChangesView.swift
@@ -27,4 +26,3 @@ App/Sources/Features/Talk/CompanionInstructions.swift
 App/Sources/Features/Talk/CompanionPanel.swift
 App/Sources/Features/World/WorldMapView.swift
 App/Sources/Shell/ColumnBar.swift
-App/Sources/Shell/Drawers/WorldMenu.swift

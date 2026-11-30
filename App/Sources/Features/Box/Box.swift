@@ -99,14 +99,14 @@ struct Box: View {
     /// leaves turn in the Duo's column (`ColumnBar`), so the field keeps one width throughout.
     private var last: some View {
         Button(action: send) {
-            Image(systemName: "arrow.up")
+            Image(systemName: Symbols.send)
                 .fontWeight(.semibold)
                 .foregroundStyle(canSend ? AnyShapeStyle(.surface) : AnyShapeStyle(.faint))
                 .frame(width: round, height: round)
         }
         .glassEffect(canSend ? .regular.tint(.emphasis).interactive() : .regular, in: .circle)
         .accessibilityLabel("Send")
-        .accessibilityShowsLargeContentViewer { Label("Send", systemImage: "arrow.up") }
+        .accessibilityShowsLargeContentViewer { Label("Send", systemImage: Symbols.send) }
         .disabled(!canSend)
     }
 
@@ -181,17 +181,17 @@ struct Box: View {
     private var plus: some View {
         Menu {
             if companion.picturesDownloadSize != nil {
-                Button("Photo Library", systemImage: "photo.on.rectangle") { pickPictures($choosingPhotos) }
+                Button("Photo Library", systemImage: Symbols.photoLibrary) { pickPictures($choosingPhotos) }
                 if CameraPicker.isAvailable {
-                    Button("Take Photo", systemImage: "camera") { pickPictures($takingPhoto) }
+                    Button("Take Photo", systemImage: Symbols.takePhoto) { pickPictures($takingPhoto) }
                 }
             }
             if DocumentScanner.isSupported {
-                Button("Scan Documents", systemImage: "doc.viewfinder") { scanning = true }
+                Button("Scan Documents", systemImage: Symbols.scan) { scanning = true }
             }
-            Button("Choose File", systemImage: "folder") { attaching = true }
+            Button("Choose File", systemImage: Symbols.chooseFile) { attaching = true }
         } label: {
-            Label("Attach", systemImage: "plus")
+            Label("Attach", systemImage: Symbols.add)
                 .labelStyle(.iconOnly)
                 .frame(width: round, height: round)
                 .contentShape(.circle)
@@ -258,9 +258,9 @@ struct Box: View {
                             if let picture = document.picture {
                                 PictureThumbnail(url: companion.pictures?.appendingPathComponent(picture), height: 28)
                             } else {
-                                Label(document.name, systemImage: "doc.text").lineLimit(1)
+                                Label(document.name, systemImage: Symbols.document).lineLimit(1)
                             }
-                            Button("Remove \(document.name)", systemImage: "xmark.circle.fill") { remove(at: i) }
+                            Button("Remove \(document.name)", systemImage: Symbols.removeAttached) { remove(at: i) }
                                 .labelStyle(.iconOnly)
                                 .foregroundStyle(.faint)
                         }

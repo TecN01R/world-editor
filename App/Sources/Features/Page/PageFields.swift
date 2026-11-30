@@ -101,7 +101,7 @@ struct PageFields: View {
                 ForEach(library.schema.types) { Text($0.name).tag(Optional($0.id)) }   // menus keep the system font
                 Text("No Type").tag(UUID?.none)
             }
-            Button("New Type…", systemImage: "plus") { library.fieldsRequest = .newType }
+            Button("New Type…", systemImage: Symbols.add) { library.fieldsRequest = .newType }
             if let type = library.type(of: library.document) {
                 Section("Add Field") {
                     ForEach(empty) { field in
@@ -110,11 +110,11 @@ struct PageFields: View {
                             Task { focused = field.id }   // once its row exists
                         }
                     }
-                    Button("New Field…", systemImage: "plus") { library.fieldsRequest = .addField(type: type.id) }
+                    Button("New Field…", systemImage: Symbols.add) { library.fieldsRequest = .addField(type: type.id) }
                 }
                 // Removing, reordering and editing a type's fields, for all its pages (Kevin,
                 // 2026-11-24: removing one was hidden in a field name's long-press menu).
-                Button("Edit \(type.name) Fields…", systemImage: "list.bullet") {
+                Button("Edit \(type.name) Fields…", systemImage: Symbols.fields) {
                     library.fieldsRequest = .editFields(type: type.id)
                 }
             }
@@ -157,8 +157,8 @@ private struct FieldRow: ViewModifier {
     func body(content: Content) -> some View {
         content
             .contextMenu {
-                Button("Edit Field…", systemImage: "pencil") { library.fieldsRequest = .editField(field.id) }
-                Button("Remove from \(type.name)", systemImage: "minus.circle", role: .destructive) {
+                Button("Edit Field…", systemImage: Symbols.edit) { library.fieldsRequest = .editField(field.id) }
+                Button("Remove from \(type.name)", systemImage: Symbols.removeField, role: .destructive) {
                     library.remove(field.id, from: type.id)
                 }
             }

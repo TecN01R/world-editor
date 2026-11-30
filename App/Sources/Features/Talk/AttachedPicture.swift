@@ -37,7 +37,7 @@ struct PictureThumbnail: View {
                 .clipShape(.rect(cornerRadius: 12))
                 .accessibilityLabel("Picture")
         } else {
-            Label("Picture", systemImage: "photo")
+            Label("Picture", systemImage: Symbols.picture)
                 .font(.footnote)
                 .foregroundStyle(.secondary)
         }

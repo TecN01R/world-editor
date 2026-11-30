@@ -123,7 +123,7 @@ struct CompanionPanel: View {
     /// What it looked up in the real world for a reply, under it: the words that left the
     /// phone, exactly, and the articles it read (iOS's own menu of links, opened in Safari).
     @ViewBuilder private func lookedUp(_ lookup: LookedUp) -> some View {
-        let label = note(Text("Searched Wikipedia for \u{201C}\(lookup.query)\u{201D}"), systemImage: "globe")
+        let label = note(Text("Searched Wikipedia for \u{201C}\(lookup.query)\u{201D}"), systemImage: Symbols.lookUp)
         if lookup.sources.isEmpty {
             label
         } else {
@@ -161,10 +161,10 @@ struct CompanionPanel: View {
                 .contextMenu {
                     copy(turn.question)
                     if waiting {
-                        Button("Try Again", systemImage: "arrow.clockwise", action: retry)
+                        Button("Try Again", systemImage: Symbols.tryAgain, action: retry)
                     }
                     if versions.count > 1 {
-                        Button("Delete This Version", systemImage: "trash", role: .destructive) {
+                        Button("Delete This Version", systemImage: Symbols.delete, role: .destructive) {
                             companion.delete(turn.question, in: turn.id)
                         }
                     }
@@ -175,7 +175,7 @@ struct CompanionPanel: View {
             }
             ForEach(Array((turn.instructions?[turn.question] ?? []).enumerated()), id: \.offset) { _, instruction in
                 Button { router.showing = .instructions } label: {
-                    note(Text("Added to Instructions: \u{201C}\(instruction)\u{201D}"), systemImage: "text.badge.plus")
+                    note(Text("Added to Instructions: \u{201C}\(instruction)\u{201D}"), systemImage: Symbols.addedInstruction)
                         .frame(minHeight: Sizing.minimumTarget)   // a touch target tall
                         .contentShape(.rect)
                 }
@@ -214,7 +214,7 @@ struct CompanionPanel: View {
 
     /// Hold a message to copy it, as in Messages.
     private func copy(_ text: String) -> some View {
-        Button("Copy", systemImage: "doc.on.doc") { UIPasteboard.general.string = text }
+        Button("Copy", systemImage: Symbols.copy) { UIPasteboard.general.string = text }
     }
 
     /// The author's words, under the files they attached to it (Kevin, 2026-11-25: "pdf or text
@@ -227,7 +227,7 @@ struct CompanionPanel: View {
                 if let picture = document.picture {
                     PictureThumbnail(url: companion.pictures?.appendingPathComponent(picture))
                 } else {
-                    note(Text(document.name), systemImage: "doc.text")
+                    note(Text(document.name), systemImage: Symbols.document)
                 }
             }
             if !text.isEmpty {
@@ -351,17 +351,17 @@ struct CompanionPanel: View {
             EmptyView()   // the one line over the field instead (`body`)
         case .downloadPaused:
             ContentUnavailableView {
-                Label("Download Paused", systemImage: "arrow.down.circle")
+                Label("Download Paused", systemImage: Symbols.download)
             } description: {
                 Text("The connection dropped. It picks up where it left off.").role(.body)
             } actions: { resumeDownload }
         case .failed:
             ContentUnavailableView {
-                Label("The Companion Couldn’t Reply", systemImage: "exclamationmark.bubble")
+                Label("The Companion Couldn’t Reply", systemImage: Symbols.replyFailed)
             } actions: { tryAgain }
         case .unavailable(let reason):
             ContentUnavailableView {
-                Label("Companion Unavailable", systemImage: "bubble.left")
+                Label("Companion Unavailable", systemImage: Symbols.talk)
             } description: {
                 Text(reason).role(.body)
             }
@@ -371,7 +371,7 @@ struct CompanionPanel: View {
                     Label {
                         Text("Thinking")
                     } icon: {
-                        Image(systemName: "ellipsis").symbolEffect(.variableColor.iterative, options: .repeating)
+                        Image(systemName: Symbols.working).symbolEffect(.variableColor.iterative, options: .repeating)
                     }
                 } actions: {
                     if let fraction = companion.reading { reading(fraction) }
@@ -394,7 +394,7 @@ struct CompanionPanel: View {
                 VStack(alignment: .leading, spacing: 8) {
                     words(writing)
                     if companion.reading == nil {
-                        Image(systemName: "circle.fill")
+                        Image(systemName: Symbols.writing)
                             .font(.footnote)
                             .foregroundStyle(.faint)
                             .symbolEffect(.pulse, options: .repeating)
@@ -435,7 +435,7 @@ struct CompanionPanel: View {
                 .role(.note)
                 .frame(maxWidth: .infinity, alignment: .leading)
         } label: {
-            note(Text(done ? "Thought" : "Thinking…"), systemImage: "lightbulb")
+            note(Text(done ? "Thought" : "Thinking…"), systemImage: Symbols.thought)
                 .symbolEffect(.pulse, options: .repeating, isActive: !done)
         }
         .disclosureGroupStyle(NoteDisclosure())
@@ -463,7 +463,7 @@ struct CompanionPanel: View {
     }
 
     private var thinking: some View {
-        Image(systemName: "ellipsis")
+        Image(systemName: Symbols.working)
             .font(.footnote)
             .foregroundStyle(.faint)
             .symbolEffect(.variableColor.iterative, options: .repeating)
@@ -474,7 +474,7 @@ struct CompanionPanel: View {
     /// download it, never started unasked (it's gigabytes).
     private var downloadOffer: some View {
         ContentUnavailableView {
-            Label("Download the Companion", systemImage: "arrow.down.circle")
+            Label("Download the Companion", systemImage: Symbols.download)
         } description: {
             // With why it couldn't go ahead last time, if it couldn't (too little free space).
             Text("The companion runs on your phone, so nothing you write leaves it. It needs a one-time download"
@@ -502,7 +502,7 @@ struct CompanionPanel: View {
     /// The model's one-time download, centred like any of iOS's waiting states.
     private func downloading(_ download: Download) -> some View {
         ContentUnavailableView {
-            Label("Downloading the Companion", systemImage: "arrow.down.circle")
+            Label("Downloading the Companion", systemImage: Symbols.download)
         } description: {
             Text("A one-time download. It keeps going if you leave the app.").role(.body)
         } actions: {
@@ -523,13 +523,13 @@ struct CompanionPanel: View {
     }
 
     private var tryAgain: some View {
-        Button("Try Again", systemImage: "arrow.clockwise", action: retry)
+        Button("Try Again", systemImage: Symbols.tryAgain, action: retry)
             .buttonStyle(.bordered)
             .controlSize(.large)   // a touch target tall
     }
 
     private var resumeDownload: some View {
-        Button("Resume Download", systemImage: "arrow.clockwise", action: resume)
+        Button("Resume Download", systemImage: Symbols.tryAgain, action: resume)
             .buttonStyle(.bordered)
     }
 

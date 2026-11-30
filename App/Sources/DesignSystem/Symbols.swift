@@ -15,6 +15,51 @@ enum Symbols {
     static let close = "xmark"
     /// A name's own page, opened from it.
     static let open = "arrow.up.right"
+    /// Something new added: a field, a choice, a kind, a world, a page from a field, what goes with
+    /// a message.
+    static let add = "plus"
+    /// A new page, made from the `@` menu.
+    static let createPage = "plus.circle"
+    /// A field or a kind edited.
+    static let edit = "pencil"
+    /// A field taken off a kind.
+    static let removeField = "minus.circle"
+    /// A choice to be made from a list.
+    static let chooses = "chevron.up.chevron.down"
+    /// Undo: what was just done taken back.
+    static let undo = "arrow.uturn.backward"
+    /// Send a message.
+    static let send = "arrow.up"
+    /// Pictures from the photo library.
+    static let photoLibrary = "photo.on.rectangle"
+    /// A photo taken now.
+    static let takePhoto = "camera"
+    /// Paper scanned with the camera.
+    static let scan = "doc.viewfinder"
+    /// A file chosen from Files.
+    static let chooseFile = "folder"
+    /// A document he attached.
+    static let document = "doc.text"
+    /// A picture he attached.
+    static let picture = "photo"
+    /// Something waiting to go with a message, taken off it.
+    static let removeAttached = "xmark.circle.fill"
+    /// Try again: a reply that failed, a download that stopped.
+    static let tryAgain = "arrow.clockwise"
+    /// The words copied.
+    static let copy = "doc.on.doc"
+    /// The companion's model, to download.
+    static let download = "arrow.down.circle"
+    /// The companion couldn't reply.
+    static let replyFailed = "exclamationmark.bubble"
+    /// The companion at work: thinking, or before its first words.
+    static let working = "ellipsis"
+    /// A reply still being written.
+    static let writing = "circle.fill"
+    /// What it thought before replying.
+    static let thought = "lightbulb"
+    /// An instruction it added to the writer's.
+    static let addedInstruction = "text.badge.plus"
     /// Delete, with iOS's delete role.
     static let delete = "trash"
     /// A kind's fields.

@@ -38,7 +38,7 @@ struct TypeFieldsSheet: View {
                     }
                 }
                 Section {
-                    Button("Add Field", systemImage: "plus") { adding = true }
+                    Button("Add Field", systemImage: Symbols.add) { adding = true }
                 }
             }
             .surfaceBackground()
@@ -110,7 +110,7 @@ struct FieldSheet: View {
                 if kind == .choice {
                     Section("Choices") {
                         ForEach(options.indices, id: \.self) { i in TextField("Choice", text: $options[i]).font(.authored(.body)) }
-                        Button("Add Choice", systemImage: "plus") { options.append("") }
+                        Button("Add Choice", systemImage: Symbols.add) { options.append("") }
                     }
                 }
             }

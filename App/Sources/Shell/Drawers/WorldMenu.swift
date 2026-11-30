@@ -18,12 +18,12 @@ struct WorldMenu: View {
         Picker("World", selection: Binding { library.world.id } set: { library.open(world: $0) }) {
             ForEach(library.worlds) { Text($0.name).tag($0.id) }
         }
-        Button("New World", systemImage: "plus") {
+        Button("New World", systemImage: Symbols.add) {
             do { try library.newWorld() } catch { worldError = "A new world couldn\u{2019}t be made: \(error.localizedDescription)" }
         }
-        Button("Rename World\u{2026}", systemImage: "pencil") { worldName = library.world.name; renamingWorld = true }
+        Button("Rename World\u{2026}", systemImage: Symbols.rename) { worldName = library.world.name; renamingWorld = true }
         if library.worlds.count > 1 {
-            Button("Delete World\u{2026}", systemImage: "trash", role: .destructive) { deletingWorld = true }
+            Button("Delete World\u{2026}", systemImage: Symbols.delete, role: .destructive) { deletingWorld = true }
         }
     }
 }

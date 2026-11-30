@@ -8,7 +8,7 @@ struct UndoButton: View {
 
     var body: some View {
         Button(action: action) {
-            Label("Undo", systemImage: "arrow.uturn.backward")
+            Label("Undo", systemImage: Symbols.undo)
                 .labelStyle(.iconOnly)
                 // A touch target each way (docs/design.md: "with a 44 pt target"), all of it the button's.
                 .frame(minWidth: Sizing.minimumTarget, minHeight: Sizing.minimumTarget)

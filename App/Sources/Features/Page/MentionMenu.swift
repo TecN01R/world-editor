@@ -111,7 +111,7 @@ final class MentionMenu: UITableViewController, UIPopoverPresentationControllerD
         content.secondaryText = item.kind
         content.secondaryTextProperties.font = Role.label.font
         content.secondaryTextProperties.color = Role.label.color
-        content.image = item.creates ? UIImage(systemName: "plus.circle") : nil
+        content.image = item.creates ? UIImage(systemName: Symbols.createPage) : nil
         content.imageProperties.tintColor = .label
         cell.contentConfiguration = content
         cell.backgroundColor = .clear

@@ -51,7 +51,7 @@ struct ChangesView: View {
             .overlay {
                 if moments.isEmpty {   // all undone while it's open
                     ContentUnavailableView {
-                        Label("No Changes", systemImage: "clock.arrow.circlepath")
+                        Label("No Changes", systemImage: Symbols.changes)
                     } description: {
                         // The app's own sentence, in its role's `ink2`: iOS's own grey here is
                         // too dim for text this size.
@@ -160,7 +160,7 @@ struct FieldTimeline: View {
         .navigationSubtitle(library.pageName(key.page).inline)
         .overlay {
             if history.isEmpty {   // all undone while it's open
-                ContentUnavailableView("No Changes", systemImage: "clock.arrow.circlepath")
+                ContentUnavailableView("No Changes", systemImage: Symbols.changes)
             }
         }
     }

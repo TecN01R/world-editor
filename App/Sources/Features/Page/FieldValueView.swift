@@ -97,7 +97,7 @@ struct FieldValueView: View {
                     Text("None").tag(UUID?.none)
                     ForEach(candidates) { Text($0.heading).tag(Optional($0.id)) }
                 } more: {
-                    Button("New \(library.schema.type(field.pageType)?.name ?? "Page")…", systemImage: "plus") {
+                    Button("New \(library.schema.type(field.pageType)?.name ?? "Page")…", systemImage: Symbols.add) {
                         library.fieldsRequest = .newPage(field: field.id)
                     }
                 }
@@ -162,7 +162,7 @@ struct FieldValueView: View {
                 }
                 // The arrows only where there's nothing chosen yet, or in a sample of the control:
                 // a value on a page reads as it does where the page is read.
-                if current == nil || !onPage { Image(systemName: "chevron.up.chevron.down").imageScale(.small) }
+                if current == nil || !onPage { Image(systemName: Symbols.chooses).imageScale(.small) }
             })
         }
         .sensoryFeedback(.selection, trigger: selection.wrappedValue)
