@@ -13,7 +13,7 @@ So the design below is derived, not chosen from options: from everything he has 
 
 **How it's enforced**
 - The numbers live in `Packages/WriterKit/Sources/DesignTokens` (tested on Linux: contrast, scales, reading rules).
-- The app's fonts, colours and shared parts live in `App/Sources/DesignSystem/` (its components in `Components/`). Nothing outside it sets a font, colour, spacing, duration, bar or symbol, not the shell (`Shell/`), the features (`Features/`) or the companion's code (`AI/`): `ci/lint_design.sh` fails the push. Only the debug scenes (`Debug/`) are left out. Files not yet moved over are listed in `ci/design-lint-baseline.txt`, which only shrinks.
+- The app's fonts, colours and shared parts live in `App/Sources/DesignSystem/` (its components in `Components/`). Nothing outside it sets a font, colour, spacing, duration, bar or symbol, not the shell (`Shell/`), the features (`Features/`) or the companion's code (`AI/`): `ci/lint_design.sh` fails the push. Only the debug scenes (`Debug/`) are left out. Nothing is painted to imitate depth (shadows, gradients, blurs); the shell and the features log nothing; the design system holds no app state; no file is over 400 lines. Files not yet moved over are listed in `ci/design-lint-baseline.txt`, and files over the length in `ci/length-baseline.txt`; both lists only shrink.
 - Every screen has a scene (`-scene <name>`, `ci/scenes.txt`) rendered folded, unfolded and at large text on every push that touches the app.
 
 **What's built** (update as work lands)

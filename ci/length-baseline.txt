@@ -1,0 +1,10 @@
+# Files over the design lint's length limit (ci/lint_design.sh, LONGEST): each holds more than
+# one thing, to be split as the rebuild reaches it (docs/todo.md, The rebuild). The list only
+# shrinks: a file leaves it once it's within the limit.
+App/Sources/AI/Companion.swift
+App/Sources/AI/LlamaModel.swift
+App/Sources/Features/Focus/FocusViewController.swift
+App/Sources/Features/Page/EntryView.swift
+App/Sources/Features/Page/PageEditor.swift
+App/Sources/Features/Talk/CompanionPanel.swift
+App/Sources/Model/Library.swift
