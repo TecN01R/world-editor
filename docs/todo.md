@@ -8,6 +8,34 @@ outgrowing the pace at which I can understand their development"): only fixes to
 Testing is using it: when a reply is bad or something feels off, he says so, and Claude pulls the
 conversation and the phone's log to find out why.
 
+## The rebuild (Kevin, 2026-11-30; plan approved)
+Kevin: "an audit of the app's performance, remove any dead code, remove any unnecessary logging,
+basically a full rewrite and reorganization and rearchitecture of the app from the ground up as if
+we knew we had all the features we had from the very start instead of the way we built this up
+feature by feature haphazardly." The plan: rebuilt in place, never a broken main, installs only at
+the end of a milestone, each with a few things for him to try; CI's renders compared at every push.
+His answers: the charter's unused code stays (moved, kept, tested); BackgroundReply stays, switched
+off until a paid team; ChatGPTExport stays (Install 3 reads his export).
+- [ ] M0, today's two fixes (install A): a drawer coming out ends typing, the box's field letting go
+      and a page in Edit giving up the keyboard (Kevin: "the input should not remain selected and the
+      keyboard should collapse when the sidebar opens"); the card's curve grows and goes with its
+      slide, square at rest (Kevin, with a screenshot of the menu's title showing through the corner
+      as the page came home: "the removal of the curve should be part of the animation, not a snap at
+      the end"). To check: type in the box, then swipe each drawer out; edit a page, then tap Pages;
+      pull a drawer halfway and back slowly, watching the corners
+- [ ] M1, dead code, logging, hygiene: one quiet diagnostic log with counts only (no replies, no
+      words of his, no queries); BackgroundReply switched off; the dead code the audits found
+- [ ] M2, files in their places and one design system; the lint over all the app's code
+- [ ] M3, storage and state (install B): Spotlight results open their page (today they open
+      nothing); Undo of placed words that never depends on guessed paragraph ids; one place that
+      saves, off the main thread; a keystroke redraws only that page
+- [ ] M4, the save format with a version, and its migration with a backup first (install C, alone)
+- [ ] M5, the companion's engine (install D): nothing scanned on the main thread before a reply,
+      the conversation read once and kept, replies streamed without re-reading what's written
+- [ ] M6, one page for reading and Edit, and the shell (install E): the page's title in VoiceOver
+      while editing, the scroll kept between read and Edit, Focus's size found in a few layouts
+- [ ] M7, docs and tooling: one xtool, one Info.plist, the docs brought up to date
+
 ## The design, surfaced from how he works (Kevin, 2026-11-28)
 After install 1: "The screenshots don't have me convinced you have an understanding of a radical, new, zero cognitive load, doesn't feel like an app interface." "I feel you did a lot of nothing from what I can see." Then: "I don't know the design I know you need to surface it based on the gigabytes of conversations I've had with both you and ChatGPT in regards to how I work and how this chat first interface should work."
 - Done 2026-11-28: every message he has sent on this project (687) and his ChatGPT history (5,739 conversations, 1.6 million of his words) read and measured for how he works; the design that follows is docs/design.md (How he works, Principles, The two leaves, The box, Talk, World). The evidence, with his words, stays in git-ignored private/design-evidence/. The tabbed design is dropped
@@ -139,7 +167,7 @@ pages first today; this makes the conversation the place he writes and the pages
 - [ ] Image generation on the phone (Kevin, 2026-11-25): one model that does tools and images, or a separate image model to download; research running
 - [ ] Remove the old full prompt (CompanionPrompt's instructions, examples, background) once the stock one has settled; unused by the app until then
 - [ ] Spotlight finds every world's pages
-- [ ] Replies keep running in the background (Kevin, 2026-11-26: "absolutely yes"): built (`BackgroundReply`). The Duo offers the GPU to a background task, but Apple gives the Background GPU Access capability only to paid Apple Developer Program teams: it refused the free team ("does not have a program membership that is eligible for this feature"). Waiting on Kevin: join the program ($99 a year; signing then also lasts a year instead of 7 days), or leave it
+- [ ] Replies keep running in the background (Kevin, 2026-11-26: "absolutely yes"): built (`BackgroundReply`), but Apple gives the Background GPU Access capability only to paid Apple Developer Program teams. Kevin, 2026-11-30: keep it, switched off until a paid team (the rebuild, M1)
 - [ ] Download keeps its speed when the app isn't in front
 - [ ] The whole web, beyond Wikipedia, needs a search provider and key
 - [ ] VoiceOver pass over the page title and fields
@@ -149,7 +177,4 @@ pages first today; this makes the conversation the place he writes and the pages
 - [ ] Does the companion speak first on pages too?
 
 ## Waiting on Kevin
-- [ ] The AI charter and CLAUDE.md name protections from code the app never runs (fact extractor,
-      knowledge base, model catalogue's checksum rule, creative-request and illustration guards):
-      remove that code and reword the charter to what actually guards it, or keep it?
 - [ ] Done in Focus mode: keep, or let Exit Focus also close the keyboard?

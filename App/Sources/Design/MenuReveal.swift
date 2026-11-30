@@ -137,9 +137,9 @@ struct RevealsMenus: ViewModifier {
     @State private var last = Side.none
     /// A swipe back is under way: once it isn't and its end wasn't reported, it was taken away.
     @GestureState private var swiping = false
-    /// The card has been home a while, its return over: the menus under it are hidden, or the
-    /// one last shown showed through its rounded corners (Kevin's screenshot, 2026-11-29:
-    /// "What's happening in the bottom left", the end of a page's name in the corner).
+    /// The card has been home a while, its return over: the menus under it are hidden, so
+    /// nothing is drawn under the card at rest. (Kept under it until it's home, the menu never
+    /// goes at once.)
     @State private var settled = true
     /// The display at its full rate as a menu comes out, is pulled and goes back (and, TRIAL,
     /// how smoothly, in the phone's log).
@@ -165,12 +165,14 @@ struct RevealsMenus: ViewModifier {
             // Rounded from the display's top to its foot with the display's own curve. A mask,
             // not a clip of the view's shape: a clip cut it square at what iOS keeps at the top
             // and foot, flat across under the clock's line and the box (Kevin's screenshot,
-            // 2026-11-29: "Can you polish the way all of this looks?"). Its corners never change
-            // as it moves: a mask that changed had the whole card drawn again at every frame
-            // (Kevin: "There's some lag when it zooms out"). At rest they're unseen, on the
-            // display's own corners or with the leaves' grey under them.
+            // 2026-11-29: "Can you polish the way all of this looks?"). The curve grows as the
+            // card leaves and is gone as it arrives, in the same spring as its slide, as iOS
+            // rounds a screen stepping back for a sheet: kept whole until the menu under it was
+            // hidden, it showed the menu's title through the corner and then snapped (Kevin's
+            // screenshot, 2026-11-30: "the removal of the curve should be part of the animation,
+            // not a snap at the end"). At rest it is square, and the display's own corners round it.
             .mask {
-                RoundedRectangle(cornerRadius: DisplayShape.shared.corner, style: .continuous)
+                RoundedRectangle(cornerRadius: DisplayShape.shared.corner * shown, style: .continuous)
                     .ignoresSafeArea(edges: .vertical)
             }
             .offset(x: side.sign * shown * width)   // to the menu's edge

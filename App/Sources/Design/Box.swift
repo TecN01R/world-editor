@@ -15,6 +15,10 @@ struct Box: View {
     @Environment(Router.self) private var router
     @Environment(\.dynamicTypeSize) private var textSize
     @State private var message = ""
+    /// The field has the keyboard. A drawer coming out takes it away, as ChatGPT's and Claude's
+    /// do (Kevin, 2026-11-30: "the input should not remain selected and the keyboard should
+    /// collapse when the sidebar opens").
+    @FocusState private var typing: Bool
     /// Files chosen to go with the next message (`AttachedFile`), and why one couldn't be read.
     @State private var attached: [Conversation.Attached] = []
     @State private var attaching = false
@@ -53,6 +57,9 @@ struct Box: View {
         }
         .readingColumn()   // under the leaf's column
         .padding(.vertical, Spacing.inset)
+        .onChange(of: router.drawer) { _, drawer in
+            if drawer != nil { typing = false }
+        }
     }
 
     /// The model is on the phone.
@@ -78,6 +85,7 @@ struct Box: View {
             .font(Font(Role.writing.font))
             .foregroundStyle(.ink)
             .lineLimit(1...6)
+            .focused($typing)
             .padding(.horizontal, Spacing.inset)
             .padding(.vertical, Spacing.gap)
             .frame(minHeight: height)

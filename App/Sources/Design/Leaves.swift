@@ -1,5 +1,6 @@
 import CoreSpotlight
 import SwiftUI
+import UIKit
 import WidgetKit   // NSUserActivityTypeLiveActivity
 import DesignTokens
 import WriterCore
@@ -113,6 +114,14 @@ struct Leaves: View {
             // The router says which leaf is in front.
             .onChange(of: router.place.tab) { _, leaf in
                 if shown != leaf { withAnimation(motion) { shown = leaf } }
+            }
+            // A drawer coming out ends typing (Kevin, 2026-11-30: "the input should not remain
+            // selected and the keyboard should collapse when the sidebar opens"). The box's field
+            // lets go itself (`Box`); a page in Edit gives up the keyboard here, and
+            // `PageEditor`'s `keyboardLeft` then ends Edit as when the keyboard is swiped away.
+            .onChange(of: router.drawer) { _, drawer in
+                guard drawer != nil, router.editing != nil else { return }
+                UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
             }
             // A swipe iOS took away goes home (`Swipe.comeBack`).
             .onChange(of: swiping) { _, swiping in
