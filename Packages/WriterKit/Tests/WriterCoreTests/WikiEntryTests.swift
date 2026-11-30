@@ -16,6 +16,20 @@ final class WikiEntryTests: XCTestCase {
         XCTAssertEqual(pieces.filter { $0.page != nil }.map(\.page), [mira.id, road.id, salt.id])
     }
 
+    /// A part of a name that only one page has stands for it, written with its capital; a little
+    /// word, a title, a part two pages share, or the word in lower case never does.
+    func testAPartOfANameStandsForItsPage() {
+        let wren = page("Wren Hollis"), tamsin = page("Old Tamsin"), brass = page("The Brass Guild"), clock = page("The Clockmakers' Guild")
+        let pages = [wren, tamsin, brass, clock]
+        func linked(_ text: String) -> [String] {
+            WikiEntry.pieces(of: text, linking: pages, except: UUID()).filter { $0.page != nil }.map(\.text)
+        }
+        XCTAssertEqual(linked("Wren's mentor is Tamsin."), ["Wren", "Tamsin"])
+        XCTAssertEqual(linked("Old Tamsin taught Wren Hollis."), ["Old Tamsin", "Wren Hollis"])
+        XCTAssertEqual(linked("The old clock, the Guild, a wren on the brass."), [])   // little words, shared, lower case
+        XCTAssertEqual(linked("She left Brass for good."), ["Brass"])
+    }
+
     func testAPageDoesntLinkToItself() {
         let mira = page("Mira")
         XCTAssertNil(WikiEntry.pieces(of: "Mira sings.", linking: [mira], except: mira.id).first { $0.page != nil })

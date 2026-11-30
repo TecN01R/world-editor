@@ -20,16 +20,26 @@ public enum WikiEntry {
     /// `text` in pieces, each naming one of `pages` (other than `except`) or not: whole words,
     /// ignoring case and accents, the longest name first ("The Salt Road" before "Salt"), each
     /// page linked once per text, as a wiki links a name the first time. Names under three
-    /// letters are left alone, as too likely to be other words.
+    /// letters are left alone, as too likely to be other words. Where a page's whole name isn't
+    /// there, a part of it that only it has stands for it, written with its capital ("Wren" for
+    /// Wren Hollis, "Tamsin" for Old Tamsin: Kevin, 2026-11-30, "Shouldn't Wren be linked
+    /// too?"), never a little word or a title ("The", "Old", "Master").
     public static func pieces(of text: String, linking pages: [Document], except: UUID) -> [Piece] {
-        let names = pages.filter { $0.id != except && $0.deleted == nil }
-            .map { (name: $0.heading.trimmingCharacters(in: .whitespaces), id: $0.id) }
+        let pages = pages.filter { $0.id != except && $0.deleted == nil }
+        let names = pages.map { (name: $0.heading.trimmingCharacters(in: .whitespaces), id: $0.id) }
             .sorted { $0.name.count > $1.name.count }
         // Each page's first place in the text that a longer name hasn't taken.
         var found: [(range: Range<String.Index>, id: UUID)] = []
+        func free(_ ranges: [Range<String.Index>]) -> Range<String.Index>? {
+            ranges.first { range in !found.contains { $0.range.overlaps(range) } }
+        }
         for (name, id) in names {
-            let free = ranges(naming: name, in: text).first { range in !found.contains { $0.range.overlaps(range) } }
-            if let free { found.append((free, id)) }
+            if let range = free(ranges(naming: name, in: text)) { found.append((range, id)) }
+        }
+        // Then the parts of names, for the pages not named whole.
+        for (part, id) in parts(of: pages) where !found.contains(where: { $0.id == id }) {
+            let written = ranges(naming: part, in: text).filter { text[$0].first?.isUppercase == true }
+            if let range = free(written) { found.append((range, id)) }
         }
         found.sort { $0.range.lowerBound < $1.range.lowerBound }
         var pieces: [Piece] = []
@@ -42,6 +52,35 @@ public enum WikiEntry {
         if at < text.endIndex { pieces.append(Piece(text: String(text[at...]))) }
         return pieces
     }
+
+    /// The parts of pages' names that stand for them alone: a word of a name of two words or
+    /// more, three letters or longer, with its capital, not a little word or a title, and in no
+    /// other page's name.
+    static func parts(of pages: [Document]) -> [(part: String, id: UUID)] {
+        var owners: [String: Set<UUID>] = [:], spelled: [String: String] = [:]
+        for page in pages {
+            let words = page.heading.split { !$0.isLetter && $0 != "'" && $0 != "\u{2019}" }.map(String.init)
+            guard words.count > 1 else { continue }
+            for word in words where word.count >= 3 && word.first?.isUppercase == true {
+                let key = word.lowercased()
+                guard !notNames.contains(key) else { continue }
+                owners[key, default: []].insert(page.id)
+                spelled[key] = word
+            }
+        }
+        return owners.compactMap { key, ids in
+            ids.count == 1 ? (spelled[key]!, ids.first!) : nil
+        }
+        .sorted { $0.part.count > $1.part.count }
+    }
+
+    /// Words in names that never stand for a page alone: little words, titles, kinships.
+    static let notNames: Set<String> = [
+        "the", "and", "for", "from", "with", "old", "young", "little", "big", "great", "elder",
+        "lady", "lord", "sir", "dame", "master", "mistress", "mister", "miss", "saint", "king", "queen",
+        "prince", "princess", "captain", "doctor", "father", "mother", "brother", "sister", "uncle",
+        "aunt", "grandmother", "grandfather", "chapter", "part", "book", "notes", "untitled",
+    ]
 
     /// The other pages that mention `page` (an `@` link, its name in their writing, or a field
     /// holding it), in `pages`' order, each with the first sentence that names or links it.
