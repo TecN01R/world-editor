@@ -72,7 +72,7 @@ struct ConversationsDrawer: View {
         }
         .buttonStyle(.plain)
         // The one in front marked, but not while rows are being chosen: a mark means chosen then.
-        .contentsRow(background: current && !router.selecting ? Color(.raised2) : .clear)
+        .contentsRow(marked: current && !router.selecting)
         .accessibilityAddTraits(current && !router.selecting ? .isSelected : [])
         // Held; several at once by Select, in the column. Never swiped: a swipe here is the
         // drawer's (Kevin, 2026-11-29: "We can't have the delete swipe in the menu anymore

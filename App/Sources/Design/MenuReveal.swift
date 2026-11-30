@@ -48,6 +48,10 @@ struct RevealsMenus: ViewModifier {
             }
             .scaleEffect(1 - Self.shrinks * shown)
             .offset(x: side.sign * shown * (width + Spacing.gap - across * Self.shrinks / 2))
+            // Cut where the content ends, as at the display's edge: slid right, the card went on
+            // under the Duo's column, its clock and buttons over the page (Kevin's screenshot,
+            // 2026-11-29: "Does this look professional or sloppy to you").
+            .mask { Rectangle().ignoresSafeArea(edges: .vertical) }
             .accessibilityHidden(router.drawer != nil)
             .background { menu(side, width: width, shown: shown) }
             .onChange(of: side) { _, side in last = side }
@@ -126,12 +130,13 @@ struct RevealsMenus: ViewModifier {
     /// Slides and shrinks, or with Reduce Motion is there at once.
     private var motion: Animation? { reduceMotion ? nil : .smooth(duration: Motion.standard) }
 
-    /// How wide a menu is: most of a folded leaf, the card keeping a strip in view beside it.
+    /// How wide a menu is: two thirds of a folded leaf, the card keeping a third in view beside
+    /// it, enough to read as the page set aside (at a quarter it was chopped words).
     static func width(_ across: CGFloat) -> CGFloat { min(across * menuShare, widestMenu) }
 
     /// How much the content shrinks to show a menu; how much of a leaf a menu may take, and at
     /// most how wide it is.
     private static let shrinks: CGFloat = 0.18
-    private static let menuShare: CGFloat = 0.72
+    private static let menuShare: CGFloat = 0.66
     private static let widestMenu: CGFloat = 320
 }
