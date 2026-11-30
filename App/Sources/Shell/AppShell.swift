@@ -19,9 +19,8 @@ struct AppShell: View {
     @Environment(\.horizontalSizeClass) private var width
     @State private var columns = NavigationSplitViewVisibility.automatic
     /// Folded, which column is in front: what's open (so the app opens in his conversation), or
-    /// the sidebar. The split view's own state, as Apple's examples keep it: read through a
-    /// computed binding, a change to it never reached the split view, and the sidebar button
-    /// did nothing (Kevin, 2026-11-30: "the button to open the drawer does not work").
+    /// the sidebar. The split view's own state, as Apple's examples keep it (read through a
+    /// computed binding, a change to it never reached the split view).
     @State private var compactColumn = NavigationSplitViewColumn.detail
 
     /// In Focus mode everything but the writing hides (the status bar, the home indicator)
@@ -38,9 +37,6 @@ struct AppShell: View {
                 // stack's root, or a page's own, pushed. (On the stack itself it showed only
                 // beside the root: render of 2026-11-30.)
                 withBeside(space, when: navigator.path.isEmpty)
-                    .toolbar { sidebarButton }
-                    .navigationBarBackButtonHidden(width == .compact)
-                    .background { if width == .compact { KeepsSwipeBack() } }
                     .navigationDestination(for: Navigation.Route.self, destination: screen)
             }
         }
@@ -123,17 +119,6 @@ struct AppShell: View {
         #endif
         // Entering Focus mode, its controls show and then fade on their usual timer.
         .onChange(of: navigator.focus) { _, focus in navigator.focusControls = focus }
-    }
-
-    /// Folded, where the sidebar is a screen of its own, the way to it: iOS's sidebar symbol, as
-    /// unfolded, not a Back (Kevin, 2026-11-30: "a more indicative sidebar button rather than a
-    /// back button").
-    @ToolbarContentBuilder private var sidebarButton: some ToolbarContent {
-        if width == .compact {
-            ToolbarItem(placement: .topBarLeading) {
-                Button("Show Sidebar", systemImage: Symbols.sidebar) { navigator.sidebarInFront = true }
-            }
-        }
     }
 
     /// What's open beside the sidebar.
