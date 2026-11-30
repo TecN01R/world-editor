@@ -39,9 +39,11 @@ struct Sidebar: View {
             WorldMenu(renamingWorld: $renamingWorld, deletingWorld: $deletingWorld,
                       worldName: $worldName, worldError: $worldError)
         }
-        // Always in view under the title: left to iOS it hid until the list was pulled down
-        // (Kevin, 2026-11-30: "There's no search on the chat list nor on the pages?").
-        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Pages and Conversations")
+        // iOS's search button, which opens the field (on the Duo, in the side column), as
+        // Claude's and ChatGPT's (Kevin, 2026-11-30: "Why no search button that makes the
+        // search appear?"); left to iOS without it, the field hid until the list was pulled down.
+        .searchable(text: $query, prompt: "Pages and Conversations")
+        .searchToolbarBehavior(.minimize)
         .toolbar {
             ToolbarItem(placement: .bottomBar) {
                 Button("New Conversation", systemImage: Symbols.newConversation) {

@@ -41,7 +41,8 @@ struct PagesSpace: View {
             if !kinds.isEmpty { tabs(kinds) }
         }
         .navigationTitle("Pages")
-        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Pages")
+        .searchable(text: $query, prompt: "Pages")
+        .searchToolbarBehavior(.minimize)   // iOS's search button, as the sidebar's
         .toolbar { bar(kind) }
         .renameAlert("Rename Type", presenting: $renaming, name: $newName) { kind, typed in
             let name = typed.trimmingCharacters(in: .whitespaces)
