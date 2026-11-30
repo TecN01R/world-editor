@@ -14,6 +14,13 @@ extension View {
         navigationTitle(title).sheetBar()
     }
 
+    /// A title that is a menu (`toolbarTitleMenu`): iOS shows the menu, and its arrow, only on a
+    /// title in the bar, not a large one (Kevin, 2026-11-30, of the world's name: "I can no
+    /// longer change worlds at the top?").
+    func menuTitle() -> some View {
+        navigationBarTitleDisplayMode(.inline)
+    }
+
     /// What's beside, folded: the inspector's sheet, at full height (docs/design.md, The shell).
     func besideSheet() -> some View {
         presentationDetents([.large])

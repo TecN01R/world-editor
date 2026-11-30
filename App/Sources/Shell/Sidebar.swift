@@ -34,6 +34,7 @@ struct Sidebar: View {
         }
         .listStyle(.sidebar)
         .navigationTitle(library.world.name)
+        .menuTitle()
         .toolbarTitleMenu {
             WorldMenu(renamingWorld: $renamingWorld, deletingWorld: $deletingWorld,
                       worldName: $worldName, worldError: $worldError)
