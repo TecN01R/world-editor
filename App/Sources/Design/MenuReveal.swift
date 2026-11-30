@@ -151,12 +151,16 @@ struct RevealsMenus: ViewModifier {
             // The card: the leaves' own grey from the display's top to its foot, so the strip
             // under the box goes with it, rounded as it shrinks.
             .background(Color(Look.background).ignoresSafeArea(edges: .vertical))
+            // While a menu is out, the card is put away by a tap or a swipe back. Always there,
+            // taking touches only while a menu is out: made only then, it was taken away with the
+            // card's return and kept taking touches until it had gone, and the first swipe after
+            // a menu closed went to it (Kevin, 2026-11-29: "the first swipe after either drawer
+            // closes ... tends to be missed if done right after closing the drawer").
             .overlay {
-                if router.drawer != nil {
-                    Color.clear.contentShape(.rect)
-                        .onTapGesture(perform: close)
-                        .gesture(swipeBack(width: width))
-                }
+                Color.clear.contentShape(.rect)
+                    .onTapGesture(perform: close)
+                    .gesture(swipeBack(width: width))
+                    .allowsHitTesting(router.drawer != nil)
             }
             .clipShape(Card(radius: Radius.sheet * shown, bleed: bleed))
             .scaleEffect(1 - Self.shrinks * shown)
