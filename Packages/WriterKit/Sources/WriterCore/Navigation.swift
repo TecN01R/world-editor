@@ -1,8 +1,9 @@
 import Foundation
 
 /// Where the author is in the app (docs/design.md, The shell): what's open beside the sidebar
-/// (a conversation, Pages or Connections), the screens pushed over it, and what's open beside
-/// that (a page beside a conversation, or a page's own conversation beside the page). Kept per
+/// (a conversation, Pages or Connections), the screens pushed over it, and the page open beside
+/// a conversation, as Claude opens an artifact beside its chat: one of the world's conversations,
+/// or a page's own, pushed, with that page beside it. Kept per
 /// world and restored before the first frame, so the app opens where he left off. Every change
 /// goes through the intent methods below, whose rules are tested here rather than in the app.
 ///
@@ -20,13 +21,14 @@ public struct Navigation: Codable, Equatable, Sendable {
     public enum Route: Hashable, Sendable {
         case page(UUID)
         case recentlyDeleted
+        /// A page's own conversation.
+        case talk(about: UUID)
     }
 
-    /// What's open beside the space, as Claude opens an artifact beside its chat: a page (with
-    /// the pages followed from it, so Back retraces them there too), or a page's own conversation.
+    /// The page open beside a conversation, with the pages followed from it, so Back retraces
+    /// them there too.
     public enum Beside: Hashable, Sendable {
         case pages([UUID])
-        case conversation(about: UUID)
     }
 
     public var space: Space?
@@ -66,9 +68,9 @@ public struct Navigation: Codable, Equatable, Sendable {
         return trail.last
     }
 
-    /// The page whose own conversation is open beside it.
+    /// The page whose own conversation is in front.
     public var talkingAbout: UUID? {
-        guard case .conversation(let page)? = beside else { return nil }
+        guard case .talk(let page)? = path.last else { return nil }
         return page
     }
 
@@ -92,9 +94,9 @@ public struct Navigation: Codable, Equatable, Sendable {
 
     /// Back from the screen in front of the space. False when nothing is pushed.
     @discardableResult public mutating func back() -> Bool {
-        guard !path.isEmpty else { return false }
-        path.removeLast()
-        if let page = talkingAbout, pageInFront != page { beside = nil }   // its conversation goes with its page
+        guard let last = path.popLast() else { return false }
+        // Back from a page's conversation to the page itself: the page beside it goes too.
+        if case .talk(let page) = last, pageInFront == page { beside = nil }
         return true
     }
 
@@ -127,12 +129,11 @@ public struct Navigation: Codable, Equatable, Sendable {
         for page in trail { push(.page(page)) }
     }
 
-    /// Opens `page`'s own conversation beside it. A page beside a conversation is expanded
-    /// first, so the page and its conversation stand side by side.
+    /// Opens `page`'s own conversation, pushed, with the page beside it, as a world
+    /// conversation has a page beside it.
     public mutating func talk(about page: UUID) {
-        if pageBeside == page { expand() }
-        if pageInFront != page { push(.page(page)) }
-        beside = .conversation(about: page)
+        if talkingAbout != page { push(.talk(about: page)) }
+        beside = .pages([page])
     }
 
     public mutating func closeBeside() {
@@ -149,20 +150,19 @@ public struct Navigation: Codable, Equatable, Sendable {
         var kept: [Route] = []
         for route in path where Self.page(route).map(hasPage) != false && kept.last != route { kept.append(route) }
         path = kept
-        switch beside {
-        case .pages(let trail)?:
+        if case .pages(let trail)? = beside {
             var pages: [UUID] = []
             for page in trail where hasPage(page) && pages.last != page { pages.append(page) }
             beside = pages.isEmpty ? nil : .pages(pages)
-        case .conversation(let page)?:
-            if !hasPage(page) || pageInFront != page { beside = nil }
-        case nil: break
         }
     }
 
+    /// The page a screen is, or is about.
     private static func page(_ route: Route) -> UUID? {
-        guard case .page(let id) = route else { return nil }
-        return id
+        switch route {
+        case .page(let id), .talk(let id): id
+        case .recentlyDeleted: nil
+        }
     }
 
     // MARK: Saving it
@@ -190,8 +190,8 @@ public struct Navigation: Codable, Equatable, Sendable {
 // rather than left to follow the Swift names:
 //
 //     {"space": {"conversation": "<id>"} | "pages" | "connections",
-//      "path": [{"page": "<id>"}, "recentlyDeleted"],
-//      "beside": {"pages": ["<id>"]} | {"conversationAbout": "<id>"},
+//      "path": [{"page": "<id>"}, "recentlyDeleted", {"talkAbout": "<id>"}],
+//      "beside": {"pages": ["<id>"]},
 //      "kind": "<id>"}
 //
 // and read forgivingly: what this version doesn't know (a later version's) is left out and the
@@ -224,7 +224,7 @@ extension Navigation {
 }
 
 /// What is only itself is saved as a word; what carries an id, as an object naming it.
-private enum Part: String, CodingKey { case conversation, page, pages, conversationAbout }
+private enum Part: String, CodingKey { case conversation, page, pages, talkAbout }
 
 private func word(_ decoder: any Decoder) -> String? { try? decoder.singleValueContainer().decode(String.self) }
 
@@ -261,7 +261,13 @@ extension Navigation.Route: Codable {
     public init(from decoder: any Decoder) throws {
         switch word(decoder) {
         case "recentlyDeleted": self = .recentlyDeleted
-        case nil: self = .page(try decoder.container(keyedBy: Part.self).decode(UUID.self, forKey: .page))
+        case nil:
+            let saved = try decoder.container(keyedBy: Part.self)
+            if let page = try saved.decodeIfPresent(UUID.self, forKey: .talkAbout) {
+                self = .talk(about: page)
+            } else {
+                self = .page(try saved.decode(UUID.self, forKey: .page))
+            }
         default: throw unknown(decoder)
         }
     }
@@ -274,6 +280,9 @@ extension Navigation.Route: Codable {
         case .recentlyDeleted:
             var saved = encoder.singleValueContainer()
             try saved.encode("recentlyDeleted")
+        case .talk(let page):
+            var saved = encoder.container(keyedBy: Part.self)
+            try saved.encode(page, forKey: .talkAbout)
         }
     }
 }
@@ -281,20 +290,14 @@ extension Navigation.Route: Codable {
 extension Navigation.Beside: Codable {
     public init(from decoder: any Decoder) throws {
         let saved = try decoder.container(keyedBy: Part.self)
-        if let page = try saved.decodeIfPresent(UUID.self, forKey: .conversationAbout) {
-            self = .conversation(about: page)
-        } else if let trail = try saved.decodeIfPresent([UUID].self, forKey: .pages), !trail.isEmpty {
-            self = .pages(trail)
-        } else {
-            throw unknown(decoder)
-        }
+        guard let trail = try saved.decodeIfPresent([UUID].self, forKey: .pages), !trail.isEmpty else { throw unknown(decoder) }
+        self = .pages(trail)
     }
 
     public func encode(to encoder: any Encoder) throws {
         var saved = encoder.container(keyedBy: Part.self)
         switch self {
         case .pages(let trail): try saved.encode(trail, forKey: .pages)
-        case .conversation(let page): try saved.encode(page, forKey: .conversationAbout)
         }
     }
 }

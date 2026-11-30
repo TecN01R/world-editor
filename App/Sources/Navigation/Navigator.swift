@@ -80,7 +80,7 @@ final class Navigator {
         }
     }
 
-    /// Whether anything is beside: a page beside the conversation, or a page's own conversation.
+    /// Whether a page is beside the conversation.
     var besideShown: Bool {
         get { navigation.beside != nil }
         set { if !newValue { closeBeside() } }
@@ -136,7 +136,7 @@ final class Navigator {
     /// The page beside the conversation, in the conversation's place.
     func expand() { navigation.expand() }
 
-    /// The page's own conversation, beside it.
+    /// The page's own conversation, pushed, with the page beside it.
     func talk(about page: UUID) {
         editing = nil
         navigation.talk(about: page)

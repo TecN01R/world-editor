@@ -163,7 +163,8 @@ struct LaunchScene: Sendable {
         // A page beside the conversation, as a name under his message opens it; a page's own conversation.
         case "page-beside": scene.start = LaunchStart(navigation: Navigation(beside: .pages([ID.mara])))
         case "page-talk":
-            scene.start = LaunchStart(navigation: Navigation(space: .pages, path: [.page(ID.mara)], beside: .conversation(about: ID.mara)))
+            scene.start = LaunchStart(navigation: Navigation(space: .pages, path: [.page(ID.mara), .talk(about: ID.mara)],
+                                                             beside: .pages([ID.mara])))
         // A page, read
         case "page-read": page(ID.mara)
         case "page-read-chapter": page(ID.nightTheBellRang)

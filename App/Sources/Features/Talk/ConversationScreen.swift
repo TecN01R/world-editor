@@ -20,8 +20,8 @@ enum Talk: Hashable {
     }
 }
 
-/// A conversation with its field at the foot: in the detail, one of the world's; beside a
-/// page, the page's own. Opened in the one companion whenever it comes into view, so the
+/// A conversation with its field at the foot: one of the world's, or a page's own, pushed, with
+/// the page beside it. Opened in the one companion whenever it comes into view, so the
 /// conversation it holds is always the one in view.
 struct ConversationScreen: View {
     @Environment(Library.self) private var library
@@ -66,9 +66,6 @@ struct ConversationScreen: View {
 
     @ToolbarContentBuilder private var bar: some ToolbarContent {
         if case .page = about {
-            ToolbarItem(placement: .cancellationAction) {
-                Button("Close", systemImage: Symbols.close) { navigator.closeBeside() }
-            }
             ToolbarItem(placement: .secondaryAction) {
                 Button("New Conversation", systemImage: Symbols.newConversation) { clearing = true }
                     .disabled(companion.conversation.turns.isEmpty)

@@ -40,25 +40,28 @@ final class NavigationTests: XCTestCase {
         XCTAssertEqual(nav.conversation, talk)
     }
 
-    /// A page's own conversation stands beside the page; from a page beside a conversation, the
-    /// page is expanded first. Back from the page takes its conversation with it.
+    /// A page's own conversation is pushed, with the page beside it, as Claude has an artifact
+    /// beside its chat. Back from it to the page takes the page beside with it; back to a world
+    /// conversation that had the page beside it keeps it.
     func testTalkingAboutAPage() {
-        var nav = Navigation(space: .conversation(talk))
-        nav.openBeside(page: mara)
-        nav.talk(about: mara)
-        XCTAssertEqual(nav.path, [.page(mara)])
-        XCTAssertEqual(nav.talkingAbout, mara)
-        nav.back()
-        XCTAssertNil(nav.beside)
-
         var pages = Navigation(space: .pages)
         pages.push(.page(tamsin))
         pages.talk(about: tamsin)
-        XCTAssertEqual(pages.path, [.page(tamsin)])
-        pages.push(.page(corwen))   // following a name from the page keeps its conversation…
+        XCTAssertEqual(pages.path, [.page(tamsin), .talk(about: tamsin)])
         XCTAssertEqual(pages.talkingAbout, tamsin)
-        pages.back()                // …and coming back to it too
-        XCTAssertEqual(pages.talkingAbout, tamsin)
+        XCTAssertEqual(pages.pageBeside, tamsin)
+        pages.talk(about: tamsin)   // once
+        XCTAssertEqual(pages.path.count, 2)
+        pages.back()
+        XCTAssertNil(pages.beside)
+        XCTAssertEqual(pages.pageInFront, tamsin)
+
+        var chat = Navigation(space: .conversation(talk))
+        chat.openBeside(page: mara)
+        chat.talk(about: mara)
+        XCTAssertEqual(chat.path, [.talk(about: mara)])
+        chat.back()
+        XCTAssertEqual(chat.pageBeside, mara)
     }
 
     func testTrailsAreCapped() {
@@ -69,11 +72,11 @@ final class NavigationTests: XCTestCase {
 
     /// Deleted pages leave the trails, which close up; a deleted conversation empties the space.
     func testPrune() {
-        var nav = Navigation(space: .conversation(talk), path: [.page(mara), .page(tamsin), .page(mara)],
-                             beside: .conversation(about: mara))
+        var nav = Navigation(space: .conversation(talk), path: [.page(mara), .page(tamsin), .page(mara), .talk(about: tamsin)],
+                             beside: .pages([tamsin, mara]))
         nav.prune(hasPage: { $0 != tamsin }, hasConversation: { _ in true })
         XCTAssertEqual(nav.path, [.page(mara)])
-        XCTAssertEqual(nav.talkingAbout, mara)
+        XCTAssertEqual(nav.beside, .pages([mara]))
         nav.prune(hasPage: { $0 != mara }, hasConversation: { _ in true })
         XCTAssertEqual(nav.path, [])
         XCTAssertNil(nav.beside)
@@ -92,7 +95,7 @@ final class NavigationTests: XCTestCase {
         for space in [Navigation.Space.pages, .connections] {
             XCTAssertEqual(Navigation.restored(from: Navigation(space: space).saved(), lastConversation: nil).space, space)
         }
-        let about = Navigation(space: .pages, path: [.page(mara)], beside: .conversation(about: mara))
+        let about = Navigation(space: .pages, path: [.page(mara), .talk(about: mara)], beside: .pages([mara]))
         XCTAssertEqual(Navigation.restored(from: about.saved(), lastConversation: nil), about)
     }
 

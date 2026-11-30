@@ -7,8 +7,8 @@ import WriterCore
 /// The whole app (docs/design.md, The shell), as the Claude and ChatGPT apps are on the Duo, in
 /// iOS's own parts (Kevin, 2026-11-30: "Completely stock, Liquid Glass"): a split view, the
 /// sidebar beside what's open (a conversation, Pages or Connections, with the screens pushed over
-/// it); beside that, in the inspector, a page beside a conversation or a page's own conversation
-/// beside the page. Folded, iOS makes the split view one stack, the sidebar a screen of its own,
+/// it: a page, a page's own conversation); beside a conversation, in the inspector, the page it
+/// opened, as Claude opens an artifact beside its chat. Folded, iOS makes the split view one stack, the sidebar a screen of its own,
 /// and the inspector a sheet. iOS owns the split view's layout: the app writes only its two
 /// bindings, never a column's width (the 2026-11-24 rotation crash came from writing both).
 struct AppShell: View {
@@ -139,15 +139,12 @@ struct AppShell: View {
         switch route {
         case .page(let id): PageScreen(page: id)
         case .recentlyDeleted: RecentlyDeleted()
+        case .talk(let page): ConversationScreen(about: .page(page))
         }
     }
 
-    /// What's beside: a page beside the conversation, or a page's own conversation.
+    /// The page beside the conversation.
     @ViewBuilder private var beside: some View {
-        switch navigator.navigation.beside {
-        case .pages(let trail)?: PageBeside(first: trail[0])
-        case .conversation(let page)?: NavigationStack { ConversationScreen(about: .page(page)) }
-        case nil: EmptyView()
-        }
+        if case .pages(let trail)? = navigator.navigation.beside { PageBeside(first: trail[0]) }
     }
 }
