@@ -8,7 +8,13 @@
 #                                        launch asked him to unlock it)
 #   scripts/run-on-phone.sh --unreviewed …  skip the review gate below, for a build Kevin
 #                                        asked for as it is
+#   CONFIGURATION=debug scripts/run-on-phone.sh …  a debug build, with the companion's filing
+#                                        self-check (docs/companion.md); else a release build
 #
+# The phone gets a release build: a debug build's Swift is unoptimised, and every frame of the
+# app's own animations, worked out in its code, ran several times slower (Kevin, 2026-11-29,
+# of the drawers: "Still looks stuttering and sloppy"); its filing self-check also kept the GPU
+# busy for up to forty seconds after each install, just as he tried the new build.
 # What goes on the phone has passed the design lint and been rendered by CI and reviewed
 # (ci/review_gate.sh, docs/design-review.md; Kevin, 2026-11-27: nothing had been looked at
 # on a screen before it reached him).
@@ -66,11 +72,12 @@ revive() {
 # for the memory limit only. Stock xtool otherwise (the app then gets about 3.4 GB on the Duo
 # instead of 5.8; Kevin, 2026-11-25).
 installer=$(command -v xtool-world-editor || command -v xtool-duo || echo xtool)
+configuration=${CONFIGURATION:-release}
 if [[ "${1:-}" == "--no-launch" ]]; then
     shift
-    xtool dev build --ipa "$@"
+    xtool dev build --ipa --configuration "$configuration" "$@"
     reachable || revive || unreachable   # built, ready for when it is
     exec timeout 600 "$installer" install xtool/WorldEditor.ipa
 fi
 reachable || revive || unreachable
-exec timeout 900 "$installer" dev "$@"   # never waits for a phone that drops out for good
+exec timeout 900 "$installer" dev run --configuration "$configuration" "$@"   # never waits for a phone that drops out for good

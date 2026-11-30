@@ -122,6 +122,8 @@ struct RevealsMenus: ViewModifier {
     /// one last shown showed through its rounded corners (Kevin's screenshot, 2026-11-29:
     /// "What's happening in the bottom left", the end of a page's name in the corner).
     @State private var settled = true
+    /// TRIAL: how smoothly a menu comes out and goes back, in the phone's log.
+    @State private var meter = FrameMeter()
 
     func body(content: Content) -> some View {
         let shown = revealed, side = drawn, width = Self.width(across)
@@ -162,6 +164,10 @@ struct RevealsMenus: ViewModifier {
             .accessibilityHidden(router.drawer != nil)
             .background { menus(side, width: width, shown: shown) }
             .onChange(of: side) { _, side in last = side }
+            .onChange(of: router.drawer) { _, drawer in   // TRIAL
+                meter.measure(drawer == .pages ? "pages out" : drawer == .conversations ? "conversations out" : "menu back",
+                              for: Self.homeTime)
+            }
             // Out or coming out, the menus show at once; home, once the card has had time to get
             // there.
             .task(id: shown == 0) {

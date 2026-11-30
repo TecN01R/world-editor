@@ -415,8 +415,9 @@ the companion is filed, never the page's writing.
   then "bireme (was trireme)" brought the trireme back. What one message did
   to a page it made goes with that page.
 
-**Checking it on the phone.** Debug builds check filing against the phone's
-own model (`FilingSelfCheck`, in WriterKit): once for each build installed,
+**Checking it on the phone.** Debug builds (`CONFIGURATION=debug
+scripts/run-on-phone.sh`; the phone otherwise gets a release build, which has
+no check) check filing against the phone's own model (`FilingSelfCheck`, in WriterKit): once for each build installed,
 and whenever a file named `selfcheck` is put in the app's Documents, with the
 conversation open, the model loaded and nothing left to file. Five made-up
 exchanges are read by the model and filed as real ones are, into a small world
