@@ -1,14 +1,14 @@
 import SwiftUI
+import DesignTokens
 import WriterCore
 
 /// Everything the companion filed into the pages from this conversation (Changes, in
 /// the conversation's More menu), as a timeline (Kevin, 2026-11-24: "it should be a timeline"):
-/// newest at the top, a point for each of the author's messages that changed
-/// something, with what it changed under it. A field's change shows the value it
-/// replaced, and opens that field's own timeline. Undo on a point takes back what
-/// that message filed and everything filed after it, after listing them when it's
-/// more than one. The rail is custom (Kevin asked for a timeline; iOS has no stock
-/// one); the rest is a stock plain list.
+/// newest at the top, a section for each of the author's messages that changed something, with
+/// what it changed in it. A field's change shows the value it replaced, and opens that field's
+/// own timeline. Undo on a section takes back what that message filed and everything filed
+/// after it, after listing them when it's more than one. iOS's own grouped list (Kevin,
+/// 2026-11-30: "should go back to stock Liquid Glass as should everything else that's custom").
 struct ChangesView: View {
     @Environment(Library.self) private var library
     @Environment(Companion.self) private var companion
@@ -24,30 +24,31 @@ struct ChangesView: View {
             List {
                 ForEach(Array(moments.enumerated()), id: \.element.id) { i, turn in
                     let message = turn.answer ?? ""
-                    TimelineRow(mark: .point, top: i > 0) {
+                    Section {
+                        Text("“\(message)”").font(.authored(.body))
+                        ForEach(turn.filed?.actions ?? [], id: \.self) { action in
+                            change(action, on: conversation.page)
+                        }
+                    } header: {
                         HStack(alignment: .firstTextBaseline) {
                             Ago(date: turn.filed?.date ?? turn.answered ?? turn.asked)
-                            Spacer(minLength: 8)
+                            Spacer()
                             UndoPointButton(newest: i == 0, label: Text("what “\(message)” changed")) {
                                 companion.rewindChain(to: turn.id)
                             }
                         }
-                        Text("“\(message)”").font(.authored(.body))
-                    }
-                    ForEach(turn.filed?.actions ?? [], id: \.self) { action in
-                        change(action, on: conversation.page)
                     }
                 }
                 if !moments.isEmpty, let first = conversation.turns.first {
-                    TimelineRow(mark: .start, bottom: false) {
-                        Text("Conversation began").role(.label)
-                        Ago(date: first.asked)
+                    Section {
+                        VStack(alignment: .leading) {
+                            Text("Conversation began").role(.label)
+                            Ago(date: first.asked)
+                        }
+                        .accessibilityElement(children: .combine)
                     }
-                    .accessibilityElement(children: .combine)
                 }
             }
-            .listStyle(.plain)
-            .environment(\.defaultMinListRowHeight, 0)
             .overlay {
                 if moments.isEmpty {   // all undone while it's open
                     ContentUnavailableView {
@@ -101,7 +102,6 @@ struct ChangesView: View {
             // The link is the row, so it takes the timeline's insets itself.
             NavigationLink(value: key) { line }
                 .accessibilityHint("Shows every value the companion gave this field.")
-                .timelineInsets()
         } else {
             line
         }
@@ -124,14 +124,14 @@ struct FieldTimeline: View {
         let elsewhere = history.first.map { now != $0.value } ?? false
         List {
             if elsewhere {
-                TimelineRow(mark: .point, top: false) {
+                TimelineRow {
                     value(now)
                     Text("Now, changed outside this conversation").role(.label)
                 }
                 .accessibilityElement(children: .combine)
             }
             ForEach(Array(history.enumerated()), id: \.element) { i, change in
-                TimelineRow(mark: .point, top: i > 0 || elsewhere) {
+                TimelineRow {
                     HStack(alignment: .firstTextBaseline) {
                         value(change.value)
                         Spacer(minLength: 8)
@@ -146,15 +146,13 @@ struct FieldTimeline: View {
                 }
             }
             if let oldest = history.last {
-                TimelineRow(mark: .start, bottom: false) {
+                TimelineRow {
                     value(oldest.action.was)
                     Text("Before").role(.label)
                 }
                 .accessibilityElement(children: .combine)
             }
         }
-        .listStyle(.plain)
-        .environment(\.defaultMinListRowHeight, 0)
         .surfaceBackground()
         .sheetScaffold(verbatim: library.schema.fields.first { $0.id == key.field }?.name ?? "Field")   // as the Changes it's pushed from
         .navigationSubtitle(library.pageName(key.page).inline)
@@ -182,54 +180,13 @@ struct FieldKey: Hashable {
     var field: UUID
 }
 
-/// A row of a timeline: `content` beside the rail, which has a point (`mark`) at the
-/// content's first line, or just runs past. The rail comes down from the row above
-/// (`top`) and goes on to the row below (`bottom`).
+/// A row of a timeline: its content, one thing under another, in iOS's own list row.
 private struct TimelineRow<Content: View>: View {
-    enum Mark { case none, point, start }
-    var mark = Mark.none
-    var top = true
-    var bottom = true
     @ViewBuilder var content: Content
-    @ScaledMetric(relativeTo: .subheadline) private var dot: CGFloat = 11
-    @ScaledMetric(relativeTo: .subheadline) private var column: CGFloat = 20
-    /// How far down the row its point sits, to the middle of the first line.
-    @ScaledMetric(relativeTo: .subheadline) private var center: CGFloat = 20
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 10) {
-            Group {
-                switch mark {
-                case .point: Circle().fill(.tint)
-                case .start: Circle().strokeBorder(.tertiary, lineWidth: 2)
-                case .none: Color.clear
-                }
-            }
-            .frame(width: dot, height: dot)
-            // Centred on the first line's lower-case letters.
-            .alignmentGuide(.firstTextBaseline) { [lift = dot * 0.35] in $0[VerticalAlignment.center] + lift }
-            .frame(width: column)
-            VStack(alignment: .leading, spacing: 4) { content }
-                .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .padding(.vertical, mark == .none ? 6 : 10)
-        .background(alignment: .leading) {
-            VStack(spacing: 0) {
-                Rectangle().frame(width: 2, height: center).opacity(top ? 1 : 0)
-                Rectangle().frame(width: 2).frame(maxHeight: .infinity).opacity(bottom ? 1 : 0)
-            }
-            .foregroundStyle(.tertiary)
-            .frame(width: column)
-        }
-        .timelineInsets()
-    }
-}
-
-extension View {
-    /// A timeline's rows touch, so the rail runs unbroken from point to point.
-    fileprivate func timelineInsets() -> some View {
-        listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
-            .listRowSeparator(.hidden)
+        VStack(alignment: .leading, spacing: Spacing.tight) { content }
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 

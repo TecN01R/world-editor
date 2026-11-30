@@ -25,13 +25,6 @@ struct FieldValueView: View {
     @Binding var value: FieldValue?
     let focused: FocusState<UUID?>.Binding
     var place = Place.sample
-    /// The calendar is up, to change a date.
-    @State private var pickingDate = false
-
-    /// On a page a value reads as it does where the page is read until he taps it: a date in
-    /// words, "Yes" or "No", a name with no arrows beside it. The page is then the same page
-    /// with the keyboard up, not a form (review of the first render, 2026-11-28).
-    private var onPage: Bool { place != .sample }
 
     var body: some View {
         switch field.kind {
@@ -42,25 +35,12 @@ struct FieldValueView: View {
         case .number:
             typed(TextField(field.name, value: number, format: .number, prompt: Text("Add").font(.body))
                 .keyboardType(.decimalPad))
+        // iOS's own controls, read and edited alike (Kevin, 2026-11-30: "should go back to stock
+        // Liquid Glass as should everything else that's custom").
         case .date:
-            if case .date(let date)? = value, onPage {
-                // In words, as it reads; tapped, iOS's own calendar under it.
-                Button { pickingDate = true } label: { target(Text(reads).role(.value)) }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(field.name)
-                    .accessibilityValue(reads)
-                    .accessibilityHint("Changes the date")
-                    .popover(isPresented: $pickingDate) {
-                        DatePicker(field.name, selection: Binding { date } set: { value = .date($0) }, displayedComponents: .date)
-                            .datePickerStyle(.graphical)
-                            .labelsHidden()
-                            .padding(Spacing.inset)
-                            .presentationCompactAdaptation(.popover)
-                    }
-                    .sensoryFeedback(.selection, trigger: date)
-            } else if case .date(let date)? = value {
-                DatePicker(field.name, selection: Binding { date } set: { value = .date($0) }, displayedComponents: .date)
-                    .labelsHidden()
+            if case .date(let date)? = value {
+                target(DatePicker(field.name, selection: Binding { date } set: { value = .date($0) }, displayedComponents: .date)
+                    .labelsHidden())
                     .sensoryFeedback(.selection, trigger: date)
             } else {
                 Button { value = .date(Date()) } label: { target(Text("Add Date")) }
@@ -72,17 +52,10 @@ struct FieldValueView: View {
             }
         case .toggle:
             let isOn = Binding { if case .toggle(true)? = value { true } else { false } } set: { value = .toggle($0) }
-            if onPage {
-                Toggle(field.name, isOn: isOn)
-                    .toggleStyle(WordToggleStyle(stacked: place == .block))   // "Yes" or "No", as it reads; a tap changes it
-                    .accessibilityLabel(field.name)
-                    .sensoryFeedback(.selection, trigger: value)
-            } else {
-                Toggle(field.name, isOn: isOn)
-                    .labelsHidden()
-                    .stockSwitch()   // iOS's own colour when on: in white, as the other controls are, on looked like off
-                    .sensoryFeedback(.selection, trigger: value)
-            }
+            target(Toggle(field.name, isOn: isOn)
+                .labelsHidden()
+                .stockSwitch())   // iOS's own colour when on: in white, as the other controls are, on looked like off
+                .sensoryFeedback(.selection, trigger: value)
         case .page:
             HStack(spacing: Spacing.gap) {
                 let name = page.wrappedValue.flatMap { library.page($0)?.heading }
@@ -103,11 +76,6 @@ struct FieldValueView: View {
                 }
             }
         }
-    }
-
-    /// The value in words, as the page read shows it (`EntryView`).
-    private var reads: String {
-        Typeset.printed(value?.display { library.page($0)?.heading } ?? "")
     }
 
     /// A value that is typed: in his words' face, named for VoiceOver (which read the value
@@ -156,13 +124,11 @@ struct FieldValueView: View {
             target(HStack(spacing: Spacing.tight) {
                 if let current {
                     // A page's name underlined, as the link it is where the page is read.
-                    Text(Typeset.printed(current)).role(.value).lineLimit(1).underline(field.kind == .page && onPage)
+                    Text(Typeset.printed(current)).role(.value).lineLimit(1)
                 } else {
                     Text("Choose")
                 }
-                // The arrows only where there's nothing chosen yet, or in a sample of the control:
-                // a value on a page reads as it does where the page is read.
-                if current == nil || !onPage { Image(systemName: Symbols.chooses).imageScale(.small) }
+                Image(systemName: Symbols.chooses).imageScale(.small)
             })
         }
         .sensoryFeedback(.selection, trigger: selection.wrappedValue)

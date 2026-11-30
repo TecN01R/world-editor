@@ -78,28 +78,3 @@ struct FactBlock<Name: View, Value: View>: View {
         .contentShape(.rect)
     }
 }
-
-/// A yes-or-no fact where a page is edited: the word it reads as, "Yes" or "No", and a tap
-/// changes it (docs/design.md, World: "the same page with the keyboard up"). A switch stood
-/// here, green when on, and with the pills and arrows beside it made the page a form the
-/// moment he tapped a word of it (review of the first render, 2026-11-28). It is still iOS's
-/// toggle underneath: VoiceOver has it as one, with its value.
-struct WordToggleStyle: ToggleStyle {
-    /// The fact's name stands over the word, the two one block (`FactBlock`), all of which
-    /// changes it; otherwise the word is one side of a fact's row.
-    var stacked = false
-
-    func makeBody(configuration: Configuration) -> some View {
-        Button { configuration.isOn.toggle() } label: {
-            let word = Text(configuration.isOn ? "Yes" : "No").role(.value)
-            if stacked {
-                FactBlock { configuration.label } value: { word }
-            } else {
-                word.inFactRow()
-            }
-        }
-        .buttonStyle(.plain)
-        .accessibilityValue(configuration.isOn ? "Yes" : "No")
-        .accessibilityAddTraits(.isToggle)
-    }
-}
