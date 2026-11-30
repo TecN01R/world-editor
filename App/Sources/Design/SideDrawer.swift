@@ -64,7 +64,7 @@ struct DrawerHead: View {
     /// One of a drawer's own rows: what it makes, or one of the world's own screens.
     static func make(_ title: LocalizedStringKey, symbol: String, action: @escaping () -> Void) -> some View {
         Button(action: action) { MakeRow(title: title, symbol: symbol) }
-            .buttonStyle(.plain)
+            .buttonStyle(.row)
     }
 }
 
@@ -113,4 +113,33 @@ struct PagesDrawer: View {
             }
         }
     }
+}
+
+/// A row that opens something, in a drawer (a page, a conversation, New Page…) or in a leaf (a
+/// page his words went to, Mentioned In, a note): pressed as a plain button is, but never set off
+/// by a swipe that began on it. The swipes run beside the rows, and a row under the finger fired
+/// as the swipe put the drawer away (Kevin, 2026-11-30: "when I'm closing the drawer it almost
+/// always switches conversations or opens new pages which should never happen"): a tap ending a
+/// sideways swipe does nothing (`Swipe.holdsTaps`).
+struct RowButtonStyle: PrimitiveButtonStyle {
+    func makeBody(configuration: Configuration) -> some View { Row(configuration: configuration) }
+
+    private struct Row: View {
+        @Environment(Swipe.self) private var swipe: Swipe?
+        let configuration: Configuration
+
+        var body: some View {
+            Button(role: configuration.role) {
+                if swipe?.holdsTaps != true { configuration.trigger() }
+            } label: {
+                configuration.label
+            }
+            .buttonStyle(.plain)
+        }
+    }
+}
+
+extension PrimitiveButtonStyle where Self == RowButtonStyle {
+    /// A row that opens something (`RowButtonStyle`).
+    static var row: RowButtonStyle { RowButtonStyle() }
 }

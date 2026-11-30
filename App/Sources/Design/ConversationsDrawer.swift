@@ -74,7 +74,7 @@ struct ConversationsDrawer: View {
                           line: talk.lastActive.map { $0.formatted(.relative(presentation: .named)) })
             }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.row)   // never set off by the drawer's swipe
         // The one in front marked, but not while rows are being chosen: a mark means chosen then.
         .contentsRow(marked: current && !router.selecting)
         .accessibilityAddTraits(current && !router.selecting ? .isSelected : [])

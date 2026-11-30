@@ -563,7 +563,7 @@ private struct NoteDisclosure: DisclosureGroupStyle {
                 .frame(maxWidth: .infinity, minHeight: Sizing.minimumTarget, alignment: .leading)   // a touch target tall
                 .contentShape(.rect)
             }
-            .buttonStyle(.plain)   // the note keeps its own colours
+            .buttonStyle(.row)   // the note keeps its own colours; never set off by a swipe
             .accessibilityValue(configuration.isExpanded ? "Expanded" : "Collapsed")
             if configuration.isExpanded { configuration.content }
         }

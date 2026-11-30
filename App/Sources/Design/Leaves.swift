@@ -107,6 +107,8 @@ struct Leaves: View {
             // The menus, revealed by the content sliding aside, and the clock's column covered
             // over the leaf not in front, which lies past the side (`RevealsMenus`).
             .modifier(RevealsMenus(swipe: swipe, menuWidth: menuWidth, beside: display.safeAreaInsets))
+            // Rows in the leaves and drawers hold their taps while a swipe moves (`RowButtonStyle`).
+            .environment(swipe)
             // The page's leaf always has a page where the world has any: the one he last talked
             // about, or else the first.
             .onChange(of: library.pages.map(\.id), initial: true) { _, _ in openSomePage() }

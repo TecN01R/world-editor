@@ -222,7 +222,7 @@ struct EntryView: View {
                                       line: mention.quote.map { Typeset.printed("\"\($0)\"") } ?? Typeset.printed(other.preview),
                                       isNew: library.unseen.contains(other.id), wholeLine: true)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.row)   // never set off by a swipe that began on it
                     }
                 }
             }

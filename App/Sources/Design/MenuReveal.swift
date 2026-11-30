@@ -24,6 +24,15 @@ import DesignTokens
     /// The swipe is moving something (`moving`).
     func moves() { if !moving { moving = true } }
 
+    /// A tap that ends a sideways swipe isn't a tap: a drawer's row under the finger fired as the
+    /// swipe put the drawer away, opening its page or conversation (Kevin, 2026-11-30: "when I'm
+    /// closing the drawer it almost always switches conversations or opens new pages which
+    /// should never happen"), and a row in a leaf could as the leaves turned. Held while the swipe
+    /// moves and a moment after, as iOS may end the row's press before or after the swipe
+    /// (`RowButtonStyle`).
+    var holdsTaps: Bool { moving || heldUntil.map { ContinuousClock.now < $0 } == true }
+    @ObservationIgnored private var heldUntil: ContinuousClock.Instant?
+
     /// The swipe under way: where it began (a drag from anywhere else is another swipe), whether
     /// it is sideways, decided once at its start so drifting up or down as it goes never stops it
     /// under the finger, how far across it had gone then, and whether its end has been dealt with.
@@ -72,7 +81,11 @@ import DesignTokens
         }
     }
 
-    private func stops() { if moving { moving = false } }
+    private func stops() {
+        guard moving else { return }
+        moving = false
+        heldUntil = .now + .milliseconds(300)
+    }
 }
 
 /// How what follows the finger comes to rest when let go: the app's spring for a larger change
@@ -278,6 +291,7 @@ struct RevealsMenus: ViewModifier {
             .allowsHitTesting(out)   // put away, it lets go of touches at once
             .accessibilityHidden(!out)
             .simultaneousGesture(swipeBack(width: menuWidth))   // beside the list's own scrolling, never over it
+            .scrollDisabled(swipe.moving)   // the list holds still while a swipe takes it away
     }
 
     /// A swipe back toward the menu's side, on it or on the card: the card follows the finger
@@ -288,6 +302,7 @@ struct RevealsMenus: ViewModifier {
             .updating($swiping) { _, swiping, _ in swiping = true }
             .onChanged { drag in
                 guard let across = swipe.across(drag) else { return }
+                swipe.moves()
                 swipe.back = max(0, -drawn.sign * across)
             }
             .onEnded { drag in

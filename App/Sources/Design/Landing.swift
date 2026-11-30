@@ -41,7 +41,7 @@ struct Landing<Lines: View>: View {
                     .frame(minHeight: Sizing.minimumTarget, alignment: .leading)
                     .contentShape(.rect)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.row)   // never set off by a swipe that began on it
             .accessibilityHint("Opens \(name)")
         } else {
             label

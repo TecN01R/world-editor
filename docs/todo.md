@@ -23,6 +23,16 @@ off until a paid team; ChatGPTExport stays (Install 3 reads his export).
       as the page came home: "the removal of the curve should be part of the animation, not a snap at
       the end"). To check: type in the box, then swipe each drawer out; edit a page, then tap Pages;
       pull a drawer halfway and back slowly, watching the corners
+      On his phone since 2026-11-30 11:32 (3726914). Then (Kevin: "when I'm closing the drawer it almost
+      always switches conversations or opens new pages which should never happen"): the drawer's swipe
+      back ran beside its rows, and a sideways swipe doesn't scroll the list, so nothing cancelled the
+      press of the row under the finger, which opened as the drawer went; now a sideways swipe holds
+      taps while it moves and a moment after (`Swipe.holdsTaps`), every drawer button goes through
+      `RowButtonStyle`, and the list holds still under the swipe. The same for rows in the leaves that a
+      swipe turning them could set off: the page under one of his messages, Mentioned In, a reply's
+      note. To check: swipe each drawer closed starting on a row, on New Page and on New
+      Conversation; turn the leaves starting on a page name under one of his messages. On his phone
+      since 2026-11-30 11:35
 - [ ] M1, dead code, logging, hygiene: one quiet diagnostic log with counts only (no replies, no
       words of his, no queries); BackgroundReply switched off; the dead code the audits found
 - [ ] M2, files in their places and one design system; the lint over all the app's code

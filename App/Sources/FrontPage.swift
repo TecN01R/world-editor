@@ -119,7 +119,7 @@ struct FrontPage: View {
                           isNew: library.unseen.contains(page.id))
             }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.row)   // never set off by the drawer's swipe
         .contentsRow()
         // Held, as a conversation is in its drawer (Kevin, 2026-11-29: "Both can be managed the
         // same way"); several at once by Select, in the column. Never swiped: a swipe here is
