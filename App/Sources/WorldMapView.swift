@@ -41,7 +41,7 @@ struct WorldMapView: View {
                 .readingColumn()
             if let map, !map.cards.isEmpty {
                 canvas(map)
-                    .fadingUnderHead()
+                    .clipped()
             } else if map != nil {
                 EmptyState(missing: "No Connections Yet",
                            fills: "Talk about your world. What you mention appears here, joined to what it\u{2019}s linked to.")
@@ -155,7 +155,6 @@ struct WorldMapView: View {
             shape.strokeBorder(new ? Color(Look.emphasis) : Color(Look.ink).opacity(card.isRumour ? 0.35 : 0.08),
                                style: StrokeStyle(lineWidth: new ? 1.5 : 1, dash: card.isRumour ? [4, 4] : []))
         }
-        .shadow(color: new ? Color(Look.emphasis).opacity(0.25) : .clear, radius: 12)
         .contentShape(shape)
     }
 }

@@ -29,31 +29,6 @@ struct Leaves: View {
     /// narrow for two reading columns, and shows one, as folded.
     static let widthForTwo: CGFloat = 900
 
-    /// Behind the box, from a little above it to the foot of the display: clear at its top,
-    /// the leaf's own background by the field's top edge (`fadeRamp` down) and from there on,
-    /// so no line reads through the glass or beside it. The same fade, shorter, ends World at
-    /// the display's foot where no box stands over it (`footFade`).
-    private static var fade: some View {
-        let background = Color(Look.background)
-        return VStack(spacing: 0) {
-            LinearGradient(colors: [background.opacity(0), background], startPoint: .top, endPoint: .bottom)
-                .frame(height: fadeRamp)
-            background
-        }
-        .allowsHitTesting(false)
-    }
-
-    /// How far the fade behind the box takes from clear to the leaf's background: from its top,
-    /// `Spacing.block` above the box, to the field's top edge, the box's own padding further
-    /// down. In points and not a share of the fade's height: at the large text sizes the field
-    /// is taller than the buttons beside it, a share of the way down fell inside the box, and
-    /// a line showed beside the buttons (second review, 2026-11-28).
-    private static let fadeRamp: CGFloat = Spacing.block + Spacing.inset
-
-    /// How tall the fade at World's foot is where no box stands over it: the room iOS keeps at
-    /// the foot of the display, and a little above it.
-    private static let footFade: CGFloat = Spacing.section + Spacing.block
-
     /// In Focus mode everything but the writing hides (the status bar, the home indicator)
     /// until a tap outside the text brings it back. VoiceOver users keep the controls.
     private var chromeHidden: Bool { router.focus && !router.focusControls && !voiceOver }
@@ -86,12 +61,6 @@ struct Leaves: View {
                     WorldLeaf(inFront: two || router.place.tab == .world)
                         .scrollDisabled(false)   // see `.scrollDisabled(true)` below
                         .frame(width: worldWidth)
-                        // Beside the conversation World has no box over its foot: what scrolls
-                        // down to the display's edge fades out there too, as it does behind the
-                        // box, so a row is never cut through at the edge (review, 2026-11-28).
-                        .overlay(alignment: .bottom) {
-                            if two { Self.fade.frame(height: Self.footFade).ignoresSafeArea(edges: .bottom) }
-                        }
                         .simultaneousGesture(pageSwipe(two: two))
                         // Unfolded, the leaf he touches is the one he's looking at (`ColumnBar`).
                         .simultaneousGesture(TapGesture().onEnded { if two { router.place.tab = .world } })
@@ -132,11 +101,9 @@ struct Leaves: View {
             .safeAreaBar(edge: .bottom) {
                 // While a page's own writing has the keyboard the box steps aside (docs/design.md, The box).
                 if router.editing == nil, !router.focus {
+                    // What scrolls under it is softened by iOS's own edge effect, as under any
+                    // bar: the box is glass, and shows what's under it.
                     Box()
-                        // What scrolls under the box fades out before it reaches the field, as
-                        // under ChatGPT's (first render, 2026-11-28: a page's lines ran on behind
-                        // the glass and below it, and neither could be read).
-                        .background { Self.fade.padding(.top, -Spacing.block).ignoresSafeArea(edges: .bottom) }
                         .frame(width: talkWidth)   // under Talk when both show
                         .frame(maxWidth: .infinity, alignment: .trailing)
                 }

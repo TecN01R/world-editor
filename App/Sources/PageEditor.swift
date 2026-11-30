@@ -15,25 +15,10 @@ enum EditStart: Equatable {
 
 /// How far down one of World's screens he has scrolled. A page's is handed from the page read to
 /// the page edited and back, so the page stays where it is when the keyboard comes and goes
-/// (docs/design.md, World); and the fade under the line at the screen's head follows it
-/// (`underRunningHead`).
+/// (docs/design.md, World).
 @MainActor @Observable final class PageScroll {
     /// Points down from the screen's top. Not watched: it changes at every frame of a scroll.
-    @ObservationIgnored var offset: CGFloat = 0 {
-        didSet {
-            // In eighths, so the fade is set again nine times as it comes in, not at every frame.
-            let under = (max(0, min(1, offset / Self.comesIn)) * 8).rounded() / 8
-            if under != underHead { underHead = under }
-        }
-    }
-    /// How much of the fade under the screen's head shows, from none to all of it (0 to 1):
-    /// none while the screen rests at its top, all once what heads the screen is going under.
-    private(set) var underHead: CGFloat = 0
-
-    /// How far the screen scrolls while the fade comes in, in points: less than the room above
-    /// a title's letters (`PageMetrics.aboveTitle` and the title's own), so it's all there
-    /// before anything reaches the head.
-    private static let comesIn: CGFloat = 12
+    @ObservationIgnored var offset: CGFloat = 0
 }
 
 extension View {

@@ -171,6 +171,10 @@ What iOS itself does, from test screens rendered on the simulator (iOS 27.2, 202
 
 **Undo** is one button everywhere, an icon labelled Undo, with a 44 pt target.
 
+## Liquid Glass, and nothing else
+
+The app speaks iOS 26's design language and no other (Kevin, 2026-11-29: "Either our own theme and language entirely ... or just stick with Liquid Glass. It's an either or"; of the drawers, a Material Design panel with a shadow and a dark scrim, and fades painted under the box and the heads: "Disgusting please correct"). Two layers: **his content** (his writing, pages, the conversation, Connections' cards) on the plain background, and **what he moves with** (the box and its buttons and chips, Back, the column's buttons, the drawers, menus, sheets) in Liquid Glass floating over it. Nothing is painted to imitate either: no hand-drawn shadows, glows, scrims or fades. What scrolls under glass is softened by iOS's own scroll edge effect, which a bar attached to a screen (`safeAreaBar`) brings with it. A drawer is a pane of glass inset from the display's edges, as iOS 26's sidebars float; Back is a glass button. Where the app still draws a control of its own (Focus mode's paragraph dots, until they are iOS's page control), it is the next to go.
+
 ## Colour
 
 Grey and white only, iOS's own dark greys one level up (never black), and no accent colour (Kevin, 2026-11-27: "All the mixture of cool and warm colors and random icon colors just seems unprofessional"). Dark only. Contrast is measured (APCA), not judged by eye.

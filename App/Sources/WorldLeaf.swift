@@ -47,7 +47,7 @@ struct WorldLeaf: View {
                     // trailing edge, the old one out by the leading edge.
                     .transition(reduceMotion ? .opacity : .asymmetric(insertion: .move(edge: .trailing), removal: .move(edge: .leading)))
                     // Back the way he came; from the first, all his pages (the drawer from the left).
-                    .underRunningHead(name(before: depth, in: trail), scroll: scroll) {
+                    .underRunningHead(name(before: depth, in: trail)) {
                         withAnimation(.smooth(duration: Motion.standard)) {
                             if depth == 0 { router.toggle(.pages) } else { router.back() }
                         }

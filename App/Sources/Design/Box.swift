@@ -299,7 +299,7 @@ struct Box: View {
             .role(.note)
             .padding(.horizontal, Spacing.row)
             .padding(.vertical, Spacing.gap)
-            .background(.raised, in: .capsule)
+            .glassEffect(.regular, in: .capsule)   // glass, as the box and the page's chip are
     }
 
     /// Takes a waiting file off; a picture's own file goes too, as nothing else has it.

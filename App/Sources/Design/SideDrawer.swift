@@ -5,12 +5,12 @@ import WriterCore
 /// A drawer over the leaves (docs/design.md, The two leaves): all his pages from the left, all
 /// his conversations from the right, each the same (Kevin, 2026-11-29: "Swipe all the way left
 /// it opens a drawer of all your different pages. Swipe all the way right it opens a drawer of
-/// all your different conversations. Both can be managed the same way"). The whole height of
-/// the display, over the box and everything else; its inner corners rounded as iOS's sheets
-/// are, a shadow on what it lies over, which is dimmed. A tap on what it lies over, or a swipe
-/// back toward its edge, puts it away. (The first drawer stopped short of the top and ran
-/// under the box: "it has to LOOK GOOD. Not this half assed halfway under the chat input and
-/// then cut off at the top".)
+/// all your different conversations. Both can be managed the same way"). A pane of Liquid
+/// Glass floating over everything, the box too, as iOS 26's sidebars float: inset from the
+/// display's edges, its corners rounded, what it lies over showing through it and a little
+/// dimmed (Kevin, 2026-11-29: "just stick with Liquid Glass"; the panel before was Material
+/// Design's drawer, a flat grey sheet at the edge with a shadow and a dark scrim). A tap on
+/// what it lies over, or a swipe back toward its edge, puts it away.
 struct SideDrawer<Content: View>: View {
     @Environment(Router.self) private var router
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -33,16 +33,15 @@ struct SideDrawer<Content: View>: View {
                 .contentShape(.rect)
                 .onTapGesture(perform: close)
                 .accessibilityHidden(true)
+            let pane = RoundedRectangle(cornerRadius: Radius.sheet, style: .continuous)
             content()
                 .frame(width: width)
                 .frame(maxHeight: .infinity, alignment: .top)
-                .background {
-                    UnevenRoundedRectangle(cornerRadii: corners, style: .continuous)
-                        .fill(.raised)
-                        .shadow(color: .black.opacity(Self.shadow), radius: Spacing.block)
-                        .ignoresSafeArea(edges: .vertical)
-                }
-                .offset(x: edge == .leading ? -away : away)
+                .clipShape(pane)
+                .glassEffect(.regular, in: pane)
+                .padding(Spacing.gap)
+                // Away, clear of the display with the room it floats in.
+                .offset(x: (edge == .leading ? -1 : 1) * away * (width + 2 * Spacing.gap) / max(width, 1))
                 .simultaneousGesture(DragGesture(minimumDistance: Spacing.row).onChanged { drag in
                     let back = edge == .leading ? -drag.translation.width : drag.translation.width
                     if back > 0, back > 1.5 * abs(drag.translation.height) { pushed = back }
@@ -59,12 +58,6 @@ struct SideDrawer<Content: View>: View {
         .accessibilityAction(.escape, close)
     }
 
-    /// Rounded on its inner side only: the outer side is the display's edge, or the column's.
-    private var corners: RectangleCornerRadii {
-        let r = Radius.sheet
-        return edge == .leading ? .init(bottomTrailing: r, topTrailing: r) : .init(topLeading: r, bottomLeading: r)
-    }
-
     private func close() {
         withAnimation(motion) {
             if router.drawer == drawer { router.drawer = nil }
@@ -74,9 +67,8 @@ struct SideDrawer<Content: View>: View {
 
     private var motion: Animation? { reduceMotion ? nil : .smooth(duration: Motion.standard) }
 
-    /// How dark what it lies over is, fully out; how dark its shadow.
-    private static var dimming: Double { 0.45 }
-    private static var shadow: Double { 0.5 }
+    /// How dark what it lies over is, fully out: lightly, so it shows through the glass.
+    private static var dimming: Double { 0.2 }
 }
 
 /// A drawer's row, with a circle before it while rows are being chosen (Select, in the column),
