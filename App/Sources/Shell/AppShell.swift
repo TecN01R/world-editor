@@ -40,6 +40,7 @@ struct AppShell: View {
                 withBeside(space, when: navigator.path.isEmpty)
                     .toolbar { sidebarButton }
                     .navigationBarBackButtonHidden(width == .compact)
+                    .background { if width == .compact { KeepsSwipeBack() } }
                     .navigationDestination(for: Navigation.Route.self, destination: screen)
             }
         }
