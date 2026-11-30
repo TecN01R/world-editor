@@ -33,6 +33,8 @@ struct AppShell: View {
                 // stack's root, or a page's own, pushed. (On the stack itself it showed only
                 // beside the root: render of 2026-11-30.)
                 withBeside(space, when: navigator.path.isEmpty)
+                    .toolbar { sidebarButton }
+                    .navigationBarBackButtonHidden(width == .compact)
                     .navigationDestination(for: Navigation.Route.self, destination: screen)
             }
         }
@@ -119,6 +121,17 @@ struct AppShell: View {
     /// otherwise what's open, so the app opens in his conversation with the sidebar a Back away.
     private var compactColumn: Binding<NavigationSplitViewColumn> {
         Binding { navigator.sidebarInFront ? .sidebar : .detail } set: { navigator.sidebarInFront = $0 == .sidebar }
+    }
+
+    /// Folded, where the sidebar is a screen of its own, the way to it: iOS's sidebar symbol, as
+    /// unfolded, not a Back (Kevin, 2026-11-30: "a more indicative sidebar button rather than a
+    /// back button").
+    @ToolbarContentBuilder private var sidebarButton: some ToolbarContent {
+        if width == .compact {
+            ToolbarItem(placement: .topBarLeading) {
+                Button("Show Sidebar", systemImage: Symbols.sidebar) { navigator.sidebarInFront = true }
+            }
+        }
     }
 
     /// What's open beside the sidebar.

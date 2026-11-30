@@ -64,6 +64,10 @@ enum Symbols {
     static let rename = "pencil"
     /// A page's own conversation, opened from the page.
     static let talk = "bubble.left"
+    /// The sidebar shown, folded, where it's a screen of its own: iOS's own sidebar symbol, as
+    /// unfolded and in Claude's app (Kevin, 2026-11-30: "a more indicative sidebar button rather
+    /// than a back button").
+    static let sidebar = "sidebar.left"
     /// Pages, the gallery of his pages (a row in the sidebar).
     static let pages = "books.vertical"
     /// A page beside the conversation opened in the conversation's place.
