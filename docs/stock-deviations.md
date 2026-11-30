@@ -21,6 +21,7 @@ deviation.
 | **Title and fields above the writing**, inside the page's text view; the title a text view of its own, with "Title" shown while it's empty | Notes uses the first line as the title; a one-line text field with its own placeholder | The page's name and its fields are separate from the writing by design. The title wraps where the page is read and where it's edited (docs/design.md), which iOS's one-line field can't, so it's iOS's text view in both (`PageTitleView`); a text view has no placeholder of its own, so "Title" is a label under it. Return still goes on to the writing, and a pasted line break becomes a space. |
 | **Empty fields hidden**, listed in Add Field's menu (one picked shows, ready to fill in) | Contacts shows only what's filled in and offers the rest in its Edit mode | Kevin, 2026-11-24: not every field of a type fits every page, and empty ones cluttered it. A page has no Edit mode, so the stock menu under the fields stands in for it. |
 | **Focus mode** (one paragraph per page, sized to fit, never scrolls) | Nothing like it | Kevin's own feature (`docs/focus-mode.md`). |
+| **Changes timeline** (a rail with a point per message) | A grouped list | Kevin: "it should be a timeline"; 2026-11-30, after it was made a list for a day: "the changes timeline I really liked that does that have to be stock it's not a UI element of navigation ... timelines are nice". What he moves with is stock; what shows his world (this, Connections) may be drawn. |
 | **Model download** (Wi-Fi only, resumes, repacks as it goes) | A background `URLSession` or Background Assets | The engine repacks the model while it streams, to avoid needing 29 GB at once; a stock download would need that done shard by shard. |
 | **The conversation's layout**, as ChatGPT and Claude have it (2026-11-27, from comparing chat apps, after a large column with no bubble on each side was tried: "A little odd seeing the side of the text reversed"): the author's messages on the right in a bubble one step lighter than the background, in New York; the companion's replies on the left across the reading column (`Look.column`), at reading size; its thinking and what was filed smaller and grey; Send shown only once there's something to send | No chat view | iOS has none: stock text, arranged by the app. |
 | **A field's value menu** (a menu around a picker) | A menu-style `Picker` | It holds actions too ("New Place…"), which a picker can't, and keeps a long page name on one line. |
@@ -44,7 +45,7 @@ field's + and Send, the page going with a message and Focus mode's Exit and Done
 button styles; Focus mode's dots iOS's page control; the companion's thought iOS's disclosure
 group; the download's progress iOS's own bar and value; empty and waiting states iOS's own;
 the bar over the keyboard iOS's own toolbar; a fact's value iOS's date button, switch and menu,
-read and edited alike; Changes iOS's grouped list, a section to a message.
+read and edited alike.
 
 Kevin, 2026-11-30: "Completely stock, Liquid Glass." Gone with the two leaves: the box over
 every screen and its page-finding, the leaves turned by a swipe, both sliding drawers, the
