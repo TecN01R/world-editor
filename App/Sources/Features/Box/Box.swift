@@ -25,27 +25,25 @@ struct Box: View {
     /// Files being read (a picture of a page takes a moment), by name.
     @State private var beingRead: [String] = []
     @State private var unreadable: String?
-    /// The row's height: the field's one line, and + as tall, as in Messages.
+    /// How wide + and Send are, and how tall the field's one line: a touch target, growing
+    /// with the text size.
     @ScaledMetric(relativeTo: .body) private var height: CGFloat = Sizing.minimumTarget
 
     var body: some View {
-        // As iOS's own Messages has it (Kevin's picture of it, 2026-11-30): + a glass circle as
-        // tall as the field; the field a glass capsule, growing to a rounded box as he writes
-        // more lines; Send a blue capsule inside its end, there once there's something to send.
+        // As Claude's is (Kevin's picture of it, 2026-11-30: "they all just look better"): one
+        // glass capsule, + a grey circle at its start, what he's typing, Send a filled circle at
+        // its end, dimmed until there's something to send. More lines grow it to a rounded box.
         // While the model isn't on the phone yet he can type, and Send waits for the download.
         VStack(alignment: .leading, spacing: Spacing.gap) {
             waitingFiles
             HStack(alignment: .bottom, spacing: Spacing.gap) {
                 plus
-                HStack(alignment: .bottom, spacing: Spacing.tight) {
-                    field
-                    if hasSomething { last.transition(.scale.combined(with: .opacity)) }
-                }
-                .padding(.leading, Spacing.inset)
-                .padding(.trailing, Spacing.tight)
-                .glassEffect(.regular, in: .rect(cornerRadius: height / 2, style: .continuous))
+                field
+                last
             }
-            .animation(.smooth(duration: Motion.quick), value: hasSomething)
+            .padding(Spacing.gap)
+            .glassEffect(.regular, in: .rect(cornerRadius: height / 2 + Spacing.gap, style: .continuous))
+            .animation(.smooth(duration: Motion.quick), value: canSend)
         }
         .alert("Couldn\u{2019}t Attach the File", isPresented: Binding { unreadable != nil } set: { if !$0 { unreadable = nil } }) {
             Button("OK", role: .cancel) {}
@@ -78,16 +76,20 @@ struct Box: View {
             .accessibilityLabel("Message")   // the placeholder alone gives VoiceOver no name for it
     }
 
-    /// Send, at the field's end: iOS's prominent button, a capsule, in the middle of the
-    /// field's last line.
+    /// Send, at the field's end: a circle in the accent once there's something to send, dimmed
+    /// until then.
     private var last: some View {
-        Button("Send", systemImage: Symbols.send, action: send)
-            .labelStyle(.iconOnly)
-            .fontWeight(.semibold)
-            .buttonStyle(.borderedProminent)
-            .buttonBorderShape(.capsule)
-            .disabled(!canSend)
-            .frame(minHeight: height)
+        Button(action: send) {
+            Image(systemName: Symbols.send)
+                .fontWeight(.semibold)
+                .foregroundStyle(canSend ? AnyShapeStyle(.white) : AnyShapeStyle(.faint))
+                .frame(width: height, height: height)
+                .background(canSend ? AnyShapeStyle(.tint) : AnyShapeStyle(.fill.secondary), in: .circle)
+                .contentShape(.circle)
+        }
+        .buttonStyle(.plain)
+        .disabled(!canSend)
+        .accessibilityLabel("Send")
     }
 
     /// Its reply is waiting for an answer, or nothing has been said yet (the author may begin).
@@ -135,9 +137,9 @@ struct Box: View {
                 .imageScale(.large)
                 .foregroundStyle(.ink)
                 .frame(width: height, height: height)
+                .background(.fill.secondary, in: .circle)   // a grey circle in the field's glass
                 .contentShape(.circle)
         }
-        .glassEffect(.regular.interactive(), in: .circle)   // a glass button, as tall as the field
         .accessibilityHint("A picture or a file, for the companion to see or read")
         .fileImporter(isPresented: $attaching, allowedContentTypes: AttachedFile.types,
                       allowsMultipleSelection: true, onCompletion: attach)
