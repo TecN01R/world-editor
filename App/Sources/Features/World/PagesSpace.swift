@@ -66,8 +66,9 @@ struct PagesSpace: View {
 
     /// All, and a tab for each kind, the kind most lately added to first: a row of iOS's glass
     /// buttons, the chosen one filled, as ChatGPT's Space has its tabs. It scrolls sideways when
-    /// there are more than fit, cut at its own edges (a scroll view draws past them, and ran
-    /// under the Duo's column: Kevin, 2026-11-30), and brings the chosen one into view. (A
+    /// there are more than fit, running on under the Duo's column to the display's edge, as the
+    /// App Store's categories do (Kevin, 2026-11-30, of the App Store: "it's behind the UI with no
+    /// substantial blur"), and brings the chosen one into view. (A
     /// segmented control, for a few fixed choices, ran off the edge with the chosen one
     /// half-hidden: Kevin, 2026-11-30, "should we change this so it's scrollable".)
     private func tabs(_ kinds: [PageType]) -> some View {
@@ -80,7 +81,6 @@ struct PagesSpace: View {
                 .padding(.horizontal, Spacing.margin)
             }
             .scrollIndicators(.hidden)
-            .clipped()
             .onChange(of: navigator.kind, initial: true) { _, kind in
                 withAnimation(.smooth(duration: Motion.standard)) { reader.scrollTo(kind, anchor: .center) }
             }
