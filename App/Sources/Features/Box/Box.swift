@@ -33,14 +33,16 @@ struct Box: View {
         // the conversation shows.
         VStack(alignment: .leading, spacing: Spacing.gap) {
             waitingFiles
-            GlassEffectContainer {
-                HStack(alignment: .bottom, spacing: Spacing.gap) {
-                    plus
-                    field
-                    last
-                }
-                .animation(.smooth(duration: Motion.quick), value: canSend)   // Send whitens smoothly, rather than at once
+            // One glass bar, + and Send inside it with the field, as Claude's and ChatGPT's are
+            // (Kevin, 2026-11-30, of three shapes of different heights: "Unprofessional unstock UI").
+            HStack(alignment: .bottom, spacing: Spacing.tight) {
+                plus
+                field
+                last
             }
+            .padding(Spacing.tight)
+            .glassEffect(.regular.interactive(), in: .rect(cornerRadius: Radius.bubble, style: .continuous))
+            .animation(.smooth(duration: Motion.quick), value: canSend)
         }
         .alert("Couldn\u{2019}t Attach the File", isPresented: Binding { unreadable != nil } set: { if !$0 { unreadable = nil } }) {
             Button("OK", role: .cancel) {}
@@ -70,10 +72,7 @@ struct Box: View {
             .font(Font(Role.writing.font))
             .foregroundStyle(.ink)
             .lineLimit(1...6)
-            .padding(.horizontal, Spacing.inset)
-            .padding(.vertical, Spacing.gap)
             .frame(minHeight: height)
-            .glassEffect(.regular.interactive(), in: .rect(cornerRadius: height / 2))
             .accessibilityLabel("Message")   // the placeholder alone gives VoiceOver no name for it
     }
 
@@ -85,7 +84,7 @@ struct Box: View {
             .fontWeight(.semibold)
             .buttonStyle(.glassProminent)
             .buttonBorderShape(.circle)
-            .controlSize(.large)
+            .frame(minHeight: height)
             .disabled(!canSend)
     }
 
@@ -132,9 +131,8 @@ struct Box: View {
             Label("Attach", systemImage: Symbols.add)
                 .labelStyle(.iconOnly)
         }
-        .buttonStyle(.glass)   // iOS's own (Kevin, 2026-11-30: "should go back to stock Liquid Glass")
-        .buttonBorderShape(.circle)
-        .controlSize(.large)
+        .buttonStyle(.borderless)   // inside the bar's glass
+        .frame(minWidth: height, minHeight: height)
         .accessibilityHint("A picture or a file, for the companion to see or read")
         .fileImporter(isPresented: $attaching, allowedContentTypes: AttachedFile.types,
                       allowsMultipleSelection: true, onCompletion: attach)

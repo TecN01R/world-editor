@@ -21,8 +21,8 @@ enum Talk: Hashable {
 }
 
 /// A conversation with its field at the foot: one of the world's, or a page's own, pushed, with
-/// the page beside it. Opened in the one companion whenever it comes into view, so the
-/// conversation it holds is always the one in view.
+/// the page beside it. Which conversation the one companion holds follows where he is
+/// (`AppShell`), not this screen's appearing.
 struct ConversationScreen: View {
     @Environment(Library.self) private var library
     @Environment(Companion.self) private var companion
@@ -37,8 +37,6 @@ struct ConversationScreen: View {
                 if navigator.editing == nil, !navigator.focus { Box(about: about) }
             }
             .toolbar { bar }
-            .onAppear(perform: open)
-            .onChange(of: about) { open() }
             // The page beside a world conversation goes with what he says (docs/design.md, The field).
             .onChange(of: navigator.navigation.pageBeside, initial: true) { _, page in
                 if about.isWorld { companion.inView = page }
@@ -50,18 +48,6 @@ struct ConversationScreen: View {
             } message: {
                 Text("What it put into the page stays in it.")
             }
-    }
-
-    private func open() {
-        switch about {
-        case .world(let id):
-            companion.open(library.worldSubject(id), in: library, aboutWorld: true)
-            library.lastWorldConversation = id
-        case .page(let id):
-            guard let page = library.page(id)?.document else { return }
-            companion.inView = nil
-            companion.open(page, in: library)
-        }
     }
 
     @ToolbarContentBuilder private var bar: some ToolbarContent {

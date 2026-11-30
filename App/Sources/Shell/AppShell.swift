@@ -118,6 +118,10 @@ struct AppShell: View {
         .sceneShows(.conversations) { navigator.sidebarInFront = true }
         .sceneShows(.focusControls, $navigator.focusControls)
         #endif
+        // The companion holds the conversation in view: a page's own when that's in front, else
+        // the world's that's open. Followed from where he is, not from a screen appearing,
+        // which folded didn't always happen (Kevin, 2026-11-30: "Conversations aren't loading").
+        .onChange(of: talkInView, initial: true) { _, talk in open(talk) }
         // An edit of his, from Edit to done (Focus mode within it), is one entry in the page's
         // history (`PageHistory`).
         .onChange(of: navigator.editing, initial: true) { _, page in
@@ -128,6 +132,26 @@ struct AppShell: View {
         }
         // Entering Focus mode, its controls show and then fade on their usual timer.
         .onChange(of: navigator.focus) { _, focus in navigator.focusControls = focus }
+    }
+
+    /// The conversation in view.
+    private var talkInView: Talk? {
+        if let page = navigator.navigation.talkingAbout { return .page(page) }
+        return navigator.conversation.map(Talk.world)
+    }
+
+    /// Opens `talk` in the one companion.
+    private func open(_ talk: Talk?) {
+        switch talk {
+        case .world(let id)?:
+            companion.open(library.worldSubject(id), in: library, aboutWorld: true)
+            library.lastWorldConversation = id
+        case .page(let id)?:
+            guard let page = library.page(id)?.document else { return }
+            companion.inView = nil
+            companion.open(page, in: library)
+        case nil: break
+        }
     }
 
     /// What's open beside the sidebar.

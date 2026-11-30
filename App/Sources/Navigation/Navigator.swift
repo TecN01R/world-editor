@@ -97,7 +97,8 @@ final class Navigator {
     /// Opens a conversation, Pages or Connections from the sidebar.
     func open(_ space: Navigation.Space) {
         editing = nil
-        sidebarInFront = false
+        // (Folded, the sidebar's list shows what was chosen itself: moving the split view as
+        // well, the two collided, and the screen shown never heard it had appeared.)
         navigation.open(space)
     }
 
