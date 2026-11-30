@@ -25,11 +25,13 @@ struct Box: View {
     /// Files being read (a picture of a page takes a moment), by name.
     @State private var beingRead: [String] = []
     @State private var unreadable: String?
-    /// How wide + and Send are, and how tall the field's one line: a touch target, growing
-    /// with the text size only as far as a bar's buttons do, so the field keeps its room at the
-    /// largest sizes (render, 2026-11-30: "Say anyt…").
-    @ScaledMetric(relativeTo: .body) private var scaled: CGFloat = Sizing.minimumTarget
-    private var height: CGFloat { min(scaled, Sizing.largestBarButton) }
+    /// How wide + and Send are, and how tall the field's one line: a touch target less the
+    /// capsule's rim, so the whole capsule is a touch target tall, iOS's height for a bar like
+    /// it (Kevin, 2026-11-30: "Any stock way to shorten this input height?"); each circle still
+    /// takes taps a touch target across. It grows with the text size only as far as a bar's
+    /// buttons do, so the field keeps its room at the largest sizes (render, 2026-11-30).
+    @ScaledMetric(relativeTo: .body) private var scaled: CGFloat = Sizing.minimumTarget - 2 * Spacing.tight
+    private var height: CGFloat { min(scaled, Sizing.largestBarButton - 2 * Spacing.tight) }
 
     var body: some View {
         // As Claude's is (Kevin's picture of it, 2026-11-30: "they all just look better"): one
@@ -43,8 +45,8 @@ struct Box: View {
                 field
                 last
             }
-            .padding(Spacing.gap)
-            .glassEffect(.regular, in: .rect(cornerRadius: height / 2 + Spacing.gap, style: .continuous))
+            .padding(Spacing.tight)
+            .glassEffect(.regular, in: .rect(cornerRadius: height / 2 + Spacing.tight, style: .continuous))
             .animation(.smooth(duration: Motion.quick), value: canSend)
         }
         .alert("Couldn\u{2019}t Attach the File", isPresented: Binding { unreadable != nil } set: { if !$0 { unreadable = nil } }) {
@@ -87,7 +89,7 @@ struct Box: View {
                 .foregroundStyle(canSend ? AnyShapeStyle(.white) : AnyShapeStyle(.faint))
                 .frame(width: height, height: height)
                 .background(canSend ? AnyShapeStyle(.tint) : AnyShapeStyle(.fill.secondary), in: .circle)
-                .contentShape(.circle)
+                .contentShape(Circle().inset(by: -Spacing.tight))   // a touch target across
         }
         .buttonStyle(.plain)
         .disabled(!canSend)
@@ -136,11 +138,10 @@ struct Box: View {
         } label: {
             Label("Attach", systemImage: Symbols.add)
                 .labelStyle(.iconOnly)
-                .imageScale(.large)
                 .foregroundStyle(.ink)
                 .frame(width: height, height: height)
                 .background(.fill.secondary, in: .circle)   // a grey circle in the field's glass
-                .contentShape(.circle)
+                .contentShape(Circle().inset(by: -Spacing.tight))   // a touch target across
         }
         .accessibilityHint("A picture or a file, for the companion to see or read")
         .fileImporter(isPresented: $attaching, allowedContentTypes: AttachedFile.types,
