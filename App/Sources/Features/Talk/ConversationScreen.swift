@@ -65,12 +65,17 @@ struct ConversationScreen: View {
     }
 
     @ToolbarContentBuilder private var bar: some ToolbarContent {
+        // New Conversation in the bar itself, as Claude's and ChatGPT's compose button is (Kevin,
+        // 2026-11-30, of it alone in a menu: "Why is this relegated to a menu item?").
         if case .page = about {
-            ToolbarItem(placement: .secondaryAction) {
+            ToolbarItem(placement: .primaryAction) {
                 Button("New Conversation", systemImage: Symbols.newConversation) { clearing = true }
                     .disabled(companion.conversation.turns.isEmpty)
             }
         } else {
+            ToolbarItem(placement: .primaryAction) {
+                Button("New Conversation", systemImage: Symbols.newConversation) { navigator.open(.conversation(UUID())) }
+            }
             ToolbarItemGroup(placement: .secondaryAction) {
                 Toggle(isOn: Binding { companion.looksUp } set: { companion.looksUp = $0 }) {
                     Label("Look Things Up", systemImage: Symbols.lookUp)
