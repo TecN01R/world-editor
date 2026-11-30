@@ -104,12 +104,12 @@ struct PagesDrawer: View {
     var body: some View {
         SideDrawer(width: width) {
             FrontPage { (route: Place.WorldRoute) in
-                withAnimation(reduceMotion ? nil : .smooth(duration: Motion.standard)) {
+                router.fromDrawer({
                     switch route {
                     case .page(let id): router.show(page: id)
                     default: router.begin(at: route)
                     }
-                }
+                }, animation: reduceMotion ? nil : .spring(Settle.spring))
             }
         }
     }

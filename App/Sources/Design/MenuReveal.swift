@@ -122,7 +122,8 @@ struct RevealsMenus: ViewModifier {
     /// one last shown showed through its rounded corners (Kevin's screenshot, 2026-11-29:
     /// "What's happening in the bottom left", the end of a page's name in the corner).
     @State private var settled = true
-    /// TRIAL: how smoothly a menu comes out and goes back, in the phone's log.
+    /// The display at its full rate as a menu comes out, is pulled and goes back (and, TRIAL,
+    /// how smoothly, in the phone's log).
     @State private var meter = FrameMeter()
 
     func body(content: Content) -> some View {
@@ -171,7 +172,13 @@ struct RevealsMenus: ViewModifier {
             // Out or coming out, the menus show at once; home, once the card has had time to get
             // there.
             .task(id: shown == 0) {
-                guard shown == 0 else { settled = false; return }
+                guard shown == 0 else {
+                    settled = false
+                    if router.drawer == nil {   // pulled by the finger, until it's let go
+                        meter.measure(side == .pages ? "pages pulled" : "conversations pulled", for: Self.longestPull)
+                    }
+                    return
+                }
                 try? await Task.sleep(for: .seconds(Self.homeTime))
                 settled = true
             }
@@ -293,6 +300,8 @@ struct RevealsMenus: ViewModifier {
     private static let shrinks: CGFloat = 0.18
     /// How long the card takes to come home, with room to spare, in seconds: twice the spring's.
     private static let homeTime = 2 * Motion.standard
+    /// The longest a pull is held at the display's full rate, in seconds, should its end be lost.
+    private static let longestPull = 5.0
     private static let menuShare: CGFloat = 0.66
     private static let widestMenu: CGFloat = 320
 }

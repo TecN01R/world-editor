@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import SwiftUI
 import WriterCore
 
 /// Where the author is in the app, kept in one place (docs/design.md, The two leaves): views
@@ -133,6 +134,18 @@ final class Router {
     func turn(to leaf: Place.Tab) {
         drawer = nil
         place.tab = leaf
+    }
+
+    /// Opens what was chosen in a drawer (`change`) at once, under the card while the drawer is
+    /// still out, and puts the drawer away on the next turn of the run loop, with `animation`:
+    /// what it opens is made before the card moves, never as it does. (Made as the card began to
+    /// come home, a page held the display for up to 52 ms, three to six frames, mid-slide: the
+    /// phone's FRAMES lines, 2026-11-29.)
+    func fromDrawer(_ change: () -> Void, animation: Animation?) {
+        let out = drawer
+        change()
+        drawer = out
+        DispatchQueue.main.async { [self] in withAnimation(animation) { drawer = nil } }
     }
 
     /// Opens `drawer`, or closes it where it's out.

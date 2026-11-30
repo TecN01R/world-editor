@@ -63,7 +63,11 @@ struct ConversationsDrawer: View {
     private func row(_ talk: Conversation) -> some View {
         let current = talk.page == router.conversation
         return Button {
-            if router.selecting { router.choose(talk.page) } else { withAnimation(motion) { router.open(conversation: talk.page) } }
+            if router.selecting {
+                router.choose(talk.page)
+            } else {
+                router.fromDrawer({ router.open(conversation: talk.page) }, animation: motion)
+            }
         } label: {
             ChoosableRow(id: talk.page) {
                 EntityRow(name: Typeset.printed(talk.title ?? "New Conversation"),
