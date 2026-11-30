@@ -21,7 +21,6 @@ struct Leaves: View {
     @Environment(Companion.self) private var companion
     @Environment(Router.self) private var router
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// The leaf the row is scrolled to, where one shows at a time: set from the router's
     /// (`place.tab`), as the row isn't scrolled by hand.
     @State private var shown: Place.Tab?
@@ -109,30 +108,8 @@ struct Leaves: View {
                         .frame(maxWidth: .infinity, alignment: .trailing)
                 }
             }
-            // A menu is revealed by the content shrinking aside, the menu lying on the ground
-            // under it (Kevin, 2026-11-29: "the content sort of shrinks down and the menus reveal
-            // themselves", with a picture of a scale-down drawer): all his pages at the left, the
-            // content gone right; all his conversations at the right, the content gone left. It
-            // follows the finger while pulled; a tap on the content, or a swipe back, brings it
-            // back. While a menu is out, the content is out of VoiceOver's way.
-            .background(Color(Look.background))
-            .overlay {
-                if router.drawer != nil {
-                    Color.clear.contentShape(.rect)
-                        .onTapGesture(perform: closeMenu)
-                        .gesture(menuSwipeBack(width: menuWidth(across)))
-                }
-            }
-            // Rounded as it shrinks; at rest it still runs under the box to the display's foot.
-            .mask {
-                let shown = revealed(across)
-                RoundedRectangle(cornerRadius: Radius.sheet * shown, style: .continuous)
-                    .ignoresSafeArea(edges: shown > 0 ? [] : .vertical)
-            }
-            .scaleEffect(1 - Self.shrinks * revealed(across))
-            .offset(x: menuSide.sign * revealed(across) * (menuWidth(across) + Spacing.gap - across * Self.shrinks / 2))
-            .accessibilityHidden(router.drawer != nil)
-            .background { menu(width: menuWidth(across), across: across) }
+            // The menus, revealed by the content shrinking aside (`RevealsMenus`).
+            .modifier(RevealsMenus(pull: pull, across: across))
             // The page's leaf always has a page where the world has any: the one he last talked
             // about, or else the first.
             .onChange(of: library.pages.map(\.id), initial: true) { _, _ in openSomePage() }
@@ -224,99 +201,27 @@ struct Leaves: View {
         .onChange(of: router.focus) { _, focus in router.focusControls = focus }
     }
 
-    /// The side a menu is out on, or being pulled out on; none.
-    private var menuSide: MenuSide {
-        switch router.drawer {
-        case .pages?: .pages
-        case .conversations?: .conversations
-        case nil: pagesPull > 0 ? .pages : conversationsPull > 0 ? .conversations : .none
-        }
-    }
-
-    private enum MenuSide {
-        case pages, conversations, none
-        /// Which way the content goes to show it.
-        var sign: CGFloat {
-            switch self {
-            case .pages: 1
-            case .conversations: -1
-            case .none: 0
-            }
-        }
-    }
-
-    /// How far a menu is revealed, from none to all of it (0 to 1): all while it's out, less a
-    /// swipe back; as far as the finger has pulled it while it's being pulled.
-    private func revealed(_ across: CGFloat) -> CGFloat {
-        let width = menuWidth(across)
-        if router.drawer != nil { return max(0, 1 - pushedBack / width) }
-        return min(1, max(pagesPull, conversationsPull) / width)
-    }
-
-    /// How wide a menu is: most of a folded leaf, the content keeping a strip in view beside it.
-    private func menuWidth(_ across: CGFloat) -> CGFloat { min(across * Self.menuShare, Self.widestMenu) }
-
-    /// The menu out, on the ground the content has shrunk from.
-    @ViewBuilder private func menu(width: CGFloat, across: CGFloat) -> some View {
-        let shown = revealed(across)
-        ZStack(alignment: menuSide == .conversations ? .trailing : .leading) {
-            Color(Look.ground).opacity(shown).ignoresSafeArea()   // none at rest: the leaves' own grey there
-            Group {
-                switch menuSide {
-                case .pages: PagesDrawer(width: width)
-                case .conversations: ConversationsDrawer(width: width)
-                case .none: EmptyView()
-                }
-            }
-            .opacity(shown)
-            .offset(x: -menuSide.sign * (1 - shown) * Spacing.section)   // comes in a little as it's revealed
-            .allowsHitTesting(router.drawer != nil)   // put away, it lets go of touches at once
-            .simultaneousGesture(menuSwipeBack(width: width))   // beside the list's own scrolling, never over it
-        }
-    }
-
-    /// A swipe back toward the menu's side, on it or on the content: the content follows the
-    /// finger home, and comes back if let go a third of the way.
-    private func menuSwipeBack(width: CGFloat) -> some Gesture {
-        DragGesture(minimumDistance: Spacing.row)
-            .onChanged { drag in
-                let back = -menuSide.sign * drag.translation.width
-                if back > 0, back > 1.5 * abs(drag.translation.height) { pushedBack = back }
-            }
-            .onEnded { _ in
-                if pushedBack > width / 3 { closeMenu() } else { withAnimation(menuMotion) { pushedBack = 0 } }
-            }
-    }
-
-    private func closeMenu() {
-        withAnimation(menuMotion) {
-            router.drawer = nil
-            pushedBack = 0
-        }
-    }
-
-    /// Slides and shrinks, or with Reduce Motion is there at once.
-    private var menuMotion: Animation? { reduceMotion ? nil : .smooth(duration: Motion.standard) }
-
     /// A sideways swipe on the page: right, all his pages come out from the left (following
     /// the finger); left, folded, Talk comes in from the right. Connections pans under the
     /// finger: there only a flick turns anything. No row is swiped (docs/design.md, The two leaves).
     /// Only a swipe more across than down, and on a page's words only a flick, so dragging
-    /// over them to select them never turns anything.
+    /// over them to select them never turns anything. Measured on the display, not on the leaf,
+    /// which shrinks and moves under the finger as the menu comes out (measured on the leaf, the
+    /// two fed each other and the reveal juddered).
     private func pageSwipe(two: Bool) -> some Gesture {
-        DragGesture(minimumDistance: Spacing.row)
+        DragGesture(minimumDistance: Spacing.row, coordinateSpace: .global)
             .onChanged { drag in
                 let (across, down) = (drag.translation.width, drag.translation.height)
                 guard router.editing == nil, !router.focus, router.drawer == nil,
                       across > 0, across > 1.5 * abs(down) else { return }
-                pagesPull = across
+                pull.pages = across
             }
             .onEnded { drag in
                 let (across, down) = (drag.translation.width, drag.translation.height)
-                let pulled = pagesPull
+                let pulled = pull.pages
                 let screen = router.place.world.last
                 withAnimation(.smooth(duration: Motion.standard)) {
-                    pagesPull = 0
+                    pull.pages = 0
                     guard router.editing == nil, !router.focus, abs(across) > 1.5 * abs(down) else { return }
                     let flicked = abs(drag.predictedEndTranslation.width) > Self.flick * abs(across)
                     if across > 0, pulled > Spacing.section, screen != .connections || flicked { router.drawer = .pages }
@@ -329,20 +234,21 @@ struct Leaves: View {
 
     /// A sideways swipe on Talk: right, folded, the page comes in from the left; left, all his
     /// conversations come out from the right, following the finger. Only a swipe more across
-    /// than down: the conversation still scrolls under it.
+    /// than down: the conversation still scrolls under it. Measured on the display, as the
+    /// page's is.
     private func talkSwipe(two: Bool) -> some Gesture {
-        DragGesture(minimumDistance: Spacing.row)
+        DragGesture(minimumDistance: Spacing.row, coordinateSpace: .global)
             .onChanged { drag in
                 let (across, down) = (drag.translation.width, drag.translation.height)
                 guard router.editing == nil, !router.focus, router.drawer == nil,
                       across < 0, -across > 1.5 * abs(down) else { return }
-                conversationsPull = -across
+                pull.conversations = -across
             }
             .onEnded { drag in
                 let (across, down) = (drag.translation.width, drag.translation.height)
-                let pulled = conversationsPull
+                let pulled = pull.conversations
                 withAnimation(.smooth(duration: Motion.standard)) {
-                    conversationsPull = 0
+                    pull.conversations = 0
                     guard router.editing == nil, !router.focus, abs(across) > 1.5 * abs(down) else { return }
                     if across < 0, pulled > Spacing.section { router.drawer = .conversations }
                     if across > Spacing.section, !two, router.drawer == nil { router.turn(to: .world) }
@@ -363,16 +269,8 @@ struct Leaves: View {
         router.place.world = [.page(page.id)]
     }
 
-    /// How far a swipe has pulled a drawer out, before it's open.
-    @State private var pagesPull: CGFloat = 0
-    @State private var conversationsPull: CGFloat = 0
-    /// How far a menu that's out has been swiped back so far.
-    @State private var pushedBack: CGFloat = 0
-    /// How much the content shrinks to show a menu; how much of a leaf a menu may take, and at
-    /// most how wide it is.
-    private static let shrinks: CGFloat = 0.18
-    private static let menuShare: CGFloat = 0.72
-    private static let widestMenu: CGFloat = 320
+    /// How far a swipe has pulled a menu out (`RevealsMenus`).
+    @State private var pull = MenuPull()
 
     /// Where the words of his newest message went, once they have been read into his pages: the
     /// first page they reached that is still there. Only what was read just now counts, so
