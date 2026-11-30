@@ -1,5 +1,4 @@
 #if canImport(llama)
-import BackgroundTasks
 import CryptoKit
 import Foundation
 import Guardrails
@@ -7,6 +6,7 @@ import llama
 import Network
 import os
 import UIKit
+import WriterCore
 
 /// The companion's model: NVIDIA's Nemotron 3.5 Bolt E4B (OpenMDW-1.1, post-trained from
 /// Google's Gemma 4 E4B, Apache-2.0), in bartowski's 4-bit file, on llama.cpp (MIT) with
@@ -112,7 +112,7 @@ final class LlamaModel: CompanionModel, @unchecked Sendable {
         let began = ContinuousClock.now
         guard let run = try? await engine.generate(text, pictures: pictures(prompt), written: [], sampling: nil, budget: nil,
                                                    inThought: false, room: 0, maxNew: 0, onEvent: { _ in }) else { return }
-        trialLog("WARM-UP took \(ContinuousClock.now - began) (\(run.summary))")   // TRIAL
+        DiagnosticLog.shared.note("WARM-UP", [.seconds("took", ContinuousClock.now - began)] + run.parts)
     }
 
     /// The pictures in `prompt`, in the order its text has them (`GemmaChat.pictureMarker`);
@@ -127,7 +127,7 @@ final class LlamaModel: CompanionModel, @unchecked Sendable {
             // Runs on if the author leaves the app, where the phone allows it.
             let background = await MainActor.run { BackgroundReply.begin() }
             defer { BackgroundReply.end(background) }
-            try await replyWithTools(prompt, tools: tools, thinking: thinking, model: Self.name,
+            try await replyWithTools(prompt, tools: tools, thinking: thinking,
                                      state: Engine.state, to: continuation) { text, inThought, show in
                 let pass = Pass()
                 // No length limit of its own (Kevin, 2026-11-25: he never wanted one): it writes
@@ -146,7 +146,7 @@ final class LlamaModel: CompanionModel, @unchecked Sendable {
                         BackgroundReply.progressed()
                     }
                 }
-                return PassDone(output: pass.output(inThought), summary: run.summary, resumed: pass.resumed)
+                return PassDone(output: pass.output(inThought), run: run.parts, resumed: pass.resumed)
             }
         }
     }
@@ -167,8 +167,9 @@ final class LlamaModel: CompanionModel, @unchecked Sendable {
         }
         let output = pass.output(false)
         let filings = Filings.parse(output.said)
-        trialLog("FILING took \(ContinuousClock.now - began) (\(run.summary)): "
-                 + "\(filings.facts.count) facts, \(filings.pages.count) pages; output \(output.said)")   // TRIAL
+        DiagnosticLog.shared.note("FILING PASS", [.seconds("took", ContinuousClock.now - began)] + run.parts
+                                  + [.count("facts", filings.facts.count), .count("pages", filings.pages.count)])
+        DiagnosticLog.shared.words("FILING OUTPUT", output.said)   // his words: a debug build's only
         return filings
     }
 
@@ -388,7 +389,7 @@ private final class Pass: @unchecked Sendable {
     }
 }
 
-/// What a pass of the model did, for the TRIAL log.
+/// What a pass of the model did, for the log (`parts`).
 private struct Run {
     var promptTokens = 0
     /// Of the prompt, what the cache held already, and what was read and in how long.
@@ -396,14 +397,13 @@ private struct Run {
     var readSeconds = 0.0
     var written = 0
     var writeSeconds = 0.0
-    /// The token it ended with, or its length limit.
-    var ended = ""
+    /// It stopped at its length limit, not at a token that ends its turn.
+    var hitLimit = false
 
-    var summary: String {
-        let rate = writeSeconds > 0 ? Double(written) / writeSeconds : 0
-        return "prompt \(promptTokens) tokens (\(cachedTokens) already read; \(promptTokens - cachedTokens) read in "
-            + String(format: "%.1f s", readSeconds) + "), \(written) written in "
-            + String(format: "%.1f s (%.1f a second)", writeSeconds, rate) + ", ended by \(ended)"
+    var parts: [DiagnosticLog.Part] {
+        [.count("prompt", promptTokens), .count("already read", cachedTokens), .seconds("reading", readSeconds),
+         .count("written", written), .seconds("writing", writeSeconds),
+         .perSecond("rate", writeSeconds > 0 ? Double(written) / writeSeconds : 0), .flag("length limit", hitLimit)]
     }
 }
 
@@ -598,7 +598,7 @@ private final class Loaded: @unchecked Sendable {
             try? FileManager.default.removeItem(at: LlamaModel.eyes.file)
             throw LlamaFailed(what: "the eyes didn't load")
         }
-        trialLog("EYES loaded in \(clock.now - began); memory left \(String(format: "%.2f GB", Double(os_proc_available_memory()) / 1e9))")   // TRIAL
+        DiagnosticLog.shared.note("EYES", .seconds("loaded in", clock.now - began), .gigabytes("memory left", os_proc_available_memory()))
         self.eyes = eyes
         return eyes
     }
@@ -761,7 +761,6 @@ private final class Engine: @unchecked Sendable {
                 budget?.accept(token, completesCharacter: ThinkingBudget.completes(piece))
                 if llama_vocab_is_eog(model.vocab, token) {
                     run.writeSeconds = (clock.now - writing).seconds
-                    run.ended = String(decoding: piece, as: UTF8.self)
                     return run
                 }
                 onEvent(.token(token, piece))
@@ -771,7 +770,7 @@ private final class Engine: @unchecked Sendable {
                 model.cached[cache].append(token)
             }
             run.writeSeconds = (clock.now - writing).seconds
-            run.ended = "its length limit"
+            run.hitLimit = true
             return run
         } catch {
             if !(error is Interrupted) { model.forget(sequence) }   // what its cache holds is no longer known
@@ -815,7 +814,7 @@ private final class Engine: @unchecked Sendable {
         params.lazy_mode = LLAMA_LAZY_MODE_ON
         guard let model = llama_model_load_from_file(LlamaModel.model.file.path, params) else {
             // A file that won't load is damaged: removed, so the download is offered again.
-            trialLog("LOAD failed: removed, to download again")   // TRIAL
+            DiagnosticLog.shared.note("LOAD FAILED")   // removed, to download again
             try? FileManager.default.removeItem(at: LlamaModel.model.file)
             throw LlamaFailed(what: "the model didn't load")
         }
@@ -839,20 +838,11 @@ private final class Engine: @unchecked Sendable {
         var made = llama_init_from_model(model, context)
         // Not made, or too little memory left with it: the conversation's sequence alone, as
         // before there were two.
-        var alone: String?
-        if let two = made {
-            let left = os_proc_available_memory()
-            if llama_n_ctx_seq(two) < sequenceRoom {
-                alone = "two had \(llama_n_ctx_seq(two)) each"
-            } else if left < roomForFiling {
-                alone = "two left \(gigabytes(left)), too little"
-            }
-            if alone != nil {
-                llama_free(two)
-                made = nil
-            }
-        } else {
-            alone = "two couldn't be made"
+        var alone = made == nil
+        if let two = made, llama_n_ctx_seq(two) < sequenceRoom || os_proc_available_memory() < roomForFiling {
+            alone = true
+            llama_free(two)
+            made = nil
         }
         if made == nil {
             context.n_ctx = sequenceRoom
@@ -872,11 +862,10 @@ private final class Engine: @unchecked Sendable {
             llama_model_free(model)
             throw error
         }
-        trialLog("LOAD \(LlamaModel.name): model \(gigabytes(llama_model_size(model))) in \(opened - began), context "
-                 + "\(loaded.maxContext) on " + (alone.map { "one sequence (\($0))" } ?? "each of two sequences (filing has its own)")
-                 + " in \(clock.now - opened); memory left \(gigabytes(before)) before, "
-                 + "\(gigabytes(os_proc_available_memory())) after; the GPU after leaving the app "
-                 + (BGTaskScheduler.supportedResources.contains(.gpu) ? "offered" : "not offered"))   // TRIAL
+        DiagnosticLog.shared.note("LOAD", .gigabytes("model", llama_model_size(model)), .seconds("opened in", opened - began),
+                                  .count("context", loaded.maxContext), .count("sequences", alone ? 1 : 2),
+                                  .seconds("made in", clock.now - opened), .gigabytes("memory left before", before),
+                                  .gigabytes("after", os_proc_available_memory()))
         return loaded
     }
 
@@ -897,7 +886,7 @@ private final class Engine: @unchecked Sendable {
     /// from storage) and costs the next reply 2 to 3 s.
     func unloadIfIdle(away: Bool) {
         guard away || Self.nearLimit else {
-            trialLog("MEMORY WARNING: model kept, \(Self.gigabytes(os_proc_available_memory())) left")   // TRIAL
+            DiagnosticLog.shared.note("MEMORY WARNING", .flag("model kept", true), .gigabytes("left", os_proc_available_memory()))
             return
         }
         guard turns.take() else {
@@ -913,8 +902,8 @@ private final class Engine: @unchecked Sendable {
     private static var nearLimit: Bool { os_proc_available_memory() < 1_000_000_000 }
 
     /// Only while holding a turn.
-    private func unload(because reason: String) {
-        if loaded != nil { trialLog("UNLOAD \(LlamaModel.name): \(reason)") }   // TRIAL
+    private func unload(because reason: StaticString) {
+        if loaded != nil { DiagnosticLog.shared.note("UNLOAD", .word("because", reason)) }
         loaded = nil
     }
 
@@ -936,19 +925,17 @@ private final class Engine: @unchecked Sendable {
         return try await body()
     }
 
-    /// TRIAL: the memory left to the app, and how hot the phone is.
-    static var state: String {
-        let heat = switch ProcessInfo.processInfo.thermalState {
+    /// For the log: the memory left to the app, and how hot the phone is.
+    static var state: [DiagnosticLog.Part] {
+        let heat: StaticString = switch ProcessInfo.processInfo.thermalState {
         case .nominal: "nominal"
         case .fair: "fair"
         case .serious: "serious"
         case .critical: "critical"
         @unknown default: "unknown"
         }
-        return "memory left \(gigabytes(os_proc_available_memory())); heat \(heat)"
+        return [.gigabytes("memory left", os_proc_available_memory()), .word("heat", heat)]
     }
-
-    private static func gigabytes(_ bytes: some BinaryInteger) -> String { String(format: "%.2f GB", Double(bytes) / 1e9) }
 }
 
 private extension Duration {

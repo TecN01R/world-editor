@@ -154,9 +154,8 @@ struct RevealsMenus: ViewModifier {
     /// nothing is drawn under the card at rest. (Kept under it until it's home, the menu never
     /// goes at once.)
     @State private var settled = true
-    /// The display at its full rate as a menu comes out, is pulled and goes back (and, TRIAL,
-    /// how smoothly, in the phone's log).
-    @State private var meter = FrameMeter()
+    /// The display at its full rate as a menu comes out, is pulled and goes back.
+    @State private var fullRate = FullFrameRate()
 
     func body(content: Content) -> some View {
         let shown = revealed, side = drawn, width = menuWidth
@@ -200,18 +199,13 @@ struct RevealsMenus: ViewModifier {
             .background { menus(side, shown: shown) }
             .background { DisplayShape.Probe().ignoresSafeArea() }   // over the whole display
             .onChange(of: side) { _, side in last = side }
-            .onChange(of: router.drawer) { _, drawer in   // TRIAL
-                meter.measure(drawer == .pages ? "pages out" : drawer == .conversations ? "conversations out" : "menu back",
-                              for: Self.homeTime)
-            }
+            .onChange(of: router.drawer) { fullRate.hold(for: Self.homeTime) }
             // Out or coming out, the menus show at once; home, once the card has had time to get
             // there.
             .task(id: shown == 0) {
                 guard shown == 0 else {
                     settled = false
-                    if router.drawer == nil {   // pulled by the finger, until it's let go
-                        meter.measure(side == .pages ? "pages pulled" : "conversations pulled", for: Self.longestPull)
-                    }
+                    if router.drawer == nil { fullRate.hold(for: Self.longestPull) }   // pulled, until it's let go
                     return
                 }
                 try? await Task.sleep(for: .seconds(Self.homeTime))

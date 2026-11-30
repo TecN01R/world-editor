@@ -52,6 +52,10 @@ struct WorldEditorApp: App {
             if phase != .active { library.flushAll() }   // never lose the last edits
             else { library.removeExpired() }   // the app may stay open past a page's 30 days
         }
+        // The main thread's stalls, logged while the app is in front (`StallWatch`).
+        .onChange(of: phase, initial: true) { _, phase in
+            if phase == .active { StallWatch.shared.start() } else { StallWatch.shared.stop() }
+        }
     }
 }
 

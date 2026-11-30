@@ -270,10 +270,10 @@ final class Companion {
         retracted = nil
         if state != .downloadPaused { state = .idle }   // a paused download stays on offer
         if !countedBacklog {
-            // TRIAL: what the last launch left to be read (a reply stopped its filing, or the app closed first).
+            // What the last launch left to be read (a reply stopped its filing, or the app closed first).
             countedBacklog = true
             let backlog = waiting(in: conversation).count + sweep().count
-            if backlog > 0 { trialLog("FILING BACKLOG \(backlog)") }
+            if backlog > 0 { DiagnosticLog.shared.note("FILING BACKLOG", .count("messages", backlog)) }
         }
         prepareSoon(after: .seconds(2))   // settle: the author may be passing through
     }
@@ -521,7 +521,7 @@ final class Companion {
             }
         } catch {
             Self.log.error("Model failed: \(String(describing: error), privacy: .public)")
-            trialLog("ERROR \(page.title): \(String(describing: error))")   // TRIAL
+            DiagnosticLog.shared.note("ERROR", .error(error))
             if !Task.isCancelled { restoreRetracted() }
             state = error is URLError ? .downloadPaused : .failed
             if !model.isInstalled { offerDownload() }   // its files failed their check and were removed
@@ -529,7 +529,7 @@ final class Companion {
         }
         guard !Task.isCancelled else { return }   // superseded: leave state to whoever dropped it
         guard conversation.page == page.id else { state = .idle; return }
-        trialLog("REPLY \(page.title): \(reply.reply)")   // TRIAL
+        DiagnosticLog.shared.words("REPLY", reply.reply)   // a debug build's only
         guard !reply.reply.isEmpty else { restoreRetracted(); state = .failed; return }   // ran out of room while thinking
         if modelVersion == nil { modelVersion = model.version }   // just downloaded
         conversation.ask(reply.reply, after: retracted, searches: reply.searches, lookups: reply.lookups,
@@ -641,9 +641,10 @@ final class Companion {
         // A world conversation has no page of its own; it files into the pages it names.
         guard let message = turn.answer,
               let doc = aboutWorld ? library.worldSubject(page) : library.pages.first(where: { $0.id == page }) else { return true }
-        // TRIAL: which message, by its place and never its words.
-        let place = (elsewhere ? "SWEEP conversation \(page.uuidString.prefix(8)), " : "")
-            + "turn \((talk.turns.firstIndex { $0.id == turn.id } ?? 0) + 1) of \(talk.turns.count)"
+        // Which message, for the log: by its place, never its words.
+        let place: [DiagnosticLog.Part] = [.flag("sweep", elsewhere),
+                                           .count("turn", (talk.turns.firstIndex { $0.id == turn.id } ?? 0) + 1),
+                                           .count("of", talk.turns.count)]
         // Who they were last talking about, as the model is told and as its answer is then taken.
         // The page he was looking at as he said it first: "this", "she", "it" mean it.
         let looking = inViewWhenSaid[turn.id].map { [$0] } ?? []
@@ -663,7 +664,7 @@ final class Companion {
             }
             if elsewhere { swept += 1 }
             Self.log.error("Filing failed: \(String(describing: error), privacy: .public)")
-            trialLog("FILING ERROR \(place): \(String(describing: error))")   // TRIAL
+            DiagnosticLog.shared.note("FILING ERROR", place + [.error(error)])
             return true
         }
         if elsewhere { swept += 1 }
@@ -685,27 +686,28 @@ final class Companion {
         let record = library.file(filings, message: message, on: page, again: turn.filed, sent: sent, late: late, focus: focus)
         guard setFiled(record, turn: turn.id, page: page) else { return true }   // its conversation couldn't be saved
         skipped.remove(turn.id)
-        trialLog("FILING \(place): \(ContinuousClock.now - began); \(Self.counts(record))" + (late ? "; read late, so it only added" : ""))   // TRIAL
+        DiagnosticLog.shared.note("FILING", place + [.seconds("took", ContinuousClock.now - began)]
+                                  + Self.counts(record) + [.flag("late", late)])   // late: it only added
         return true
     }
 
-    /// TRIAL: what a filing did, in counts and never its words: pages made, types given, fields
-    /// filled and corrected, pages renamed, and pages its sentences were placed on.
-    private static func counts(_ record: FilingRecord) -> String {
-        var counts: [(name: String, count: Int)] = [("made", 0), ("typed", 0), ("filled", 0), ("corrected", 0), ("renamed", 0), ("placed", 0)]
+    /// What a filing did, in counts and never its words: pages made, types given, fields filled
+    /// and corrected, pages renamed, and pages its sentences were placed on.
+    private static func counts(_ record: FilingRecord) -> [DiagnosticLog.Part] {
+        var (made, typed, filled, corrected, renamed, placed) = (0, 0, 0, 0, 0, 0)
         for action in record.actions {
             switch action {
-            case .created: counts[0].count += 1
-            case .typed: counts[1].count += 1
-            case .value: counts[2].count += 1
-            case .replaced: counts[3].count += 1
-            case .renamed: counts[4].count += 1
-            case .placed, .described: counts[5].count += 1
+            case .created: made += 1
+            case .typed: typed += 1
+            case .value: filled += 1
+            case .replaced: corrected += 1
+            case .renamed: renamed += 1
+            case .placed, .described: placed += 1
             case .newType, .newField, .fieldAdded: break
             }
         }
-        let done = counts.filter { $0.count > 0 }.map { "\($0.count) \($0.name)" }
-        return done.isEmpty ? "nothing" : done.joined(separator: ", ")
+        return [.count("made", made), .count("typed", typed), .count("filled", filled),
+                .count("corrected", corrected), .count("renamed", renamed), .count("placed", placed)]
     }
 
     /// Where filing has got to with what the author said in a turn of the open conversation.
@@ -743,13 +745,13 @@ final class Companion {
         do {
             let outcomes = try await FilingSelfCheck.run { [model] in try await model.file($0) }
             for outcome in outcomes {
-                trialLog("SELF-CHECK \(outcome.letter) " + (outcome.passed ? "pass" : "FAIL: \(outcome.reason)"))
+                DiagnosticLog.shared.words("SELF-CHECK", "\(outcome.letter) " + (outcome.passed ? "pass" : "FAIL: \(outcome.reason)"))
             }
-            trialLog("SELF-CHECK \(outcomes.count { $0.passed })/\(outcomes.count)")
+            DiagnosticLog.shared.note("SELF-CHECK", .count("passed", outcomes.count { $0.passed }), .count("of", outcomes.count))
             UserDefaults.standard.set(Self.build, forKey: Self.selfCheckKey)
         } catch {
             if Task.isCancelled { return }   // stopped for a reply
-            trialLog("SELF-CHECK stopped: \(String(describing: error))")
+            DiagnosticLog.shared.note("SELF-CHECK STOPPED", .error(error))
             selfCheckFailed = true
         }
         try? FileManager.default.removeItem(at: Self.selfCheckFile)
@@ -833,14 +835,4 @@ final class Companion {
             worldConversations.insert(talk, at: 0)
         }
     }
-}
-
-// TRIAL: every reply, and the model's speed and memory, pulled off the phone
-// to see how it does there; each line with the time of day it was written.
-func trialLog(_ line: String) {
-    let url = URL.documentsDirectory.appendingPathComponent("candidates.log")
-    let now = Calendar.current.dateComponents([.hour, .minute, .second, .nanosecond], from: Date())
-    let time = String(format: "%02ld:%02ld:%02ld.%03ld ", now.hour ?? 0, now.minute ?? 0, now.second ?? 0, (now.nanosecond ?? 0) / 1_000_000)
-    let data = Data((time + line.replacingOccurrences(of: "\n", with: " ") + "\n").utf8)
-    if let h = try? FileHandle(forWritingTo: url) { h.seekToEndOfFile(); h.write(data); try? h.close() } else { try? data.write(to: url) }
 }

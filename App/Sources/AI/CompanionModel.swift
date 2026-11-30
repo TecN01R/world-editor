@@ -125,14 +125,14 @@ func streaming(_ body: @escaping @Sendable (AsyncThrowingStream<ReplySoFar, Erro
     }
 }
 
-/// What one pass of a model wrote: its output, a line about it for the TRIAL log, and how
-/// often it went on after the author came back.
+/// What one pass of a model wrote: its output, what it did for the log, and how often it went
+/// on after the author came back.
 /// Calls in one reply past which it's a runaway loop, not a model at work: it answers without the tools.
 let maxCalls = 10
 
 struct PassDone {
     var output: GemmaChat.Output
-    var summary: String
+    var run: [DiagnosticLog.Part]
     var resumed: Int
 }
 
@@ -142,10 +142,9 @@ struct PassDone {
 /// in the next pass's prompt, as many as it calls (Kevin, 2026-11-25: "you WILL lift the limits"):
 /// only a runaway loop, `maxCalls`, or a reply with nothing said, is asked once more without the tools. `pass` runs a pass of the model on `text` (`inThought`: the prompt opened its
 /// thought), showing what it has written so far and, while it reads, how much of the prompt
-/// it has read (0 to 1). `model` and `state`: its name, and the memory and heat, for the
-/// TRIAL log.
+/// it has read (0 to 1). `state`: the memory and heat, for the log.
 func replyWithTools(_ prompt: CompanionPrompt, tools: ReplyTools, thinking: Bool,
-                    model name: String, state: @autoclosure () -> String,
+                    state: @autoclosure () -> [DiagnosticLog.Part],
                     to continuation: AsyncThrowingStream<ReplySoFar, Error>.Continuation,
                     pass: (_ text: String, _ inThought: Bool,
                            _ show: @escaping @Sendable (GemmaChat.Output, Double?) -> Void) async throws -> PassDone) async throws {
@@ -153,7 +152,7 @@ func replyWithTools(_ prompt: CompanionPrompt, tools: ReplyTools, thinking: Bool
     var tools = tools
     var offered = tools.offered
     var made: [GemmaChat.Search] = []
-    var summaries: [String] = []
+    var passes: [[DiagnosticLog.Part]] = []
     // Set from the model's thread, as its first words arrive.
     let firstWords = OSAllocatedUnfairLock<Duration?>(initialState: nil)
     var resumed = 0
@@ -168,7 +167,7 @@ func replyWithTools(_ prompt: CompanionPrompt, tools: ReplyTools, thinking: Bool
             }
             continuation.yield(ReplySoFar(reply: reply, reading: reading))
         }
-        summaries.append(done.summary)
+        passes.append(done.run)
         resumed += done.resumed
         let output = done.output
         if !offered.isEmpty, let call = output.call {
@@ -183,14 +182,15 @@ func replyWithTools(_ prompt: CompanionPrompt, tools: ReplyTools, thinking: Bool
         let reply = Reasoned.shown(made, tools, output)
         if !offered.isEmpty, reply.reply.isEmpty { (offered, made) = ([], []); continue }   // nothing said: once without the tools
         continuation.yield(ReplySoFar(reply: reply))
-        // TRIAL: speed on the phone, pass by pass, and what's left.
+        // Speed on the phone, pass by pass, and what's left: counts, never the words or the queries.
         func count(_ text: String) -> Int { text.split(whereSeparator: \.isWhitespace).count }
-        trialLog("SPEED \(name)\(thinking ? ", thinking" : ""): \(summaries.joined(separator: "; ")); "
-            + "first words after \(firstWords.withLock { $0 } ?? .zero) (\(count(reply.reasoning)) words of thinking, "
-            + "calls: \(made.map { "\($0.tool) \u{201C}\($0.query ?? "")\u{201D}" }.joined(separator: ", ")), "
-            + "\(reply.lookups.count) look-ups), whole reply (\(count(reply.reply)) words) "
-            + "in \(ContinuousClock.now - began); "
-            + (resumed > 0 ? "went on after the author came back \(resumed) times; " : "") + state())
+        for pass in passes { DiagnosticLog.shared.note("PASS", pass) }
+        DiagnosticLog.shared.note("SPEED", [.flag("thinking", thinking), .count("passes", passes.count),
+                                            .seconds("first words", firstWords.withLock { $0 } ?? .zero),
+                                            .count("thinking words", count(reply.reasoning)), .count("calls", made.count),
+                                            .count("look-ups", reply.lookups.count), .count("reply words", count(reply.reply)),
+                                            .seconds("whole reply", ContinuousClock.now - began), .count("resumed", resumed)]
+                                  + state())
         return
     }
 }

@@ -34,7 +34,10 @@ off until a paid team; ChatGPTExport stays (Install 3 reads his export).
       Conversation; turn the leaves starting on a page name under one of his messages. On his phone
       since 2026-11-30 11:35
 - [ ] M1, dead code, logging, hygiene: one quiet diagnostic log with counts only (no replies, no
-      words of his, no queries); BackgroundReply switched off; the dead code the audits found
+      words of his, no queries); BackgroundReply switched off; the dead code the audits found.
+      Done: the log (`DiagnosticLog`, every TRIAL line converted or gone: MENTION, LIVE ACTIVITY,
+      DISPLAY corner, FRAMES and BACKGROUND REPLY gone; `FrameMeter` now `FullFrameRate`, the 120 Hz
+      hold only), a `STALL` line for the main thread (`StallWatch`), BackgroundReply switched off
 - [ ] M2, files in their places and one design system; the lint over all the app's code
 - [ ] M3, storage and state (install B): Spotlight results open their page (today they open
       nothing); Undo of placed words that never depends on guessed paragraph ids; one place that
@@ -148,7 +151,7 @@ pages first today; this makes the conversation the place he writes and the pages
 
 ## Stock-first audit (plan approved 2026-11-24): work left
 - [ ] 9 Stock swaps: the menu's title done; left: a stack in the sidebar for conversations and filters, UIPageControl for Focus dots
-- [ ] 11 Clean-up: download cancel/expiry and ordered progress done; TRIAL logging stays until the speed and Live Activity tests are read; thinking plumbing kept for search
+- [ ] 11 Clean-up: download cancel/expiry and ordered progress done; the TRIAL lines became the diagnostic log (the rebuild, M1); thinking plumbing kept for search
 
 ## A companion for 8 GB+ phones, not just the Duo (Kevin, 2026-11-24; plan approved)
 - One model, for every iPhone from the 15 Pro on (≈6 GB app budget, whatever the RAM) and Android phones with 12 GB+; 8 GB Androids get no companion (Kevin, 2026-11-24). Budget: ≤4–4.5 GB of the app's own memory, ≤5–5.5 GB resident with the weights

@@ -9,7 +9,13 @@ import UIKit
 /// with the reply the author asked for, as iOS requires, and shows in a Live Activity, where
 /// they can also stop it. Without it (the phone doesn't offer the GPU, the app lacks the
 /// entitlement, or iOS ends it), a reply waits for the author to come back, as before.
+///
+/// Switched off (`switchedOn`) until the app is signed by a paid Apple Developer Program team:
+/// Apple gives the background GPU only to those, and refused the free team every time ("Missing
+/// Entitlement", all seven tries in the phone's log). Kevin, 2026-11-30: keep it, switched off.
 enum BackgroundReply {
+    /// Whether a reply asks iOS to run on: only once a paid team signs the app.
+    static let switchedOn = false
     /// Listed in Info.plist (BGTaskSchedulerPermittedIdentifiers).
     private static var identifier: String {
         (Bundle.main.bundleIdentifier ?? "com.tecn01r.worldeditor") + ".companion-reply"
@@ -30,7 +36,7 @@ enum BackgroundReply {
 
     /// A reply begins: asks iOS to let it run on if the author leaves. Returns its id, for `end`.
     @MainActor static func begin() -> UUID? {
-        guard BGTaskScheduler.supportedResources.contains(.gpu) else { return nil }
+        guard switchedOn, BGTaskScheduler.supportedResources.contains(.gpu) else { return nil }
         let reply = UUID()
         // A reply this one replaces (asked again, another page) may not have ended yet: its task ends now.
         take(new: State(reply: reply))?.setTaskCompleted(success: true)
@@ -43,14 +49,10 @@ enum BackgroundReply {
                     return true
                 }
                 guard live else { task.setTaskCompleted(success: true); return }   // the reply is done already
-                trialLog("BACKGROUND REPLY: started")   // TRIAL
                 task.progress.totalUnitCount = 1000
                 // Stopped from the Live Activity, or ended by iOS: a reply the author is away
                 // from then waits for them, as before (`isRunning` is false).
-                task.expirationHandler = {
-                    trialLog("BACKGROUND REPLY: ended by iOS or the author")   // TRIAL
-                    finish(success: false)
-                }
+                task.expirationHandler = { finish(success: false) }
             }
         }
         let request = BGContinuedProcessingTaskRequest(identifier: identifier, title: "Companion",
@@ -63,7 +65,6 @@ enum BackgroundReply {
                 try await BGTaskScheduler.shared.submitTaskRequest(request)
             } catch {
                 log.error("The reply's background task couldn't start: \(String(describing: error), privacy: .public)")
-                trialLog("BACKGROUND REPLY: couldn't start: \(String(describing: error))")   // TRIAL
             }
         }
         return reply
@@ -72,6 +73,7 @@ enum BackgroundReply {
     /// The reply read or wrote some more: iOS ends a task whose progress stands still. A reply's
     /// length isn't known, so each step counts one, stopping short of the whole until it ends.
     static func progressed() {
+        guard switchedOn else { return }   // no lock taken for every token while it's off
         state.withLock { state in
             state.written += 1
             guard let progress = state.task?.progress else { return }

@@ -388,17 +388,7 @@ struct PageEditor: UIViewRepresentable {
                 mentionMenu = nil   // nowhere by the caret yet: it comes at his next letter
                 return
             }
-            host?.present(menu, animated: true) { [weak self, weak menu] in self?.logMentionPlace(menu) }
-        }
-
-        /// TRIAL: where iOS put the list against what it was given, for the phone's log. What
-        /// iOS keeps at the display's edges besides (`MentionMenu.kept`) has only been measured
-        /// on the simulator.
-        private func logMentionPlace(_ menu: MentionMenu?) {
-            guard let menu, let window = menu.view.window, let popover = menu.popoverPresentationController else { return }
-            trialLog("MENTION list at \(menu.view.convert(menu.view.bounds, to: nil)) asked \(menu.preferredContentSize)"
-                     + " margins \(popover.popoverLayoutMargins) safe \(window.safeAreaInsets) window \(window.bounds.size)"
-                     + " kept \(MentionMenu.kept(by: window.traitCollection))")
+            host?.present(menu, animated: true)
         }
 
         /// Puts the `@` menu by the caret, in the page's own leaf and clear of the bar over the

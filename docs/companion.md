@@ -429,12 +429,18 @@ clocks for free", which has to land on Old Tamsin's page as written; "the
 guild meets in the old customs house", on the guild's; a question, from which
 nothing is filed; and "Actually Old Tamsin is 71 not 61. Does that change
 anything?", after which her Age is 71. A reply stops the check as it stops
-filing, and it starts over. The log (`candidates.log`, each line with the time
-it was written) gets `SELF-CHECK a pass` or `SELF-CHECK b FAIL:` and why, then
-`SELF-CHECK 5/5`. For each message filed it gets a `FILING` line: which turn
-by its position, how long it took and what was filed in counts, never its
-words; `FILING BACKLOG` and a number when a launch finds messages waiting; and
-`FILING SWEEP` for a message of another conversation. One thing the check's
+filing, and it starts over. The log (`candidates.log`, `DiagnosticLog`: one
+writer, each line a fixed name with numbers and its time, never his words nor
+the companion's; free text only in a debug build; it starts again past a
+megabyte, keeping the last as `candidates.1.log`) gets `SELF-CHECK a pass` or
+`SELF-CHECK b FAIL:` and why (a debug build's), then `SELF-CHECK, passed 5, of
+5`. For each message filed it gets a `FILING` line: which turn by its position
+(`sweep yes` for a message of another conversation), how long it took and what
+was filed in counts; `FILING BACKLOG` and a number when a launch finds messages
+waiting. Each pass of the model gets a line of tokens read and written and how
+fast (`PASS`, `WARM-UP`, `FILING PASS`), each reply a `SPEED` line of counts,
+and the main thread a `STALL` line whenever it was kept from answering for more
+than 50 ms (`StallWatch`). One thing the check's
 last exchange shows by being two sentences: run together with a comma ("…71
 not 61, does that change anything?") it is one sentence and a question, so
 none of it is filed.

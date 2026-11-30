@@ -37,9 +37,7 @@ import DesignTokens
             let corner = effectiveRadius(corner: .topLeft)
             guard corner != found else { return }
             found = corner
-            // TRIAL: what iOS gives, and over what (nothing, and the sheet's corners stay).
-            trialLog(String(format: "DISPLAY corner %.1f pt over %.0f by %.0f", corner, bounds.width, bounds.height))
-            if corner > 0 { DisplayShape.shared.corner = corner }
+            if corner > 0 { DisplayShape.shared.corner = corner }   // the Duo's: 55 pt (its log, 2026-11-30)
         }
     }
 }

@@ -171,7 +171,6 @@ struct Leaves: View {
         // Coming back to the app opens nothing: it's where he left it. Only a tap on the
         // download's Live Activity shows the download, in the conversation (Kevin, 2026-11-24).
         .onContinueUserActivity(NSUserActivityTypeLiveActivity) { _ in
-            trialLog("LIVE ACTIVITY tap, download \(companion.download != nil)")   // TRIAL: does iOS send it?
             guard companion.download != nil, !router.focus else { return }
             router.turn(to: .talk)
         }
