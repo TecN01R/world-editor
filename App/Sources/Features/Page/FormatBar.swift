@@ -33,7 +33,7 @@ final class FormatBar: UIView {
     init(onAction: @escaping (Action) -> Void, onFocus: @escaping () -> Void, onDone: @escaping () -> Void) {
         focusItem = Self.item(Symbols.focus, "Focus Mode", action: onFocus)
         doneItem = Self.item(Symbols.done, "Done", action: onDone)
-        doneItem.style = .prominent   // the one that finishes, as Send is
+        doneItem.prominent()   // the one that finishes, as Send is
         super.init(frame: CGRect(x: 0, y: 0, width: 320, height: Sizing.minimumTarget))
         formatting = [Self.item("bold", "Bold") { onAction(.style(.bold)) },
                       Self.item("italic", "Italic") { onAction(.style(.italic)) },

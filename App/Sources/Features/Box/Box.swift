@@ -83,7 +83,7 @@ struct Box: View {
         Button("Send", systemImage: Symbols.send, action: send)
             .labelStyle(.iconOnly)
             .fontWeight(.semibold)
-            .buttonStyle(.glassProminent)
+            .prominentGlass()
             .buttonBorderShape(.circle)
             .controlSize(.large)
             .disabled(!canSend)

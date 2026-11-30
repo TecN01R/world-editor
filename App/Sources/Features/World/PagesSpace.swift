@@ -93,7 +93,7 @@ struct PagesSpace: View {
         let button = Button(title) { navigator.kind = kind }
             .id(kind)
             .accessibilityAddTraits(chosen ? .isSelected : [])
-        if chosen { button.buttonStyle(.glassProminent) } else { button.buttonStyle(.glass) }
+        if chosen { button.prominentGlass() } else { button.buttonStyle(.glass) }
     }
 
     @ToolbarContentBuilder private func bar(_ kind: PageType?) -> some ToolbarContent {
