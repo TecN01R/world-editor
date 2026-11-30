@@ -207,9 +207,10 @@ final class Library {
     ///   talking about, as the model was told (`filingPrompt`).
     /// - Parameter alone: from a page's own conversation, which files into that page alone and
     ///   makes no other (docs/design.md, The shell).
+    /// - Parameter source: the conversation and message it came from, for the pages' histories.
     func file(_ filings: Filings, message: String, on page: UUID, again: FilingRecord? = nil,
               sent: (values: [UUID: FieldValue], title: String)? = nil, late: Bool = false, focus: [UUID] = [],
-              alone: Bool = false) -> FilingRecord {
+              alone: Bool = false, source: (conversation: UUID, turn: UUID)? = nil) -> FilingRecord {
         let all = pages
         var pages = alone ? all.filter { $0.id == page } : all, schema = schema
         let open = pages.first { $0.id == page }
@@ -225,6 +226,14 @@ final class Library {
         record.date = Date()
         if !record.isEmpty {
             commit(pages, schema)
+            if let source {
+                // Each page it changed has the change in its history, the companion's.
+                let author = PageHistory.Author.companion(conversation: source.conversation, turn: source.turn)
+                for after in pages {
+                    let before = all.first { $0.id == after.id } ?? WriterCore.Document(id: after.id)
+                    if before != after { self.record(before, after, by: author) }
+                }
+            }
             savePending()   // in the writer's queue now, ahead of the record the caller saves next
             unseen.formUnion(record.actions.compactMap(\.page).filter { $0 != selection })   // the open page is seen
             let placed = Set(record.actions.compactMap { action -> UUID? in
@@ -361,6 +370,25 @@ final class Library {
     /// "Name: value" lines for a page's fields, for search.
     func fieldText(_ page: WriterCore.Document) -> String {
         page.fieldText(fields(of: page)) { id in pages.first { $0.id == id }?.heading }
+    }
+
+    // MARK: History
+
+    /// Each page's history, beside its pages (`PageHistory`).
+    var historyStore: HistoryStore? {
+        guard let worldStore else { return nil }
+        return try? HistoryStore(directory: worldStore.history(world.id))
+    }
+
+    /// Keeps what changed from `before` to `after` in the page's history: an edit of his only when
+    /// it's more than a typo put right (`PageHistory.isSubstantial`).
+    func record(_ before: WriterCore.Document, _ after: WriterCore.Document, by author: PageHistory.Author) {
+        let changes = PageHistory.changes(from: before, to: after,
+                                          fieldName: { id in self.schema.fields.first { $0.id == id }?.name },
+                                          valueText: filedValue)
+        guard author != .you || PageHistory.isSubstantial(changes), let store = historyStore else { return }
+        let edit = PageHistory.Edit(date: Date(), author: author, changes: changes)
+        writer.write { try store.append(edit, to: after.id) }
     }
 
     private func saveSchema() {
@@ -554,6 +582,7 @@ final class Library {
         recentlyDeleted.removeAll { $0.id == id }
         erase(id)
         if let talk = conversationStore { writer.write { talk.delete(id) } }   // its talk goes with it
+        if let history = historyStore { writer.write { history.delete(id) } }   // and its history
     }
 
     /// Deletes for good the pages whose 30 days are up.

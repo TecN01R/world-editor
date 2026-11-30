@@ -41,6 +41,8 @@ public final class WorldStore: @unchecked Sendable {
     public func schema(_ id: UUID) -> URL { folder(id).appendingPathComponent("Schema.json") }
     /// The companion's conversations, one per page.
     public func conversations(_ id: UUID) -> URL { folder(id).appendingPathComponent("Conversations", isDirectory: true) }
+    /// Each page's history (`PageHistory`).
+    public func history(_ id: UUID) -> URL { folder(id).appendingPathComponent("History", isDirectory: true) }
     private func info(_ id: UUID) -> URL { folder(id).appendingPathComponent("World.json") }
 
     /// Every world, by name. A folder whose `World.json` is missing (a move

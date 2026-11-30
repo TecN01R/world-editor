@@ -22,6 +22,8 @@ struct AppShell: View {
     /// the sidebar. The split view's own state, as Apple's examples keep it (read through a
     /// computed binding, a change to it never reached the split view).
     @State private var compactColumn = NavigationSplitViewColumn.detail
+    /// The page in Edit as it was when he began, to keep what he changed in its history.
+    @State private var editBegan: WriterCore.Document?
 
     /// In Focus mode everything but the writing hides (the status bar, the home indicator)
     /// until a tap outside the text brings it back. VoiceOver users keep the controls.
@@ -116,6 +118,14 @@ struct AppShell: View {
         .sceneShows(.conversations) { navigator.sidebarInFront = true }
         .sceneShows(.focusControls, $navigator.focusControls)
         #endif
+        // An edit of his, from Edit to done (Focus mode within it), is one entry in the page's
+        // history (`PageHistory`).
+        .onChange(of: navigator.editing, initial: true) { _, page in
+            if let began = editBegan, began.id != page, let now = library.page(began.id)?.document {
+                library.record(began, now, by: .you)
+            }
+            editBegan = page.flatMap { library.page($0)?.document }
+        }
         // Entering Focus mode, its controls show and then fade on their usual timer.
         .onChange(of: navigator.focus) { _, focus in navigator.focusControls = focus }
     }

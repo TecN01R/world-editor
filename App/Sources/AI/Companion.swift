@@ -710,7 +710,7 @@ final class Companion {
         let sent = turn.seen.map { (values: $0, title: turn.seenTitle ?? "") }
         // Its record is kept even when empty: it has been read. (The pages are on disk before it.)
         let record = library.file(filings, message: message, on: page, again: turn.filed, sent: sent, late: late, focus: focus,
-                                  alone: !aboutWorld)
+                                  alone: !aboutWorld, source: (talk.page, turn.id))
         guard setFiled(record, turn: turn.id, page: page) else { return true }   // its conversation couldn't be saved
         skipped.remove(turn.id)
         DiagnosticLog.shared.note("FILING", place + [.seconds("took", ContinuousClock.now - began)]

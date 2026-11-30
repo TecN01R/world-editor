@@ -18,6 +18,8 @@ struct PageScreen: View {
     /// Where the keyboard starts: what he tapped. Nil until he has (a scene opens a page in
     /// Edit mode, and its keyboard waits for a tap).
     @State private var start: EditStart?
+    /// The page's history is showing.
+    @State private var showingHistory = false
 
     var body: some View {
         ZStack {
@@ -43,6 +45,7 @@ struct PageScreen: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .toolbar { bar }
+        .sheet(isPresented: $showingHistory) { PageHistoryView(page: page) }
         .besideBar(folded: beside && width == .compact)
         // Back from Focus mode the keyboard is in the writing, wherever Edit began.
         .onChange(of: navigator.focus, initial: true) { _, focus in
@@ -66,6 +69,9 @@ struct PageScreen: View {
                     withAnimation(.smooth(duration: Motion.standard)) { navigator.expand() }
                 }
             }
+        }
+        ToolbarItem(placement: .primaryAction) {
+            Button("History", systemImage: Symbols.changes) { showingHistory = true }
         }
         if navigator.navigation.talkingAbout != page {
             ToolbarItem(placement: .primaryAction) {
