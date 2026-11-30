@@ -13,6 +13,5 @@ struct DeleteAction: View {
 
     var body: some View {
         Button(title, systemImage: Symbols.delete, role: .destructive, action: action)
-            .tint(.destructive)
     }
 }

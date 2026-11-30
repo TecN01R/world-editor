@@ -11,7 +11,6 @@ extension View {
         listStyle(.plain)
             .scrollEdgeEffectStyle(.soft, for: .bottom)
             .modifier(ContentsColumn())
-            .surfaceBackground()
     }
 
     /// A row of such a list: on the page's left edge, with no rule under it, `above` and `below`

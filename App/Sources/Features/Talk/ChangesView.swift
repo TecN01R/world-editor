@@ -60,7 +60,6 @@ struct ChangesView: View {
                     }
                 }
             }
-            .surfaceBackground()
             .sheetScaffold("Changes")
             .navigationDestination(for: FieldKey.self) { FieldTimeline(key: $0) }
             .toolbar {
@@ -155,7 +154,6 @@ struct FieldTimeline: View {
         }
         .listStyle(.plain)
         .environment(\.defaultMinListRowHeight, 0)
-        .surfaceBackground()
         .sheetScaffold(verbatim: library.schema.fields.first { $0.id == key.field }?.name ?? "Field")   // as the Changes it's pushed from
         .navigationSubtitle(library.pageName(key.page).inline)
         .overlay {

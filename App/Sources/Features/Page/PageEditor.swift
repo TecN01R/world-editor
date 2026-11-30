@@ -57,11 +57,10 @@ struct PageEditor: UIViewRepresentable {
     func makeUIView(context: Context) -> PageView {
         let tv = PageTextView(usingTextLayoutManager: true)
         tv.delegate = context.coordinator
-        tv.backgroundColor = .clear   // the page's screen shows the surface behind it (`surfaceBackground`)
+        tv.backgroundColor = .clear   // the page's screen shows iOS's background behind it
         tv.alwaysBounceVertical = true
         tv.keyboardDismissMode = .interactive
         tv.textContainer.lineFragmentPadding = 0   // the writing lines up under the title and fields
-        tv.linkTextAttributes = Layout.link
         tv.accessibilityLabel = "Writing"          // as the title's is "Title"
         tv.allowsEditingTextAttributes = true      // ⌘B, ⌘I and the Format menu
         tv.textFormattingConfiguration = RichText.formatting

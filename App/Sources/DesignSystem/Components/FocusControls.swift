@@ -18,7 +18,7 @@ struct FocusControls: View {
                     .keyboardShortcut(.cancelAction)
                 Button("Done", systemImage: Symbols.done, action: done)
                     .fontWeight(.semibold)
-                    .prominentGlass()
+                    .buttonStyle(.glassProminent)
             }
             .labelStyle(.iconOnly)
             .buttonBorderShape(.circle)

@@ -9,21 +9,6 @@ struct WorldEditorApp: App {
     @State private var navigator = Navigator()
     @Environment(\.scenePhase) private var phase
 
-    /// The look (`Ink`) in what UIKit draws: the window behind everything (and, if iOS lets it,
-    /// the Duo's side column), and the writing's caret and selection. What it doesn't colour (menus,
-    /// alerts, iOS's own sheets) is in iOS's softer dark grey, its sheets' and popovers' own, rather
-    /// than its black (Kevin, 2026-11-27: "maybe it's all the black it doesn't feel soothing or
-    /// welcoming"): iOS's own colours, one level up.
-    private static func applyLook() {
-        for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
-            scene.traitOverrides.userInterfaceLevel = .elevated
-            for window in scene.windows {
-                window.backgroundColor = Ink.surface
-                window.tintColor = Ink.emphasis
-            }
-        }
-    }
-
     private var root: some View {
         AppShell()
             #if DEBUG
@@ -40,8 +25,6 @@ struct WorldEditorApp: App {
             .environment(library)
             .environment(companion)
             .environment(navigator)
-            .tint(.primary)   // every control white (`Ink`)
-            .onAppear(perform: Self.applyLook)
     }
 
     var body: some Scene {

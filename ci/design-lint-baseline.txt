@@ -10,7 +10,6 @@
 # The same day the largest files were split along their types; their findings went with the
 # code (FocusEditor's to FocusViewController and ParagraphRail, PageFields' to FieldValueView and
 # FieldSheets, PageEditor's to FormatBar), none added.
-App/Sources/App/WorldEditorApp.swift
 App/Sources/Features/Box/Box.swift
 App/Sources/Features/Focus/FocusEditor.swift
 App/Sources/Features/Focus/FocusViewController.swift

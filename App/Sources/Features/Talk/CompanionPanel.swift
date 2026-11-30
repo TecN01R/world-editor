@@ -66,7 +66,6 @@ struct CompanionPanel: View {
         .defaultScrollAnchor(.top, for: .sizeChanges)
         .scrollPosition($position)
         .scrollDismissesKeyboard(.interactively)
-        .surfaceBackground()
         .overlay {
             Live {   // the download's progress and the first reply redraw only this
                 if let download = companion.download {

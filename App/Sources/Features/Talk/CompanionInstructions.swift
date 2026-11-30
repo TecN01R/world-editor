@@ -32,7 +32,6 @@ struct CompanionInstructions: View {
                     Text([Companion.modelName, companion.modelVersion, Self.appVersion].compactMap { $0 }.joined(separator: " · "))
                 }
             }
-            .surfaceBackground()
             .sheetScaffold("Companion Instructions")
             .toolbar {
                 SheetCancel { dismiss() }

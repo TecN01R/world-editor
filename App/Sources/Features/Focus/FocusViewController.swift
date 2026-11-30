@@ -55,7 +55,6 @@ final class FocusViewController: UIViewController, UITextViewDelegate {
         textView.backgroundColor = .clear
         textView.textContainerInset = .zero
         textView.textContainer.lineFragmentPadding = 0
-        textView.tintColor = Ink.emphasis   // white, as every control is
         textView.accessibilityLabel = "Writing"
         textView.autocapitalizationType = .sentences
         textView.inlinePredictionType = .no         // ghost text would be content we didn't measure

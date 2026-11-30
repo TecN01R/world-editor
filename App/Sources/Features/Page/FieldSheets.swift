@@ -22,7 +22,6 @@ struct TypeFieldsSheet: View {
                         Button { editing = field } label: {
                             LabeledContent(field.name) { Text(field.kind.label) }
                         }
-                        .tint(.primary)
                         .accessibilityHint("Edits this field.")
                     }
                     .onDelete { offsets in
@@ -41,7 +40,6 @@ struct TypeFieldsSheet: View {
                     Button("Add Field", systemImage: Symbols.add) { adding = true }
                 }
             }
-            .surfaceBackground()
             .sheetScaffold("\(type?.name ?? "") Fields")
             .toolbar {
                 // Changes apply at once, so Close, and Edit for removing and reordering.
@@ -84,7 +82,6 @@ struct FieldSheet: View {
                             Button { add(field) } label: {
                                 LabeledContent(field.name) { Text(field.kind.label) }
                             }
-                            .tint(.primary)
                         }
                     }
                 }
@@ -114,7 +111,6 @@ struct FieldSheet: View {
                     }
                 }
             }
-            .surfaceBackground()
             .sheetScaffold(editing == nil ? "Add Field" : "Edit Field")
             .toolbar {
                 SheetCancel { dismiss() }

@@ -42,7 +42,6 @@ struct PageScreen: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .surfaceBackground()
         .toolbar { bar }
         .besideBar(folded: beside && width == .compact)
         // Back from Focus mode the keyboard is in the writing, wherever Edit began.

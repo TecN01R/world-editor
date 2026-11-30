@@ -17,24 +17,12 @@ enum Layout {
     @MainActor static func column(_ width: CGFloat) -> CGFloat {
         Reading.column(width: width, fontSize: Role.writing.font.pointSize, margin: margin)
     }
-
-    /// A link: underlined, not coloured (a text view's `linkTextAttributes`).
-    static var link: [NSAttributedString.Key: Any] { [.underlineStyle: NSUnderlineStyle.single.rawValue] }
 }
 
 extension View {
     /// In the reading column (`Layout.column`): the margin at the sides, at most `Layout.measure`
     /// wide, centred.
     func readingColumn() -> some View { modifier(ReadingColumn()) }
-
-    /// The surface behind this screen (`Ink.surface`): its whole navigation container, bars
-    /// included, and whatever isn't one, with lists and forms showing it through.
-    func surfaceBackground() -> some View {
-        let background = Color(Ink.surface)
-        return scrollContentBackground(.hidden)
-            .containerBackground(background, for: .navigation)
-            .background(background)
-    }
 }
 
 private struct ReadingColumn: ViewModifier {

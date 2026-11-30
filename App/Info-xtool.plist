@@ -4,9 +4,6 @@
      build sets the same keys in project.yml. -->
 <plist version="1.0">
 <dict>
-	<!-- Dark only (Kevin, 2026-11-27: "Let's stop offering a light mode I'll never use it"). -->
-	<key>UIUserInterfaceStyle</key>
-	<string>Dark</string>
 	<!-- The app's own animations at the display's full rate, 120 times a second on the Duo:
 	     without it iOS holds them to 60 on an iPhone (Kevin, 2026-11-29: "Shouldn't I be
 	     able to get 120 fps from the drawer animation no problem?"). -->

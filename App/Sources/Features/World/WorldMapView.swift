@@ -44,7 +44,6 @@ struct WorldMapView: View {
                 Color.clear   // until the world has been read: it's said to be empty only once it is
             }
         }
-        .surfaceBackground()
         .task(id: library.pagesAtRest) {
             let new = WorldMap(pages: library.pagesAtRest, schema: library.schema, placed: library.mapPlaces)
             map = new

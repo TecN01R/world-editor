@@ -49,7 +49,6 @@ struct AppShell: View {
             guard width == .regular else { return }
             withAnimation(.smooth(duration: Motion.standard)) { columns = shown ? .detailOnly : .automatic }
         }
-        .surfaceBackground()
         // Focus mode takes the whole display, over everything.
         .fullScreenCover(isPresented: $navigator.focus) {
             FocusScreen()

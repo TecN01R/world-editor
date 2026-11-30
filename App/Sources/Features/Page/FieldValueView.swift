@@ -53,8 +53,7 @@ struct FieldValueView: View {
         case .toggle:
             let isOn = Binding { if case .toggle(true)? = value { true } else { false } } set: { value = .toggle($0) }
             target(Toggle(field.name, isOn: isOn)
-                .labelsHidden()
-                .stockSwitch())   // iOS's own colour when on: in white, as the other controls are, on looked like off
+                .labelsHidden())
                 .sensoryFeedback(.selection, trigger: value)
         case .page:
             HStack(spacing: Spacing.gap) {

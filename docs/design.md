@@ -166,22 +166,7 @@ The app speaks iOS 26's design language and no other (Kevin, 2026-11-29: "Either
 
 ## Colour
 
-Grey and white only, iOS's own dark greys one level up (never black), and no accent colour (Kevin, 2026-11-27: "All the mixture of cool and warm colors and random icon colors just seems unprofessional"). Dark only. Contrast is measured (APCA), not judged by eye.
-
-| Token | Value | For |
-|---|---|---|
-| `surface.base`, `.raised`, `.raised2` | #1C1C1E, #2C2C2E, #3A3A3C | backgrounds; his message's bubble and cards are raised |
-| `ink` | #E6E6E6 | his words, and the companion's replies: a soft white that doesn't glare over a long read |
-| `ink2` | #C2C2C7 | what the app itself says: its sentences, labels, notes, dates, headings; and a preview line |
-| `faint` | iOS's secondary colour | symbols, placeholders, disabled controls, large text only. Too dim for small text |
-| `emphasis` | #FFFFFF | controls, Send, the dot on what's new |
-| `rule`, `ruleStrong` | ink at 20%, 35% | lines and borders |
-
-- Red only through iOS's delete role.
-- A switch keeps iOS's own colour when it's on: tinted white like the other controls, on and off couldn't be told apart (first render, 2026-11-27).
-- Links are underlined, not coloured.
-- With Increase Contrast on, `ink` is #FFFFFF and `ink2` #DEDEE3.
-- No glass in content, and no tint or background on bars: iOS draws its own. (Apple, Liquid Glass guidance.)
+iOS's own, all of it (Kevin, 2026-11-30: "Get rid of any of my rules please, and make all colors and widgets related to navigation and page layout stock"; before, grey and white only, every control white, dark only). The app names colours for what they're for (`Ink`) and each is iOS's: its accent for controls and what's new, its label colours for words, its separators, its system backgrounds, its red to delete. It follows the phone's Light or Dark setting and Increase Contrast. Links are iOS's, in the accent. No tint or background on bars: iOS draws its own.
 
 ## Type
 

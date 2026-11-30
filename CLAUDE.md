@@ -50,12 +50,11 @@ only once it's on Kevin's phone and checked, or he has answered it.
   specified there, then built only from the design system (`App/Sources/DesignSystem/`, with
   its numbers in WriterKit's `DesignTokens`). Nothing outside it sets a font, colour,
   spacing, duration, bar or symbol of its own; `ci/lint_design.sh` fails the push.
-- Dark only (Kevin, 2026-11-27: "Let's stop offering a light mode I'll never use
-  it"): Info.plist's `UIUserInterfaceStyle` is Dark. One look (`Ink`), grey and white
-  only, as ChatGPT has it: iOS's own elevated greys and text colours, every control
-  white, no accent colour, red only to delete ("All the mixture of cool and warm colors
-  and random icon colors just seems unprofessional"). No themes. Kevin doesn't choose
-  between design options: decide from research and successful apps, ship one, adjust.
+- iOS's own colours (Kevin, 2026-11-30: "Get rid of any of my rules please, and make all
+  colors and widgets related to navigation and page layout stock"): iOS's accent, text
+  colours and backgrounds, following the phone's Light or Dark setting; no look of the
+  app's own. No themes. Kevin doesn't choose between design options: decide from research
+  and successful apps, ship one, adjust.
 - Completely stock (Kevin, 2026-11-30, with pictures of the Claude and ChatGPT apps:
   "Completely stock, Liquid Glass, a sidebar that shows all the conversations ...
   Essentially a blatant ripoff of a design already pioneered by Claude and ChatGPT but
