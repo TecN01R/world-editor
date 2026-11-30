@@ -64,23 +64,36 @@ struct PagesSpace: View {
         }
     }
 
-    /// All, and a tab for each kind, the kind most lately added to first; sideways when there
-    /// are more than fit.
+    /// All, and a tab for each kind, the kind most lately added to first: a row of iOS's glass
+    /// buttons, the chosen one filled, as ChatGPT's Space has its tabs. It scrolls sideways when
+    /// there are more than fit, cut at its own edges (a scroll view draws past them, and ran
+    /// under the Duo's column: Kevin, 2026-11-30), and brings the chosen one into view. (A
+    /// segmented control, for a few fixed choices, ran off the edge with the chosen one
+    /// half-hidden: Kevin, 2026-11-30, "should we change this so it's scrollable".)
     private func tabs(_ kinds: [PageType]) -> some View {
-        ScrollView(.horizontal) {
-            Picker("Kind", selection: Binding { navigator.kind } set: { navigator.kind = $0 }) {
-                Text("All").tag(UUID?.none)
-                ForEach(kinds) { Text(Self.plural($0.name)).tag(Optional($0.id)) }
+        ScrollViewReader { reader in
+            ScrollView(.horizontal) {
+                HStack(spacing: Spacing.gap) {
+                    tab("All", kind: nil)
+                    ForEach(kinds) { tab(Self.plural($0.name), kind: $0.id) }
+                }
+                .padding(.horizontal, Spacing.margin)
             }
-            .pickerStyle(.segmented)
-            .fixedSize()
-            .padding(.horizontal, Spacing.margin)
+            .scrollIndicators(.hidden)
+            .clipped()
+            .onChange(of: navigator.kind, initial: true) { _, kind in
+                withAnimation(.smooth(duration: Motion.standard)) { reader.scrollTo(kind, anchor: .center) }
+            }
         }
-        .scrollIndicators(.hidden)
-        // Cut at its own edges: a sideways scroll view draws past them, and on the Duo ran
-        // under the clock's column (Kevin, 2026-11-30: "Tabs ignore the safe area?").
-        .clipped()
         .padding(.vertical, Spacing.tight)
+    }
+
+    @ViewBuilder private func tab(_ title: String, kind: UUID?) -> some View {
+        let chosen = navigator.kind == kind
+        let button = Button(title) { navigator.kind = kind }
+            .id(kind)
+            .accessibilityAddTraits(chosen ? .isSelected : [])
+        if chosen { button.buttonStyle(.glassProminent) } else { button.buttonStyle(.glass) }
     }
 
     @ToolbarContentBuilder private func bar(_ kind: PageType?) -> some ToolbarContent {
