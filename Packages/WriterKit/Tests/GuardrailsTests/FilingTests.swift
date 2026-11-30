@@ -46,6 +46,19 @@ final class FilingTests: XCTestCase {
         XCTAssertEqual(her.paragraphs.map(\.text), ["A sailor.", "She's from a thalassocratic nation called Myriddea."])
     }
 
+    /// In a page's own conversation the same message files into that page alone: no new page
+    /// for Myriddea, and her Origin in his words as text, as no page by that name is in reach.
+    func testAPagesOwnConversationFilesIntoItAlone() throws {
+        var pages = [casperica], schema = Schema()
+        _ = Filer.file(myriddea, message: message, open: casperica.id, pages: &pages, schema: &schema, makes: false)
+        XCTAssertEqual(pages.map(\.id), [casperica.id])
+        let her = try XCTUnwrap(pages.first)
+        XCTAssertEqual(schema.type(her.type)?.name, "Character")
+        let origin = try XCTUnwrap(schema.fields.first)
+        XCTAssertEqual(her.values[origin.id], .text("Myriddea"))
+        XCTAssertEqual(her.paragraphs.map(\.text), ["A sailor.", "She's from a thalassocratic nation called Myriddea."])
+    }
+
     /// Each thing it did is undone on its own; undoing them all leaves nothing behind.
     func testEachActionUndoesOnItsOwn() throws {
         var pages = [casperica], schema = Schema()

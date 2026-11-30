@@ -263,10 +263,13 @@ public enum Filer {
     ///     listed page given as "she", "he", "it" or "they" is the subject, and one given as
     ///     the first or last words of just one of their titles ("the guild", "Tamsin") is
     ///     that page. With a page open they're not used: it's who they mean.
+    ///   - makes: whether a name with no page gets one. Not in a page's own conversation, which
+    ///     files into that page alone (its caller passes only that page in `pages`).
     public static func file(_ filings: Filings, message: String, open: UUID,
                             pages: inout [Document], schema: inout Schema, now: Date = Date(),
                             replaceable: (UUID, UUID, FieldValue) -> Bool = { _, _, _ in true },
-                            renames: Bool = true, late: Bool = false, focus: [UUID] = []) -> FilingRecord {
+                            renames: Bool = true, late: Bool = false, focus: [UUID] = [],
+                            makes: Bool = true) -> FilingRecord {
         let sentences = Statement.split(message)
         var record = FilingRecord()
         // Only questions or musing: nothing is stated, so nothing is filed (not even a type).
@@ -364,7 +367,7 @@ public enum Filer {
             // A new page needs a name, as the author wrote one: capitalised ("Myriddea", not
             // "grandmother"), and never the "She" a sentence begins with: a page called that
             // would be who every "she" after it meant.
-            if i == nil, let title = words(page.title), title.contains(where: \.isUppercase),
+            if i == nil, makes, let title = words(page.title), title.contains(where: \.isUppercase),
                !Self.pronouns.contains(Self.key(title)) {
                 // Its text says what it is: not part of its name ("Lady" for Lady Corvina), nor what
                 // it isn't ("not Port Vell").
@@ -407,7 +410,7 @@ public enum Filer {
             let linkable = known.map { def in
                 def.kind == .page && (pages[i].values[def.id].map { corrects && replaceable(page, def.id, $0) } ?? true)
             } ?? true
-            if hit.isName, linkable, index(named: words) == nil { _ = make(words) }
+            if makes, hit.isName, linkable, index(named: words) == nil { _ = make(words) }
             guard let i = pages.firstIndex(where: { $0.id == page }) else { continue }   // where it is now, after a new page
             let linked = index(named: words).flatMap { $0 == i ? nil : pages[$0] }
             let field = known ?? FieldDefinition(name: fieldName, kind: linked == nil ? .text : .page,
