@@ -235,7 +235,6 @@ The page, read or edited, and the conversation share one column.
 - **Corners:** 12 for a chip, 16 for a card, 20 for a bubble; a shape inside another follows its curve. Little is rounded: what his words did is marked by a rule, not a card.
 - **Touch targets:** at least 44 pt.
 - **Motion:** 0.2 s for a small change, 0.3 s for a larger one, 0.6 s (after 0.3 s) for something arriving, such as his sentence landing in a page. With Reduce Motion, a fade. What follows the finger settles on the 0.3 s spring without bounce, starting at the finger's speed (`Settle`), never from a standstill.
-- **Nothing drawn twice:** no mask over a whole leaf or the whole screen (it draws everything under it a second time, every frame, scrolling and typing included); a clip of the view's own shape instead (`SidesOnly`, the card's).
 
 ## Shared parts
 

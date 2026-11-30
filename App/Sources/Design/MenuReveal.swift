@@ -99,32 +99,6 @@ struct Turned: ViewModifier {
     func body(content: Content) -> some View { content.offset(x: at + swipe.turn) }
 }
 
-/// A rectangle cut only at the sides, running on past the view at its top and foot (under the
-/// status bar, the box and the keyboard): what's slid off the side never shows under the Duo's
-/// column. A clip of the view's own shape, not a mask: a mask the size of the screen had every
-/// frame drawn twice, scrolling and typing included.
-struct SidesOnly: Shape {
-    func path(in rect: CGRect) -> Path { Path(rect.insetBy(dx: 0, dy: -rect.height)) }
-}
-
-/// The content as a card: running on past the view to the display's top and foot (`bleed`),
-/// rounded as it shrinks.
-private struct Card: Shape {
-    var radius: CGFloat
-    let bleed: EdgeInsets
-
-    var animatableData: CGFloat {
-        get { radius }
-        set { radius = newValue }
-    }
-
-    func path(in rect: CGRect) -> Path {
-        let card = CGRect(x: rect.minX, y: rect.minY - bleed.top, width: rect.width,
-                          height: rect.height + bleed.top + bleed.bottom)
-        return Path(roundedRect: card, cornerRadius: radius, style: .continuous)
-    }
-}
-
 /// The menus revealed by the content shrinking aside (docs/design.md, The two leaves; Kevin,
 /// 2026-11-29: "the content sort of shrinks down and the menus reveal themselves", with a
 /// picture of a scale-down drawer): the content, both leaves and the box, shrinks into a rounded
@@ -137,8 +111,6 @@ struct RevealsMenus: ViewModifier {
     let swipe: Swipe
     /// How wide the content is.
     let across: CGFloat
-    /// What iOS keeps at the display's top and foot: the card runs on under it.
-    let bleed: EdgeInsets
     /// The side last shown, kept so the menu fades out with the card coming home rather than
     /// going at once.
     @State private var last = Side.none
@@ -162,13 +134,20 @@ struct RevealsMenus: ViewModifier {
                     .gesture(swipeBack(width: width))
                     .allowsHitTesting(router.drawer != nil)
             }
-            .clipShape(Card(radius: Radius.sheet * shown, bleed: bleed))
+            // Rounded from the display's top to its foot, as a card. A mask, not a clip of the
+            // view's shape: a clip cut it square at what iOS keeps at the top and foot, flat
+            // across under the clock's line and the box (Kevin's screenshot, 2026-11-29: "Can
+            // you polish the way all of this looks?").
+            .mask {
+                RoundedRectangle(cornerRadius: Radius.sheet * shown, style: .continuous)
+                    .ignoresSafeArea(edges: .vertical)
+            }
             .scaleEffect(1 - Self.shrinks * shown)
             .offset(x: side.sign * shown * (width + Spacing.gap - across * Self.shrinks / 2))
             // Cut where the content ends, as at the display's edge: slid right, the card went on
             // under the Duo's column, its clock and buttons over the page (Kevin's screenshot,
             // 2026-11-29: "Does this look professional or sloppy to you").
-            .clipShape(SidesOnly())
+            .mask { Rectangle().ignoresSafeArea(edges: .vertical) }
             .accessibilityHidden(router.drawer != nil)
             .background { menus(side, width: width, shown: shown) }
             .onChange(of: side) { _, side in last = side }

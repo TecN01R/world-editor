@@ -93,7 +93,7 @@ struct Leaves: View {
             .columnBar(two: two)
             // The leaf not in front lies past the side, and would show under the clock: cut at the
             // sides only; top and bottom still run under the box and the edges.
-            .clipShape(SidesOnly())
+            .mask { Rectangle().ignoresSafeArea(edges: .vertical) }
             .safeAreaBar(edge: .bottom) {
                 // While a page's own writing has the keyboard the box steps aside (docs/design.md, The box).
                 if router.editing == nil, !router.focus {
@@ -105,7 +105,7 @@ struct Leaves: View {
                 }
             }
             // The menus, revealed by the content shrinking aside (`RevealsMenus`).
-            .modifier(RevealsMenus(swipe: swipe, across: across, bleed: display.safeAreaInsets))
+            .modifier(RevealsMenus(swipe: swipe, across: across))
             // The page's leaf always has a page where the world has any: the one he last talked
             // about, or else the first.
             .onChange(of: library.pages.map(\.id), initial: true) { _, _ in openSomePage() }
