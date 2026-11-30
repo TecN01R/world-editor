@@ -11,8 +11,21 @@ final class Library {
     private(set) var worlds: [World] = []
     private(set) var world = World(name: World.defaultName)
 
-    /// Most recently edited first.
-    private(set) var pages: [WriterCore.Document] = []
+    /// The open world's pages, each observed on its own (`PageModel`), and the order they go
+    /// in, most recently edited first: `order` changes when a page is added, removed or moved to
+    /// the top, never as one is typed in.
+    private(set) var order: [UUID] = []
+    @ObservationIgnored private var models: [UUID: PageModel] = [:]
+
+    /// Every page, most recently edited first. It reads every page, so what reads it is redrawn
+    /// when any of them changes: a view that shows one page reads `page(_:)`.
+    var pages: [WriterCore.Document] { order.compactMap { models[$0]?.document } }
+
+    /// Page `id`, observed on its own; nil when the world has no such page (as `order` says).
+    func page(_ id: UUID) -> PageModel? {
+        guard order.contains(id) else { return nil }
+        return models[id]
+    }
     /// Deleted pages, newest first, kept for 30 days so a delete can be undone.
     /// Apart from `pages`, so nothing else (search, @ links, fields) sees them.
     private(set) var recentlyDeleted: [WriterCore.Document] = []
@@ -86,9 +99,9 @@ final class Library {
     /// Deletes a type. Its pages have no type after; their field values stay
     /// saved, so giving them a type with those fields brings them back.
     func deleteType(_ id: UUID) {
-        for i in pages.indices where pages[i].type == id {
-            pages[i].type = nil
-            scheduleSave(pages[i])
+        for model in models.values where model.document.type == id {
+            model.document.type = nil
+            scheduleSave(model.document)
         }
         // Deleted pages too, so one recovered later doesn't name a missing type.
         for i in recentlyDeleted.indices where recentlyDeleted[i].type == id {
@@ -213,7 +226,7 @@ final class Library {
     /// Takes on changed pages and schema, saving what changed.
     private func commit(_ new: [WriterCore.Document], _ newSchema: Schema) {
         let old = Dictionary(pages.map { ($0.id, $0) }) { first, _ in first }
-        pages = new
+        setPages(new)
         if newSchema != schema {
             schema = newSchema
             saveSchema()
@@ -221,9 +234,50 @@ final class Library {
         for page in new where old[page.id] != page { scheduleSave(page) }
         // Renamed (by filing, or its Undo): links to it everywhere show the new name, as in `update`.
         for page in new where old[page.id].map({ $0.heading != page.heading }) ?? false {
-            for j in pages.indices where pages[j].id != page.id && pages[j].retitleLinks(to: page.id, as: page.heading) {
-                scheduleSave(pages[j])
+            retitleLinks(to: page)
+        }
+    }
+
+    // MARK: The pages, kept
+
+    /// Takes on `new` as the world's pages, in its order: a page that's the same keeps its model
+    /// and redraws nothing; only what changed is set.
+    private func setPages(_ new: [WriterCore.Document]) {
+        var kept: [UUID: PageModel] = [:]
+        for page in new {
+            if let model = models[page.id] {
+                if model.document != page { model.document = page }
+                kept[page.id] = model
+            } else {
+                kept[page.id] = PageModel(page)
             }
+        }
+        models = kept
+        let ids = new.map(\.id)
+        if ids != order { order = ids }
+    }
+
+    /// Puts `page` among the pages at `index` (at most their end).
+    private func insert(_ page: WriterCore.Document, at index: Int) {
+        models[page.id] = PageModel(page)
+        order.insert(page.id, at: min(index, order.count))
+    }
+
+    /// Takes page `id` out of the pages; what it was, if it was one.
+    @discardableResult
+    private func takeOut(_ id: UUID) -> WriterCore.Document? {
+        guard let i = order.firstIndex(of: id) else { return nil }
+        order.remove(at: i)
+        return models.removeValue(forKey: id)?.document
+    }
+
+    /// Links to `page` on every other page show its name as it is now, as in Apple Notes.
+    private func retitleLinks(to page: WriterCore.Document) {
+        for model in models.values where model.id != page.id {
+            var other = model.document
+            guard other.retitleLinks(to: page.id, as: page.heading) else { continue }
+            model.document = other
+            scheduleSave(other)
         }
     }
 
@@ -297,7 +351,7 @@ final class Library {
 
     /// The open page (an empty one if none is open).
     var document: WriterCore.Document {
-        pages.first { $0.id == selection } ?? WriterCore.Document()
+        selection.flatMap { page($0)?.document } ?? WriterCore.Document()
     }
 
     /// Where the open world keeps the companion's conversations; nil if the worlds' folder couldn't be made.
@@ -355,7 +409,7 @@ final class Library {
         store = worldStore.flatMap { try? DocumentStore(directory: $0.documents(world.id)) }
         schemaStore = worldStore.map { SchemaStore(url: $0.schema(world.id)) }
         let saved = store?.scan() ?? (pages: [], unreadable: [])
-        pages = saved.pages.filter { $0.deleted == nil }
+        setPages(saved.pages.filter { $0.deleted == nil })
         recentlyDeleted = saved.pages.filter { $0.deleted != nil }.sorted { $0.deleted! > $1.deleted! }
         removeExpired()
         var unread: [String] = []
@@ -419,7 +473,7 @@ final class Library {
 
     func newPage() {
         let page = WriterCore.Document()
-        pages.insert(page, at: 0)
+        insert(page, at: 0)
         selection = page.id
     }
 
@@ -427,7 +481,7 @@ final class Library {
     func addPage(titled title: String, type: UUID? = nil) -> UUID {
         var page = WriterCore.Document(title: title)
         page.type = type
-        pages.insert(page, at: min(1, pages.count))   // just behind the open page
+        insert(page, at: 1)   // just behind the open page
         scheduleSave(page)
         return page.id
     }
@@ -438,8 +492,7 @@ final class Library {
         // changes `pages` under us.
         if selection == id { selection = nil }
         pendingSaves.removeValue(forKey: id)?.cancel()
-        guard let i = pages.firstIndex(where: { $0.id == id }) else { return }
-        var page = pages.remove(at: i)
+        guard var page = takeOut(id) else { return }
         if store != nil { PageIndex.remove(id) }
         guard !page.isEmpty else { erase(id); return }
         page.deleted = .now
@@ -452,7 +505,7 @@ final class Library {
         guard let i = recentlyDeleted.firstIndex(where: { $0.id == id }) else { return }
         var page = recentlyDeleted.remove(at: i)
         page.deleted = nil
-        pages.insert(page, at: pages.firstIndex { $0.modified < page.modified } ?? pages.count)
+        insert(page, at: pages.firstIndex { $0.modified < page.modified } ?? order.count)
         write(page)
         if store != nil { PageIndex.update(page, fields: fieldText(page)) }
     }
@@ -471,29 +524,24 @@ final class Library {
     /// Applies a user edit to the open page, which goes to the top of the list (once: moving
     /// it on every keystroke redrew everything showing the list).
     func update(_ change: (inout WriterCore.Document) -> Void) {
-        guard let i = pages.firstIndex(where: { $0.id == selection }) else { return }
-        if i != 0 { pages.move(fromOffsets: [i], toOffset: 0) }
-        let heading = pages[0].heading
-        change(&pages[0])
-        let page = pages[0]
+        guard let id = selection, let model = models[id], let i = order.firstIndex(of: id) else { return }
+        if i != 0 { order.move(fromOffsets: [i], toOffset: 0) }
+        let heading = model.document.heading
+        change(&model.document)
+        let page = model.document
         scheduleSave(page)
         // Renamed: links to it everywhere show the new name, as in Apple Notes.
-        guard page.heading != heading else { return }
-        for j in pages.indices.dropFirst() where pages[j].retitleLinks(to: page.id, as: page.heading) {
-            scheduleSave(pages[j])
-        }
+        if page.heading != heading { retitleLinks(to: page) }
     }
 
     /// Gives page `id` a new title, from the drawer of pages (his words; links to it follow).
     func rename(page id: UUID, to title: String) {
         let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !title.isEmpty, let i = pages.firstIndex(where: { $0.id == id }), pages[i].title != title else { return }
-        pages[i].title = title
-        let page = pages[i]
+        guard !title.isEmpty, let model = models[id], model.document.title != title else { return }
+        model.document.title = title
+        let page = model.document
         scheduleSave(page)
-        for j in pages.indices where j != i && pages[j].retitleLinks(to: page.id, as: page.heading) {
-            scheduleSave(pages[j])
-        }
+        retitleLinks(to: page)
     }
 
     private func discardIfEmpty(_ id: UUID) {
@@ -504,7 +552,7 @@ final class Library {
         if let talk, talk.hasTalk(id) { return }
         talk?.delete(id)
         pendingSaves.removeValue(forKey: id)?.cancel()
-        pages.removeAll { $0.id == id }
+        takeOut(id)
         erase(id)
     }
 
