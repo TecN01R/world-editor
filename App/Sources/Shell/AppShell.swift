@@ -18,6 +18,11 @@ struct AppShell: View {
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @Environment(\.horizontalSizeClass) private var width
     @State private var columns = NavigationSplitViewVisibility.automatic
+    /// Folded, which column is in front: what's open (so the app opens in his conversation), or
+    /// the sidebar. The split view's own state, as Apple's examples keep it: read through a
+    /// computed binding, a change to it never reached the split view, and the sidebar button
+    /// did nothing (Kevin, 2026-11-30: "the button to open the drawer does not work").
+    @State private var compactColumn = NavigationSplitViewColumn.detail
 
     /// In Focus mode everything but the writing hides (the status bar, the home indicator)
     /// until a tap outside the text brings it back. VoiceOver users keep the controls.
@@ -25,7 +30,7 @@ struct AppShell: View {
 
     var body: some View {
         @Bindable var navigator = navigator
-        NavigationSplitView(columnVisibility: $columns, preferredCompactColumn: compactColumn) {
+        NavigationSplitView(columnVisibility: $columns, preferredCompactColumn: $compactColumn) {
             Sidebar()
         } detail: {
             NavigationStack(path: $navigator.path) {
@@ -39,6 +44,8 @@ struct AppShell: View {
             }
         }
         .navigationSplitViewStyle(.balanced)
+        .onChange(of: navigator.sidebarInFront, initial: true) { _, inFront in compactColumn = inFront ? .sidebar : .detail }
+        .onChange(of: compactColumn) { _, column in navigator.sidebarInFront = column == .sidebar }
         // Unfolded, the sidebar steps out of the way while something is beside, as Claude's
         // does for an artifact, and comes back when it goes.
         .onChange(of: navigator.besideShown) { _, shown in
@@ -115,12 +122,6 @@ struct AppShell: View {
         #endif
         // Entering Focus mode, its controls show and then fade on their usual timer.
         .onChange(of: navigator.focus) { _, focus in navigator.focusControls = focus }
-    }
-
-    /// Folded, the sidebar is a screen of its own: in front when asked for (a scene's), and
-    /// otherwise what's open, so the app opens in his conversation with the sidebar a Back away.
-    private var compactColumn: Binding<NavigationSplitViewColumn> {
-        Binding { navigator.sidebarInFront ? .sidebar : .detail } set: { navigator.sidebarInFront = $0 == .sidebar }
     }
 
     /// Folded, where the sidebar is a screen of its own, the way to it: iOS's sidebar symbol, as
