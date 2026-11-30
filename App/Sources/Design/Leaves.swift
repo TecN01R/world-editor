@@ -116,8 +116,7 @@ struct Leaves: View {
             }
             // A swipe iOS took away goes home (`Swipe.comeBack`).
             .onChange(of: swiping) { _, swiping in
-                let settle = motion
-                if !swiping { DispatchQueue.main.async { [swipe] in swipe.comeBack(settle) } }
+                if !swiping { swipe.comeBack(motion) }
             }
             // Folded again: the leaf he last acted in is the one in front.
             .onChange(of: two) { shown = router.place.tab }
@@ -220,16 +219,15 @@ struct Leaves: View {
                 swipe.turn = two ? 0 : -outward * min(max(0, -outward * across), leafWidth)
             }
             .onEnded { drag in
-                defer { swipe.letGo() }
+                defer { swipe.ended() }
                 guard let across = swipe.across(drag), swipes(on: leaf) else { return }
-                let ahead = Settle.ahead(across, drag), speed = drag.velocity.width
+                let speed = drag.velocity.width
                 if pans() {
-                    let flicked = abs(drag.predictedEndTranslation.width) > Self.flick * abs(drag.translation.width)
-                    if outward * across > Spacing.section, flicked {
+                    if outward * across > Spacing.section, outward * speed > Settle.flick {
                         withAnimation(motion) { router.drawer = .pages }
                     }
                 } else if outward * across > 0 {
-                    let opens = outward * ahead > menuWidth / 2
+                    let opens = Settle.goesOn(across, drag, toward: outward, half: menuWidth / 2)
                     let animation = Settle.fromFinger(outward * speed, over: (opens ? menuWidth : 0) - outward * across,
                                                       reduceMotion: reduceMotion)
                     withAnimation(animation) {
@@ -239,7 +237,7 @@ struct Leaves: View {
                     }
                 } else if !two {
                     let other: Place.Tab = leaf == .world ? .talk : .world
-                    let turns = -outward * ahead > leafWidth / 2
+                    let turns = Settle.goesOn(across, drag, toward: -outward, half: leafWidth / 2)
                     let to = turns ? -outward * leafWidth : 0
                     withAnimation(Settle.fromFinger(speed, over: to - swipe.turn, reduceMotion: reduceMotion)) {
                         swipe.turn = 0
@@ -262,9 +260,6 @@ struct Leaves: View {
 
     /// Turns and slides, or with Reduce Motion is there at once.
     private var motion: Animation? { reduceMotion ? nil : .spring(Settle.spring) }
-
-    /// How much further than it went a swipe must be thrown to be a flick.
-    private static let flick: CGFloat = 2
 
     /// Opens a page in the page's leaf where none is and the world has some: the one his words
     /// last went to, or else the first.

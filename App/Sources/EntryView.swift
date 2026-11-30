@@ -386,7 +386,9 @@ final class ReadingTextView: UITextView {
     /// nothing, so dragging over them to select more never moves the page (`Leaves`).
     static var wordsSelected: Bool {
         guard let tv = selecting else { return false }
-        return tv.window != nil && tv.selectedRange.length > 0
+        // Only while it's the one being used: a text view put down keeps its selection unseen,
+        // and kept every swipe on the page from turning it.
+        return tv.isFirstResponder && tv.window != nil && tv.selectedRange.length > 0
     }
 
     /// The writing as it was handed over, before it was set for a column: what the next is

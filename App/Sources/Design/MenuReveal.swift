@@ -16,31 +16,42 @@ import DesignTokens
     /// below nought.
     var turn: CGFloat = 0
 
-    /// Whether the swipe under way is sideways, decided once at its start (so drifting up or down
-    /// as it goes never stops it under the finger), and how far across it had gone then.
-    private enum Lock { case undecided, sideways(from: CGFloat), other }
-    @ObservationIgnored private var lock = Lock.undecided
+    /// The swipe under way: where it began (a drag from anywhere else is another swipe), whether
+    /// it is sideways, decided once at its start so drifting up or down as it goes never stops it
+    /// under the finger, how far across it had gone then, and whether its end has been dealt with.
+    /// Kept by where it began, not cleared at its end: iOS may report a swipe's touch gone before
+    /// its end, and a swipe whose state was cleared first was let go as if it hadn't moved (Kevin,
+    /// 2026-11-29: "Sometimes the switch between the page and the companion doesn't happen on
+    /// first swipe").
+    private struct Lock {
+        let start: CGPoint
+        let sideways: Bool
+        let from: CGFloat
+        var ended = false
+    }
+    @ObservationIgnored private var lock: Lock?
 
-    /// How far a drag has gone across since it was found to be sideways; nil if it isn't one.
-    /// Measured from where it began following, so the content doesn't jump by the distance a drag
-    /// goes before it starts.
+    /// How far a drag has gone across since it was found to be sideways (more across than down
+    /// at its start); nil if it isn't one. Measured from where it began following, so the content
+    /// doesn't jump by the distance a drag goes before it starts.
     func across(_ drag: DragGesture.Value) -> CGFloat? {
-        if case .undecided = lock {
+        if lock?.start != drag.startLocation {
             let (across, down) = (drag.translation.width, drag.translation.height)
-            lock = abs(across) > Self.sideways * abs(down) ? .sideways(from: across) : .other
+            lock = Lock(start: drag.startLocation, sideways: abs(across) > abs(down), from: across)
         }
-        guard case .sideways(let from) = lock else { return nil }
-        return drag.translation.width - from
+        guard let lock, lock.sideways else { return nil }
+        return drag.translation.width - lock.from
     }
 
-    /// The swipe is over: the next is decided afresh.
-    func letGo() { lock = .undecided }
+    /// The swipe's end was reported, and what it moved sent where it goes.
+    func ended() { lock?.ended = true }
 
     /// A swipe iOS took away (a drag's end isn't reported then): what it moved goes home. Called
-    /// once its touch has gone; does nothing where its end was reported, which let it go.
+    /// once its touch has gone; does nothing where its end was dealt with. Where the end is
+    /// reported after this, it is still dealt with as usual.
     func comeBack(_ animation: Animation?) {
-        if case .undecided = lock { return }
-        letGo()
+        guard lock?.ended == false else { return }
+        lock?.ended = true
         withAnimation(animation) {
             pages = 0
             conversations = 0
@@ -48,9 +59,6 @@ import DesignTokens
             turn = 0
         }
     }
-
-    /// How much more across than down a swipe must go to be sideways.
-    private static let sideways: CGFloat = 1.5
 }
 
 /// How what follows the finger comes to rest when let go: the app's spring for a larger change
@@ -69,10 +77,17 @@ enum Settle {
         return .interpolatingSpring(spring, initialVelocity: min(max(speed / distance, 0), fastest))
     }
 
-    /// Where a drag would come to rest if let go now, across: `across` thrown on by its speed.
-    static func ahead(_ across: CGFloat, _ drag: DragGesture.Value) -> CGFloat {
-        across + drag.predictedEndTranslation.width - drag.translation.width
+    /// Whether a swipe let go goes on to the far place it was moving to (`toward`, the sign of
+    /// that way across, `half` the points to halfway there): where it would come to rest is past
+    /// halfway, or it was flicked that way, as iOS's own paging decides. (By where it would rest
+    /// alone, a short light flick came back: Kevin, 2026-11-29, "doesn't happen on first swipe".)
+    static func goesOn(_ across: CGFloat, _ drag: DragGesture.Value, toward: CGFloat, half: CGFloat) -> Bool {
+        let rests = across + drag.predictedEndTranslation.width - drag.translation.width
+        return toward * rests > half || toward * drag.velocity.width > flick
     }
+
+    /// How fast a swipe must be moving when let go to be a flick, in points a second.
+    static let flick: CGFloat = 300
 }
 
 /// The leaves' row slid to the one in front, and on under the finger while a swipe turns it.
@@ -154,8 +169,7 @@ struct RevealsMenus: ViewModifier {
             .background { menus(side, width: width, shown: shown) }
             .onChange(of: side) { _, side in last = side }
             .onChange(of: swiping) { _, swiping in
-                let settle = motion
-                if !swiping { DispatchQueue.main.async { [swipe] in swipe.comeBack(settle) } }
+                if !swiping { swipe.comeBack(motion) }
             }
     }
 
@@ -225,10 +239,10 @@ struct RevealsMenus: ViewModifier {
                 swipe.back = max(0, -drawn.sign * across)
             }
             .onEnded { drag in
-                defer { swipe.letGo() }
+                defer { swipe.ended() }
                 guard let across = swipe.across(drag) else { return }
                 let back = -drawn.sign * across
-                let closes = -drawn.sign * Settle.ahead(across, drag) > width / 2
+                let closes = Settle.goesOn(across, drag, toward: -drawn.sign, half: width / 2)
                 let speed = -drawn.sign * drag.velocity.width
                 withAnimation(Settle.fromFinger(speed, over: closes ? width - back : -back, reduceMotion: reduceMotion)) {
                     if closes { router.drawer = nil }
