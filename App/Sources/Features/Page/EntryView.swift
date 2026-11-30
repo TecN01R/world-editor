@@ -27,7 +27,7 @@ struct EntryView: View {
     var body: some View {
         let type = library.type(of: page)
         let facts = library.fields(of: page).compactMap { field in page.values[field.id].map { (field: field, value: $0) } }
-        let mentions = WikiEntry.mentions(of: page, in: library.pages, schema: library.schema)
+        let mentions = WikiEntry.mentions(of: page, in: library.pagesAtRest, schema: library.schema)   // as typing last paused
         let written = page.paragraphs.contains { !$0.text.allSatisfy(\.isWhitespace) }
         // Set here, not in the scroll view's content, which is made again as the page is scrolled.
         let text = written ? writing : nil
@@ -136,7 +136,7 @@ struct EntryView: View {
             // page is edited, and listed in Changes (docs/ai-charter.md: "marked as placed").
             let text = RichText.attributed(paragraph, fresh: library.fresh, attributes: attributes)
             var at = 0
-            for piece in WikiEntry.pieces(of: paragraph.text, linking: library.pages, except: page.id) {
+            for piece in WikiEntry.pieces(of: paragraph.text, linking: library.pagesAtRest, except: page.id) {
                 let range = NSRange(location: at, length: piece.text.utf16.count)
                 // The author's own `@` link wins where there is one.
                 if let id = piece.page, text.attribute(.link, at: at, effectiveRange: nil) == nil {
@@ -216,7 +216,7 @@ struct EntryView: View {
                 .accessibilityAddTraits(.isHeader)
             VStack(alignment: .leading, spacing: Spacing.row) {
                 ForEach(mentions, id: \.page) { mention in
-                    if let other = library.pages.first(where: { $0.id == mention.page }) {
+                    if let other = library.page(mention.page)?.document {
                         Button { router.follow(to: other.id) } label: {
                             EntityRow(name: Typeset.printed(other.displayTitle),
                                       line: mention.quote.map { Typeset.printed("\"\($0)\"") } ?? Typeset.printed(other.preview),
@@ -231,7 +231,7 @@ struct EntryView: View {
 
     /// The name of the world's page `id`, if it's there.
     private func pageName(_ id: UUID) -> String? {
-        library.pages.first { $0.id == id }.map { Typeset.printed($0.displayName) }
+        library.page(id).map { Typeset.printed($0.document.displayName) }
     }
 }
 

@@ -89,7 +89,7 @@ struct WorldLeaf: View {
     private func name(before depth: Int, in trail: [Place.WorldRoute]) -> RunningHead.Name {
         switch trail[depth - 1] {
         case .page(let id):
-            let page = library.pages.first { $0.id == id }
+            let page = library.page(id)?.document
             return .his(Typeset.printed(page?.displayName ?? WriterCore.Document.untitled))
         case .connections: return .own("Connections")
         case .recentlyDeleted: return .own("Recently Deleted")
@@ -139,7 +139,7 @@ private struct PageScreen: View {
                     }
                     .transition(.opacity)
                 }
-            } else if let document = library.pages.first(where: { $0.id == page }) {
+            } else if let document = library.page(page)?.document {
                 // By its id, so a page under another is never shown with that one's contents.
                 EntryView(page: document, scroll: scroll) { tapped in
                     start = tapped

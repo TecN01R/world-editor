@@ -85,7 +85,7 @@ struct FieldValueView: View {
             }
         case .page:
             HStack(spacing: Spacing.gap) {
-                let name = page.wrappedValue.flatMap { id in library.pages.first { $0.id == id }?.heading }
+                let name = page.wrappedValue.flatMap { library.page($0)?.heading }
                 // The name tapped: its page first, then the names to change it to (Kevin,
                 // 2026-11-29: "It's also not immediately evident how to edit these fields, at
                 // least the ones with a link"). Read or edited, the same menu.
@@ -107,7 +107,7 @@ struct FieldValueView: View {
 
     /// The value in words, as the page read shows it (`EntryView`).
     private var reads: String {
-        Typeset.printed(value?.display { id in library.pages.first { $0.id == id }?.heading } ?? "")
+        Typeset.printed(value?.display { library.page($0)?.heading } ?? "")
     }
 
     /// A value that is typed: in his words' face, named for VoiceOver (which read the value
@@ -173,7 +173,7 @@ struct FieldValueView: View {
 
     /// Pages this field may link to: of its type, if it names one.
     private var candidates: [WriterCore.Document] {
-        library.pages.filter { page in
+        library.pagesAtRest.filter { page in
             page.id != library.document.id && !page.heading.isEmpty
                 && (field.pageType == nil || page.type == field.pageType)
         }
