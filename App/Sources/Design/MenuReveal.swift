@@ -15,6 +15,14 @@ import DesignTokens
     /// The leaves being turned, folded: how far the row has followed the finger, toward Talk
     /// below nought.
     var turn: CGFloat = 0
+    /// A sideways swipe is moving a menu or the leaves: what scrolls under the finger holds still
+    /// until it's let go, as under iOS's own paging (`Turned`). Drifting a little up or down as
+    /// it went, the swipe scrolled the conversation as the card shrank (Kevin, 2026-11-30:
+    /// "There's some sliding of the content when I open the right drawer").
+    private(set) var moving = false
+
+    /// The swipe is moving something (`moving`).
+    func moves() { if !moving { moving = true } }
 
     /// The swipe under way: where it began (a drag from anywhere else is another swipe), whether
     /// it is sideways, decided once at its start so drifting up or down as it goes never stops it
@@ -44,12 +52,16 @@ import DesignTokens
     }
 
     /// The swipe's end was reported, and what it moved sent where it goes.
-    func ended() { lock?.ended = true }
+    func ended() {
+        lock?.ended = true
+        stops()
+    }
 
     /// A swipe iOS took away (a drag's end isn't reported then): what it moved goes home. Called
     /// once its touch has gone; does nothing where its end was dealt with. Where the end is
     /// reported after this, it is still dealt with as usual.
     func comeBack(_ animation: Animation?) {
+        stops()
         guard lock?.ended == false else { return }
         lock?.ended = true
         withAnimation(animation) {
@@ -59,6 +71,8 @@ import DesignTokens
             turn = 0
         }
     }
+
+    private func stops() { if moving { moving = false } }
 }
 
 /// How what follows the finger comes to rest when let go: the app's spring for a larger change
@@ -90,13 +104,14 @@ enum Settle {
     static let flick: CGFloat = 300
 }
 
-/// The leaves' row slid to the one in front, and on under the finger while a swipe turns it.
+/// The leaves' row slid to the one in front, and on under the finger while a swipe turns it;
+/// their scrolling held while a swipe moves anything (`Swipe.moving`).
 struct Turned: ViewModifier {
     let swipe: Swipe
     /// Where the row rests.
     let at: CGFloat
 
-    func body(content: Content) -> some View { content.offset(x: at + swipe.turn) }
+    func body(content: Content) -> some View { content.offset(x: at + swipe.turn).scrollDisabled(swipe.moving) }
 }
 
 /// The menus revealed by the content shrinking aside (docs/design.md, The two leaves; Kevin,

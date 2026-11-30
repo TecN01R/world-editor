@@ -214,6 +214,7 @@ struct Leaves: View {
             .updating($swiping) { _, swiping, _ in swiping = true }
             .onChanged { drag in
                 guard let across = swipe.across(drag), swipes(on: leaf), !pans() else { return }
+                swipe.moves()
                 let pulled = max(0, outward * across)
                 if leaf == .world { swipe.pages = pulled } else { swipe.conversations = pulled }
                 swipe.turn = two ? 0 : -outward * min(max(0, -outward * across), leafWidth)
