@@ -77,6 +77,9 @@ struct PagesSpace: View {
             .padding(.horizontal, Spacing.margin)
         }
         .scrollIndicators(.hidden)
+        // Cut at its own edges: a sideways scroll view draws past them, and on the Duo ran
+        // under the clock's column (Kevin, 2026-11-30: "Tabs ignore the safe area?").
+        .clipped()
         .padding(.vertical, Spacing.tight)
     }
 
