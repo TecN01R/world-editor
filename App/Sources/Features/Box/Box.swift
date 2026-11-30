@@ -25,25 +25,28 @@ struct Box: View {
     /// Files being read (a picture of a page takes a moment), by name.
     @State private var beingRead: [String] = []
     @State private var unreadable: String?
+    /// The row's height: the field's one line, and + as tall, as in Messages.
+    @ScaledMetric(relativeTo: .body) private var height: CGFloat = Sizing.minimumTarget
 
     var body: some View {
-        // While the model isn't on the phone yet he can type, and Send waits for the download
-        // the conversation shows.
-        // One glass panel, as Claude's is in Kevin's pictures of it: what goes with the message
-        // at its top, then what he's typing, then + and Send (Kevin, 2026-11-30, of the parts
-        // side by side: "This is awful"). Still glass, not moved by a touch (an interactive one
-        // bounced at every tap).
-        VStack(alignment: .leading, spacing: Spacing.row) {
+        // As iOS's own Messages has it (Kevin's picture of it, 2026-11-30): + a glass circle as
+        // tall as the field; the field a glass capsule, growing to a rounded box as he writes
+        // more lines; Send a blue capsule inside its end, there once there's something to send.
+        // While the model isn't on the phone yet he can type, and Send waits for the download.
+        VStack(alignment: .leading, spacing: Spacing.gap) {
             waitingFiles
-            field
-            HStack {
+            HStack(alignment: .bottom, spacing: Spacing.gap) {
                 plus
-                Spacer()
-                last
+                HStack(alignment: .bottom, spacing: Spacing.tight) {
+                    field
+                    if hasSomething { last.transition(.scale.combined(with: .opacity)) }
+                }
+                .padding(.leading, Spacing.inset)
+                .padding(.trailing, Spacing.tight)
+                .glassEffect(.regular, in: .rect(cornerRadius: height / 2, style: .continuous))
             }
+            .animation(.smooth(duration: Motion.quick), value: hasSomething)
         }
-        .padding(Spacing.row)
-        .glassEffect(.regular, in: .rect(cornerRadius: Radius.sheet, style: .continuous))
         .alert("Couldn\u{2019}t Attach the File", isPresented: Binding { unreadable != nil } set: { if !$0 { unreadable = nil } }) {
             Button("OK", role: .cancel) {}
         } message: {
@@ -71,19 +74,20 @@ struct Box: View {
                   axis: .vertical)
             .font(Font(Role.writing.font))
             .lineLimit(1...8)
-            .padding(.horizontal, Spacing.tight)
+            .frame(minHeight: height)
             .accessibilityLabel("Message")   // the placeholder alone gives VoiceOver no name for it
     }
 
-    /// Send, at the row's end: iOS's prominent button; until there's something to send, its
-    /// own disabled look.
+    /// Send, at the field's end: iOS's prominent button, a capsule, in the middle of the
+    /// field's last line.
     private var last: some View {
         Button("Send", systemImage: Symbols.send, action: send)
             .labelStyle(.iconOnly)
+            .fontWeight(.semibold)
             .buttonStyle(.borderedProminent)
-            .buttonBorderShape(.circle)
-            .controlSize(.large)
+            .buttonBorderShape(.capsule)
             .disabled(!canSend)
+            .frame(minHeight: height)
     }
 
     /// Its reply is waiting for an answer, or nothing has been said yet (the author may begin).
@@ -128,10 +132,12 @@ struct Box: View {
         } label: {
             Label("Attach", systemImage: Symbols.add)
                 .labelStyle(.iconOnly)
+                .imageScale(.large)
+                .foregroundStyle(.ink)
+                .frame(width: height, height: height)
+                .contentShape(.circle)
         }
-        .buttonStyle(.glass)
-        .buttonBorderShape(.circle)
-        .controlSize(.large)
+        .glassEffect(.regular.interactive(), in: .circle)   // a glass button, as tall as the field
         .accessibilityHint("A picture or a file, for the companion to see or read")
         .fileImporter(isPresented: $attaching, allowedContentTypes: AttachedFile.types,
                       allowsMultipleSelection: true, onCompletion: attach)
@@ -224,8 +230,7 @@ struct Box: View {
                 Image(systemName: leftOut ? Symbols.leftOut : Symbols.withMessage)
             }
         }
-        .buttonStyle(.bordered)   // iOS's own, inside the panel's glass
-        .buttonBorderShape(.capsule)
+        .buttonStyle(.glass)   // iOS's own, as the field is glass
         .accessibilityLabel("Goes with your message: \(page.displayName)")
         .accessibilityValue(leftOut ? "Left out" : "Included")
         .accessibilityHint(leftOut ? "Sends it with your next message" : "Leaves it out of your next message")
@@ -241,7 +246,7 @@ struct Box: View {
             .role(.note)
             .padding(.horizontal, Spacing.row)
             .padding(.vertical, Spacing.gap)
-            .background(.fill.tertiary, in: .capsule)   // iOS's fill, inside the panel's glass
+            .glassEffect(.regular, in: .capsule)   // glass, as the field is
     }
 
     /// Takes a waiting file off; a picture's own file goes too, as nothing else has it.
