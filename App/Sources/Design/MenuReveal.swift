@@ -116,20 +116,25 @@ struct Turned: ViewModifier {
 
 /// The menus revealed by the content shrinking aside (docs/design.md, The two leaves; Kevin,
 /// 2026-11-29: "the content sort of shrinks down and the menus reveal themselves", with a
-/// picture of a scale-down drawer): the content, both leaves and the box, shrinks whole into a
-/// rounded card beside the menu, all his pages on the ground at the left or his conversations at
-/// the right, following the finger while pulled. The card is the content as it is, made
-/// smaller: nothing laid out again, nothing of it cut at the display's edge or the clock's
-/// column (Kevin, 2026-11-30: "The content should remain the same just be shrunk down when either
-/// drawer opens. No cutting vertically or horizontally no relayout"; it had slid half off the
-/// display). A tap on the card, or a swipe back, brings it home. While a menu is out, the card
-/// is out of VoiceOver's way.
+/// picture of a scale-down drawer): the content, both leaves and the box, shrinks a little into a
+/// rounded card that slides right to show all his pages on the ground at the left, or left to
+/// show his conversations at the right, following the finger while pulled. The card is the
+/// content as it is, only smaller, in the device's shape, nothing laid out again; it stops at the
+/// menu's edge and its far side runs off the display by about half (`width(across:beside:)`;
+/// Kevin, 2026-11-30: "the content should retain its shape and the far edge away from the drawer
+/// should continue off screen like 1/2 the screen. And device dependent on shape"; the whole
+/// content shrunk to fit beside the menu, a third of its size folded, was "Ew wtf is this"). A
+/// tap on the card, or a swipe back, brings it home. While a menu is out, the card is out of
+/// VoiceOver's way.
 struct RevealsMenus: ViewModifier {
     @Environment(Router.self) private var router
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let swipe: Swipe
     /// How wide the content is.
     let across: CGFloat
+    /// How wide each menu is (`width(across:beside:)`).
+    let pagesWidth: CGFloat
+    let conversationsWidth: CGFloat
     /// What iOS keeps at the display's sides: on the Duo, the clock's column at the trailing edge.
     let beside: EdgeInsets
     /// The side last shown, kept so the menu fades out with the card coming home rather than
@@ -146,7 +151,7 @@ struct RevealsMenus: ViewModifier {
     @State private var meter = FrameMeter()
 
     func body(content: Content) -> some View {
-        let shown = revealed, side = drawn, width = Self.width(across), card = Self.card(across)
+        let shown = revealed, side = drawn, width = menuWidth(side)
         content
             // The card: the leaves' own grey from the display's top to its foot, so the strip
             // under the box goes with it, rounded.
@@ -159,22 +164,21 @@ struct RevealsMenus: ViewModifier {
             .overlay {
                 Color.clear.contentShape(.rect)
                     .onTapGesture(perform: close)
-                    .gesture(swipeBack)
+                    .gesture(swipeBack(width: width))
                     .allowsHitTesting(router.drawer != nil)
             }
             // Rounded from the display's top to its foot, as a card. A mask, not a clip of the
             // view's shape: a clip cut it square at what iOS keeps at the top and foot, flat
             // across under the clock's line and the box (Kevin's screenshot, 2026-11-29: "Can
-            // you polish the way all of this looks?"). Its corners are set once, a sheet's once
-            // the card is out, and don't change as it shrinks: a mask that changed had the whole
-            // card drawn again at every frame (Kevin: "There's some lag when it zooms out"). At
-            // rest they're unseen, the leaves' grey under them.
+            // you polish the way all of this looks?"). Its corners don't grow as it shrinks: a
+            // mask that changed had the whole card drawn again at every frame (Kevin: "There's
+            // some lag when it zooms out"). At rest they're unseen, the leaves' grey under them.
             .mask {
-                RoundedRectangle(cornerRadius: Radius.sheet / card, style: .continuous)
+                RoundedRectangle(cornerRadius: Radius.sheet, style: .continuous)
                     .ignoresSafeArea(edges: .vertical)
             }
-            .scaleEffect(1 - (1 - card) * shown)
-            .offset(x: side.sign * shown * Self.travel(across))
+            .scaleEffect(1 - Self.shrinks * shown)
+            .offset(x: side.sign * shown * (width - across * Self.shrinks / 2))   // to the menu's edge
             // Cut where the content ends, as at the display's edge: slid right, the card went on
             // under the Duo's column, its clock and buttons over the page (Kevin's screenshot,
             // 2026-11-29: "Does this look professional or sloppy to you"). The column covered,
@@ -183,7 +187,7 @@ struct RevealsMenus: ViewModifier {
             .overlay(alignment: .trailing) { cover(shown).frame(width: beside.trailing).offset(x: beside.trailing) }
             .overlay(alignment: .leading) { cover(shown).frame(width: beside.leading).offset(x: -beside.leading) }
             .accessibilityHidden(router.drawer != nil)
-            .background { menus(side, width: width, shown: shown) }
+            .background { menus(side, shown: shown) }
             .onChange(of: side) { _, side in last = side }
             .onChange(of: router.drawer) { _, drawer in   // TRIAL
                 meter.measure(drawer == .pages ? "pages out" : drawer == .conversations ? "conversations out" : "menu back",
@@ -242,21 +246,21 @@ struct RevealsMenus: ViewModifier {
     /// How far a menu is revealed, from none to all of it (0 to 1): all while it's out, less a
     /// swipe back; as far as the finger has pulled it while it's being pulled.
     private var revealed: CGFloat {
-        let travel = Self.travel(across)
-        if router.drawer != nil { return max(0, 1 - swipe.back / travel) }
-        return min(1, max(swipe.pages, swipe.conversations) / travel)
+        let width = menuWidth(drawn)
+        if router.drawer != nil { return max(0, 1 - swipe.back / width) }
+        return min(1, max(swipe.pages, swipe.conversations) / width)
     }
 
     /// Both menus, on the ground the content has shrunk from: none at rest, where the leaves' own
     /// grey is. Both are always made, the one not drawn unseen, so pulling one out never waits on
     /// its list being built (it was, at the first point of each pull, and whenever the side
     /// changed).
-    private func menus(_ side: Side, width: CGFloat, shown: CGFloat) -> some View {
+    private func menus(_ side: Side, shown: CGFloat) -> some View {
         ZStack {
             Color(Look.ground).opacity(shown).ignoresSafeArea()
-            menu(.pages, drawn: side, shown: shown) { PagesDrawer(width: width) }
+            menu(.pages, drawn: side, shown: shown) { PagesDrawer(width: pagesWidth) }
                 .frame(maxWidth: .infinity, alignment: .leading)
-            menu(.conversations, drawn: side, shown: shown) { ConversationsDrawer(width: width) }
+            menu(.conversations, drawn: side, shown: shown) { ConversationsDrawer(width: conversationsWidth) }
                 .frame(maxWidth: .infinity, alignment: .trailing)
         }
     }
@@ -275,15 +279,14 @@ struct RevealsMenus: ViewModifier {
             .offset(x: -side.sign * (1 - shown) * Spacing.section)   // comes in a little as it's revealed
             .allowsHitTesting(out)   // put away, it lets go of touches at once
             .accessibilityHidden(!out)
-            .simultaneousGesture(swipeBack)   // beside the list's own scrolling, never over it
+            .simultaneousGesture(swipeBack(width: menuWidth(side)))   // beside the list's own scrolling, never over it
     }
 
     /// A swipe back toward the menu's side, on it or on the card: the card follows the finger
     /// home, and goes home if let go where it would come to rest past halfway. Measured on the
     /// display, not on the card, which moves under the finger.
-    private var swipeBack: some Gesture {
-        let travel = Self.travel(across)
-        return DragGesture(minimumDistance: Spacing.row, coordinateSpace: .global)
+    private func swipeBack(width: CGFloat) -> some Gesture {
+        DragGesture(minimumDistance: Spacing.row, coordinateSpace: .global)
             .updating($swiping) { _, swiping, _ in swiping = true }
             .onChanged { drag in
                 guard let across = swipe.across(drag) else { return }
@@ -293,9 +296,9 @@ struct RevealsMenus: ViewModifier {
                 defer { swipe.ended() }
                 guard let across = swipe.across(drag) else { return }
                 let back = -drawn.sign * across
-                let closes = Settle.goesOn(across, drag, toward: -drawn.sign, half: travel / 2)
+                let closes = Settle.goesOn(across, drag, toward: -drawn.sign, half: width / 2)
                 let speed = -drawn.sign * drag.velocity.width
-                withAnimation(Settle.fromFinger(speed, over: closes ? travel - back : -back, reduceMotion: reduceMotion)) {
+                withAnimation(Settle.fromFinger(speed, over: closes ? width - back : -back, reduceMotion: reduceMotion)) {
                     if closes { router.drawer = nil }
                     swipe.back = 0
                 }
@@ -312,24 +315,26 @@ struct RevealsMenus: ViewModifier {
     /// Slides and shrinks, or with Reduce Motion is there at once.
     private var motion: Animation? { reduceMotion ? nil : .spring(Settle.spring) }
 
-    /// How wide a menu is: folded, enough for its title and two lines of a row's name; the card
-    /// has the rest. (At a quarter of a leaf it was chopped words.)
-    static func width(_ across: CGFloat) -> CGFloat { min(across * menuShare, widestMenu) }
+    /// The menu on `side`; at rest, either.
+    private func menuWidth(_ side: Side) -> CGFloat { side == .conversations ? conversationsWidth : pagesWidth }
 
-    /// How large the card is beside a menu, as a share of the content: the whole of it in what
-    /// the menu leaves, less a margin at the display's edge or the column.
-    static func card(_ across: CGFloat) -> CGFloat { (across - width(across) - edge) / across }
+    /// How wide a menu is: what the card leaves beside it, its far side off the display by about
+    /// half, as the device is shaped. Where both leaves show, `leaf` is the width of the one
+    /// beside the menu, whole in the card, the other off the display; folded, half the card is in
+    /// view, or as much as the menu's title leaves (at two thirds of a leaf, a third of the card
+    /// showed; at a quarter of one, the menu was chopped words).
+    static func width(across: CGFloat, beside leaf: CGFloat?) -> CGFloat {
+        max(across - (leaf ?? across / 2) * (1 - shrinks), narrowest)
+    }
 
-    /// How far the card's middle goes aside to show a menu, which a swipe follows under the finger.
-    static func travel(_ across: CGFloat) -> CGFloat { (width(across) - edge) / 2 }
-
-    /// Between the card and the display's edge, or the column, in points.
-    private static let edge = Spacing.row
+    /// How much the content shrinks to show a menu, to 85%: a little, so it is still the page or
+    /// the conversation set aside (Kevin, 2026-11-30: "just scaled slightly down").
+    private static let shrinks: CGFloat = 0.15
     /// How long the card takes to come home, with room to spare, in seconds: twice the spring's.
     private static let homeTime = 2 * Motion.standard
     /// The longest a pull is held at the display's full rate, in seconds, should its end be lost.
     private static let longestPull = 5.0
-    /// How much of the content a menu may take, and at most how wide it is.
-    private static let menuShare: CGFloat = 0.63
-    private static let widestMenu: CGFloat = 320
+    /// The narrowest a menu is, its title on one line at the usual text size: "Conversations" is
+    /// 189 pt in `ui.title`, and its margins 20 either side.
+    private static let narrowest: CGFloat = 236
 }
