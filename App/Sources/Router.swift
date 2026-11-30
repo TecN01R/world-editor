@@ -35,13 +35,16 @@ final class Router {
     /// conversations from the right. One at a time.
     enum Drawer: Sendable { case pages, conversations }
     var drawer: Drawer? {
-        didSet { if drawer != oldValue { selecting = false } }
+        // Only where it changes: every row of both drawers reads it, and set at every turn of a
+        // drawer it had them all drawn again as the card began to shrink (Kevin, 2026-11-29:
+        // "There's some lag when it zooms out when opening the drawer").
+        didSet { if drawer != oldValue, selecting { selecting = false } }
     }
     /// Rows of the drawer that's out being chosen, to delete them together (Select, in the
     /// column): a row's swipe fought the drawer's own (Kevin, 2026-11-29: "We can't have the
     /// delete swipe in the menu anymore because it fights the gesture"). Put away with it.
     var selecting = false {
-        didSet { if !selecting { chosen = [] } }
+        didSet { if !selecting, !chosen.isEmpty { chosen = [] } }
     }
     /// The rows chosen: pages or conversations, by id.
     var chosen: Set<UUID> = []

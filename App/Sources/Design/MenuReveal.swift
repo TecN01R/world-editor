@@ -111,6 +111,8 @@ struct RevealsMenus: ViewModifier {
     let swipe: Swipe
     /// How wide the content is.
     let across: CGFloat
+    /// What iOS keeps at the display's sides: on the Duo, the clock's column at the trailing edge.
+    let beside: EdgeInsets
     /// The side last shown, kept so the menu fades out with the card coming home rather than
     /// going at once.
     @State private var last = Side.none
@@ -121,7 +123,7 @@ struct RevealsMenus: ViewModifier {
         let shown = revealed, side = drawn, width = Self.width(across)
         content
             // The card: the leaves' own grey from the display's top to its foot, so the strip
-            // under the box goes with it, rounded as it shrinks.
+            // under the box goes with it, rounded.
             .background(Color(Look.background).ignoresSafeArea(edges: .vertical))
             // While a menu is out, the card is put away by a tap or a swipe back. Always there,
             // taking touches only while a menu is out: made only then, it was taken away with the
@@ -137,23 +139,39 @@ struct RevealsMenus: ViewModifier {
             // Rounded from the display's top to its foot, as a card. A mask, not a clip of the
             // view's shape: a clip cut it square at what iOS keeps at the top and foot, flat
             // across under the clock's line and the box (Kevin's screenshot, 2026-11-29: "Can
-            // you polish the way all of this looks?").
+            // you polish the way all of this looks?"). Its corners don't grow as it shrinks: a
+            // mask that changed had the whole card drawn again at every frame (Kevin: "There's
+            // some lag when it zooms out"). At rest they're unseen, the leaves' grey under them.
             .mask {
-                RoundedRectangle(cornerRadius: Radius.sheet * shown, style: .continuous)
+                RoundedRectangle(cornerRadius: Radius.sheet, style: .continuous)
                     .ignoresSafeArea(edges: .vertical)
             }
             .scaleEffect(1 - Self.shrinks * shown)
             .offset(x: side.sign * shown * (width + Spacing.gap - across * Self.shrinks / 2))
             // Cut where the content ends, as at the display's edge: slid right, the card went on
             // under the Duo's column, its clock and buttons over the page (Kevin's screenshot,
-            // 2026-11-29: "Does this look professional or sloppy to you").
-            .mask { Rectangle().ignoresSafeArea(edges: .vertical) }
+            // 2026-11-29: "Does this look professional or sloppy to you"). The column covered,
+            // not the card masked, so nothing is drawn twice: the leaves' grey at rest, over the
+            // leaf that isn't in front; the ground as a menu comes out.
+            .overlay(alignment: .trailing) { cover(shown).frame(width: beside.trailing).offset(x: beside.trailing) }
+            .overlay(alignment: .leading) { cover(shown).frame(width: beside.leading).offset(x: -beside.leading) }
             .accessibilityHidden(router.drawer != nil)
             .background { menus(side, width: width, shown: shown) }
             .onChange(of: side) { _, side in last = side }
             .onChange(of: swiping) { _, swiping in
                 if !swiping { swipe.comeBack(motion) }
             }
+    }
+
+    /// What covers the display's sides beside the content: the leaves' grey, turning to the
+    /// ground as a menu comes out.
+    private func cover(_ shown: CGFloat) -> some View {
+        ZStack {
+            Color(Look.background)
+            Color(Look.ground).opacity(shown)
+        }
+        .ignoresSafeArea(edges: .vertical)
+        .accessibilityHidden(true)
     }
 
     /// The side a menu is out on or being pulled out on; else the side last shown.
