@@ -17,14 +17,12 @@ struct ConversationsDrawer: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// How wide it is.
     let width: CGFloat
-    /// How far a swipe on Talk has pulled it out so far, while it isn't open.
-    let pull: CGFloat
     @State private var renaming: Conversation?
     @State private var newName = ""
     @State private var deleting: Conversation?
 
     var body: some View {
-        SideDrawer(edge: .trailing, drawer: .conversations, width: width, pull: pull) {
+        SideDrawer(width: width) {
             List {
                 DrawerHead(title: "Conversations", makes: "New Conversation", symbol: Symbols.newConversation) {
                     withAnimation(motion) { router.open(conversation: UUID()) }

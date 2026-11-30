@@ -14,6 +14,9 @@ import UIKit
 enum Look {
     /// Behind everything: iOS's own (the elevated level's grey, `WorldEditorApp.applyLook`).
     static let background = UIColor.systemBackground
+    /// The ground under everything, seen only where the content shrinks aside to show a menu
+    /// on it (`Leaves`): iOS's own black, as under a screen stepped back for a sheet.
+    static let ground = UIColor.black
     /// A raised surface, such as the author's message bubble.
     static let raised = UIColor.secondarySystemBackground
     /// The author's words and the companion's replies: a soft off-white, never pure white, which

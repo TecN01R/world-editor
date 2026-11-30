@@ -2,73 +2,24 @@ import SwiftUI
 import DesignTokens
 import WriterCore
 
-/// A drawer over the leaves (docs/design.md, The two leaves): all his pages from the left, all
-/// his conversations from the right, each the same (Kevin, 2026-11-29: "Swipe all the way left
-/// it opens a drawer of all your different pages. Swipe all the way right it opens a drawer of
-/// all your different conversations. Both can be managed the same way"). A pane of Liquid
-/// Glass floating over everything, the box too, as iOS 26's sidebars float: inset from the
-/// display's edges, its corners rounded, what it lies over showing through it and a little
-/// dimmed (Kevin, 2026-11-29: "just stick with Liquid Glass"; the panel before was Material
-/// Design's drawer, a flat grey sheet at the edge with a shadow and a dark scrim). A tap on
-/// what it lies over, or a swipe back toward its edge, puts it away.
+/// A menu revealed by the content shrinking aside (`Leaves`), lying on the ground under it: all
+/// his pages at the left, all his conversations at the right, each the same (Kevin,
+/// 2026-11-29: "Both can be managed the same way"; "the content sort of shrinks down and the
+/// menus reveal themselves"). Only its column of rows: the shrinking, the ground, and putting
+/// it away by a tap on the content or a swipe back are `Leaves`'. While it's out, it is all
+/// VoiceOver reads, and VoiceOver's gesture for going back puts it away.
 struct SideDrawer<Content: View>: View {
     @Environment(Router.self) private var router
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    /// The side it comes out from.
-    let edge: HorizontalEdge
-    let drawer: Router.Drawer
     let width: CGFloat
-    /// How far a swipe has pulled it out so far, before it's open.
-    let pull: CGFloat
     @ViewBuilder let content: () -> Content
-    @State private var pushed: CGFloat = 0
 
     var body: some View {
-        let open = router.drawer == drawer
-        let shows = open ? max(0, width - pushed) : min(width, pull)
-        let away = width - shows
-        ZStack(alignment: edge == .leading ? .topLeading : .topTrailing) {
-            Color.black.opacity(Self.dimming * shows / max(width, 1))
-                .ignoresSafeArea()
-                .contentShape(.rect)
-                .onTapGesture(perform: close)
-                .accessibilityHidden(true)
-            let pane = RoundedRectangle(cornerRadius: Radius.sheet, style: .continuous)
-            content()
-                .frame(width: width)
-                .frame(maxHeight: .infinity, alignment: .top)
-                .clipShape(pane)
-                .glassEffect(.regular, in: pane)
-                .padding(Spacing.gap)
-                // Away, clear of the display with the room it floats in.
-                .offset(x: (edge == .leading ? -1 : 1) * away * (width + 2 * Spacing.gap) / max(width, 1))
-                .simultaneousGesture(DragGesture(minimumDistance: Spacing.row).onChanged { drag in
-                    let back = edge == .leading ? -drag.translation.width : drag.translation.width
-                    if back > 0, back > 1.5 * abs(drag.translation.height) { pushed = back }
-                }.onEnded { _ in
-                    if pushed > width / 3 { close() } else { withAnimation(motion) { pushed = 0 } }
-                })
-        }
-        // Put away, it lets go of touches at once, though it's still sliding out: its dimming
-        // covers the display, and held a swipe on the leaves for as long as it took to go
-        // (Kevin, 2026-11-29: "a perceptible delay between a drawer closing and being able to
-        // swipe"). Being pulled out, the finger is the leaf's.
-        .allowsHitTesting(open)
-        .accessibilityAddTraits(.isModal)   // nothing under it is VoiceOver's while it's out
-        .accessibilityAction(.escape, close)
+        content()
+            .frame(width: width)
+            .frame(maxHeight: .infinity, alignment: .top)
+            .accessibilityAddTraits(.isModal)
+            .accessibilityAction(.escape) { router.drawer = nil }
     }
-
-    private func close() {
-        withAnimation(motion) {
-            if router.drawer == drawer { router.drawer = nil }
-            pushed = 0
-        }
-    }
-
-    private var motion: Animation? { reduceMotion ? nil : .smooth(duration: Motion.standard) }
-
-    /// How dark what it lies over is, fully out: lightly, so it shows through the glass.
-    private static var dimming: Double { 0.2 }
 }
 
 /// A drawer's row, with a circle before it while rows are being chosen (Select, in the column),
@@ -141,19 +92,17 @@ private struct MakeRow: View {
     }
 }
 
-/// All his pages, the drawer from the left (`SideDrawer`, holding `FrontPage`): the world's name
+/// All his pages, the menu at the left (`SideDrawer`, holding `FrontPage`): the world's name
 /// (its menu of worlds), New Page, Connections, Recently Deleted, then his pages under their
 /// kinds, as the conversations' drawer from the right has New Conversation and his
-/// conversations. A page chosen opens in the page's leaf and the drawer goes; a tap beside it,
-/// or a swipe back to the left, puts it away.
+/// conversations. A page chosen opens in the page's leaf and the content comes back.
 struct PagesDrawer: View {
     @Environment(Router.self) private var router
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let width: CGFloat
-    let pull: CGFloat
 
     var body: some View {
-        SideDrawer(edge: .leading, drawer: .pages, width: width, pull: pull) {
+        SideDrawer(width: width) {
             FrontPage { (route: Place.WorldRoute) in
                 withAnimation(reduceMotion ? nil : .smooth(duration: Motion.standard)) {
                     switch route {
