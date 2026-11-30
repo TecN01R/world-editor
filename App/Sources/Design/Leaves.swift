@@ -220,7 +220,16 @@ struct Leaves: View {
             }
             .onEnded { drag in
                 defer { swipe.ended() }
-                guard let across = swipe.across(drag), swipes(on: leaf) else { return }
+                guard let across = swipe.across(drag), swipes(on: leaf) else {
+                    // Nothing to turn now (a page taken up for typing, Focus mode, a drawer out):
+                    // what it moved goes home, never left part way, the drawer showing beside it.
+                    withAnimation(motion) {
+                        swipe.pages = 0
+                        swipe.conversations = 0
+                        swipe.turn = 0
+                    }
+                    return
+                }
                 let speed = drag.velocity.width
                 if pans() {
                     if outward * across > Spacing.section, outward * speed > Settle.flick {

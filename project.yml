@@ -49,6 +49,7 @@ targets:
         CFBundleDisplayName: World Editor
         UILaunchScreen: {}
         UIUserInterfaceStyle: Dark   # dark only (Kevin, 2026-11-27)
+        CADisableMinimumFrameDurationOnPhone: true   # the app's own animations at 120 a second, not iOS's 60 for an iPhone app
         UIApplicationSupportsIndirectInputEvents: true
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait

@@ -7,6 +7,11 @@
 	<!-- Dark only (Kevin, 2026-11-27: "Let's stop offering a light mode I'll never use it"). -->
 	<key>UIUserInterfaceStyle</key>
 	<string>Dark</string>
+	<!-- The app's own animations at the display's full rate, 120 times a second on the Duo:
+	     without it iOS holds them to 60 on an iPhone (Kevin, 2026-11-29: "Shouldn't I be
+	     able to get 120 fps from the drawer animation no problem?"). -->
+	<key>CADisableMinimumFrameDurationOnPhone</key>
+	<true/>
 	<key>NSCameraUsageDescription</key>
 	<string>To scan pages and take photos for the companion.</string>
 	<!-- The companion's model download, and its replies, continue in the background
