@@ -43,7 +43,6 @@ page-to-pages        | core | closed open | default                | -scene page
 talk-more            | core | closed      | default                | -scene talk | More
 pages-select         | core | closed open | default large          | -scene pages-drawer | Select
 conversations-select | core | closed       | default               | -scene talk-conversations | Select
-page-back            | core | closed      | default                | -scene page-read | Back to Breakwater
 page-fact-menu       | core | closed open | default                | -scene page-read | Home
 page-tap-to-edit     | core | closed open | default                | -scene page-read-notes | Writing
 

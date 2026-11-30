@@ -39,8 +39,8 @@ struct ColumnBar: ViewModifier {
                     item("Done", Symbols.done) { router.selecting = false }
                 case .pages?:
                     // As the drawer's own rows do (`PagesDrawer`): what's opened from all his
-                    // pages starts a new trail, its Back the drawer again. Connections and
-                    // Recently Deleted are the drawer's own rows.
+                    // pages starts a new trail. Connections and Recently Deleted are the drawer's
+                    // own rows.
                     item("New Page", Symbols.newPage) { newPage(fresh: true) }
                     item("Select", Symbols.select) { router.selecting = true }
                 case .conversations?:

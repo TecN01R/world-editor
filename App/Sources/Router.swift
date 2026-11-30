@@ -116,8 +116,8 @@ final class Router {
         place.open(route)
     }
 
-    /// Turns to one of World's own screens chosen from all his pages: a new trail, its Back
-    /// the drawer again (as `show(page:)` is for a page).
+    /// Turns to one of World's own screens chosen from all his pages: a new trail (as
+    /// `show(page:)` is for a page).
     func begin(at route: Place.WorldRoute) {
         editing = nil
         place.world = [route]

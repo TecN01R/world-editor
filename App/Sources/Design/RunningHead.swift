@@ -77,8 +77,20 @@ extension View {
     /// any bar (Kevin, 2026-11-29: "just stick with Liquid Glass"; the fade painted here before
     /// hid what the glass is there to show). VoiceOver's own gesture for going back does what
     /// it does.
-    func underRunningHead(_ name: RunningHead.Name, back: @escaping () -> Void) -> some View {
-        safeAreaBar(edge: .top) { RunningHead(name: name, back: back) }
-            .accessibilityAction(.escape, back)
+    ///
+    /// With no `name`, the first screen of a trail, there is nothing to go back to: no Back,
+    /// only its room, as iOS keeps an empty bar over a first screen, so the screen stands where
+    /// it does under one and a page followed from it doesn't move down (Kevin, 2026-11-30, of a
+    /// Back on the first page that only brought out all his pages: "You can eliminate the back
+    /// button going back to the menu if nothing else has been opened it's a little weird").
+    /// The same view either way, so a screen is never made again for gaining or losing its Back.
+    func underRunningHead(_ name: RunningHead.Name?, back: @escaping () -> Void) -> some View {
+        safeAreaBar(edge: .top) {
+            RunningHead(name: name ?? .own("Back"), back: back)
+                .opacity(name == nil ? 0 : 1)
+                .allowsHitTesting(name != nil)
+                .accessibilityHidden(name == nil)
+        }
+        .accessibilityAction(.escape) { if name != nil { back() } }
     }
 }

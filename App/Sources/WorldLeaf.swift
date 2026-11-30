@@ -4,9 +4,10 @@ import WriterCore
 
 /// World (docs/design.md, World): the page open, the left-hand leaf. It shows the end of
 /// World's trail (`Router.place`): a page, and whatever he has turned to from it: another page,
-/// Connections, Recently Deleted. Each has a line at its head that leads back the way he came,
-/// and from the first to all his pages (`RunningHead`, `PagesDrawer`). The trail is empty only
-/// where the world has no pages (`Leaves.openSomePage`), and then says so.
+/// Connections, Recently Deleted. Each after the first has a line at its head that leads back
+/// the way he came (`RunningHead`); all his pages are a swipe right, or the column's button,
+/// away (`PagesDrawer`). The trail is empty only where the world has no pages
+/// (`Leaves.openSomePage`), and then says so.
 ///
 /// The screens are laid one over another as he turns to them, as pushed screens are: the empty
 /// state always at the bottom, then the screen in front and the one it came from, so going back
@@ -46,11 +47,9 @@ struct WorldLeaf: View {
                     // words just went to, beside the conversation): the new one in from the
                     // trailing edge, the old one out by the leading edge.
                     .transition(reduceMotion ? .opacity : .asymmetric(insertion: .move(edge: .trailing), removal: .move(edge: .leading)))
-                    // Back the way he came; from the first, all his pages (the drawer from the left).
-                    .underRunningHead(name(before: depth, in: trail)) {
-                        withAnimation(.smooth(duration: Motion.standard)) {
-                            if depth == 0 { router.toggle(.pages) } else { router.back() }
-                        }
+                    // Back the way he came; the first has nothing before it, so no Back.
+                    .underRunningHead(depth > 0 ? name(before: depth, in: trail) : nil) {
+                        withAnimation(.smooth(duration: Motion.standard)) { router.back() }
                     }
                     .lookBackground()   // over the screen it came from
                     .covered(allCovered || depth != trail.count - 1)
@@ -85,10 +84,9 @@ struct WorldLeaf: View {
         }
     }
 
-    /// Where back leads from the screen at `depth` of the trail: the screen before it, by name;
-    /// from the first, all his pages, which go by the world's.
+    /// Where back leads from the screen at `depth` of the trail, past the first: the screen
+    /// before it, by name.
     private func name(before depth: Int, in trail: [Place.WorldRoute]) -> RunningHead.Name {
-        guard depth > 0 else { return .his(Typeset.printed(library.world.name)) }
         switch trail[depth - 1] {
         case .page(let id):
             let page = library.pages.first { $0.id == id }
