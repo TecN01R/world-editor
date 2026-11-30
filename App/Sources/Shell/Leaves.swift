@@ -174,8 +174,11 @@ struct Leaves: View {
             router.turn(to: .talk)
         }
         // A page chosen in the system's Spotlight search opens here.
+        // A result's id is a passage's, "<page>/<part>" (`Search.Item`): read as a page's id
+        // whole, it named no page, and a result opened nothing (the rebuild's audit, 2026-11-30).
         .onContinueUserActivity(CSSearchableItemActionType) { activity in
-            if let id = (activity.userInfo?[CSSearchableItemActivityIdentifier] as? String).flatMap(UUID.init) {
+            if let id = (activity.userInfo?[CSSearchableItemActivityIdentifier] as? String)
+                .flatMap(Search.Item.init(id:))?.page {
                 library.open(page: id)   // switching to its world if need be
                 router.show(page: id)
             }

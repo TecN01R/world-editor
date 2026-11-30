@@ -56,7 +56,8 @@ off until a paid team; ChatGPTExport stays (Install 3 reads his export).
       scenes, with its holes closed and a 400-line limit. One visible change, from the spec: the
       companion's replies set as `ui.reply`, 24-pt lines where they had 22
 - [ ] M3, storage and state (install B): Spotlight results open their page (today they open
-      nothing); Undo of placed words that never depends on guessed paragraph ids; one place that
+      nothing; done: the handler reads the passage's id with `Search.Item`, the index makes its
+      ids with `Search.passages`); Undo of placed words that never depends on guessed paragraph ids; one place that
       saves, off the main thread; a keystroke redraws only that page
 - [ ] M4, the save format with a version, and its migration with a backup first (install C, alone)
 - [ ] M5, the companion's engine (install D): nothing scanned on the main thread before a reply,
