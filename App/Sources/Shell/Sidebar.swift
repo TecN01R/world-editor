@@ -39,7 +39,9 @@ struct Sidebar: View {
             WorldMenu(renamingWorld: $renamingWorld, deletingWorld: $deletingWorld,
                       worldName: $worldName, worldError: $worldError)
         }
-        .searchable(text: $query, prompt: "Pages and Conversations")
+        // Always in view under the title: left to iOS it hid until the list was pulled down
+        // (Kevin, 2026-11-30: "There's no search on the chat list nor on the pages?").
+        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Pages and Conversations")
         .toolbar {
             ToolbarItem(placement: .bottomBar) {
                 Button("New Conversation", systemImage: Symbols.newConversation) {

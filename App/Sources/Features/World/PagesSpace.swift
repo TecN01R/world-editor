@@ -41,7 +41,7 @@ struct PagesSpace: View {
             if !kinds.isEmpty { tabs(kinds) }
         }
         .navigationTitle("Pages")
-        .searchable(text: $query, prompt: "Pages")
+        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Pages")
         .toolbar { bar(kind) }
         .renameAlert("Rename Type", presenting: $renaming, name: $newName) { kind, typed in
             let name = typed.trimmingCharacters(in: .whitespaces)
@@ -75,7 +75,12 @@ struct PagesSpace: View {
             ScrollView(.horizontal) {
                 HStack(spacing: Spacing.gap) {
                     tab("All", kind: nil)
-                    ForEach(kinds) { tab(Self.plural($0.name), kind: $0.id) }
+                    ForEach(kinds) { kind in
+                        // Held, the kind's own options, as its heading had them (Kevin, 2026-11-30:
+                        // "there's no way to manage types anymore?").
+                        tab(Self.plural(kind.name), kind: kind.id)
+                            .contextMenu { kindOptions(kind) }
+                    }
                 }
                 .padding(.horizontal, Spacing.margin)
             }
@@ -105,16 +110,19 @@ struct PagesSpace: View {
             }
             // The kind shown, its own options.
             if let kind {
-                Section(Self.plural(kind.name)) {
-                    Button("Edit Fields\u{2026}", systemImage: Symbols.fields) { editingFields = kind }
-                    Button("Rename\u{2026}", systemImage: Symbols.rename) {
-                        newName = kind.name
-                        renaming = kind
-                    }
-                    Button("Delete\u{2026}", systemImage: Symbols.delete, role: .destructive) { deleting = kind }
-                }
+                Section(Self.plural(kind.name)) { kindOptions(kind) }
             }
         }
+    }
+
+    /// A kind's own options: its fields, its name, deleting it.
+    @ViewBuilder private func kindOptions(_ kind: PageType) -> some View {
+        Button("Edit Fields\u{2026}", systemImage: Symbols.fields) { editingFields = kind }
+        Button("Rename\u{2026}", systemImage: Symbols.rename) {
+            newName = kind.name
+            renaming = kind
+        }
+        Button("Delete\u{2026}", systemImage: Symbols.delete, role: .destructive) { deleting = kind }
     }
 
     private func card(_ page: WriterCore.Document) -> some View {
