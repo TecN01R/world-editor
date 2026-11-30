@@ -7,11 +7,18 @@
 # left the old Design/ folder, which the lint skipped: Box.swift and ColumnBar.swift came
 # under it then, with findings (the box's glass and type, the column's toolbar items), to move
 # into the design system's components as the rebuild goes on (docs/todo.md, M2).
+# The same day the largest files were split along their types; their findings went with the
+# code (FocusEditor's to FocusViewController and ParagraphRail, PageFields' to FieldValueView and
+# FieldSheets, PageEditor's to FormatBar), none added.
 App/Sources/App/WorldEditorApp.swift
 App/Sources/Features/Box/Box.swift
 App/Sources/Features/Focus/FocusEditor.swift
+App/Sources/Features/Focus/FocusViewController.swift
+App/Sources/Features/Focus/ParagraphRail.swift
+App/Sources/Features/Page/FieldSheets.swift
+App/Sources/Features/Page/FieldValueView.swift
+App/Sources/Features/Page/FormatBar.swift
 App/Sources/Features/Page/MentionMenu.swift
-App/Sources/Features/Page/PageEditor.swift
 App/Sources/Features/Page/PageFields.swift
 App/Sources/Features/Page/RichText.swift
 App/Sources/Features/Talk/AttachedPicture.swift
