@@ -118,6 +118,10 @@ struct RevealsMenus: ViewModifier {
     @State private var last = Side.none
     /// A swipe back is under way: once it isn't and its end wasn't reported, it was taken away.
     @GestureState private var swiping = false
+    /// The card has been home a while, its return over: the menus under it are hidden, or the
+    /// one last shown showed through its rounded corners (Kevin's screenshot, 2026-11-29:
+    /// "What's happening in the bottom left", the end of a page's name in the corner).
+    @State private var settled = true
 
     func body(content: Content) -> some View {
         let shown = revealed, side = drawn, width = Self.width(across)
@@ -158,6 +162,13 @@ struct RevealsMenus: ViewModifier {
             .accessibilityHidden(router.drawer != nil)
             .background { menus(side, width: width, shown: shown) }
             .onChange(of: side) { _, side in last = side }
+            // Out or coming out, the menus show at once; home, once the card has had time to get
+            // there.
+            .task(id: shown == 0) {
+                guard shown == 0 else { settled = false; return }
+                try? await Task.sleep(for: .seconds(Self.homeTime))
+                settled = true
+            }
             .onChange(of: swiping) { _, swiping in
                 if !swiping { swipe.comeBack(motion) }
             }
@@ -224,9 +235,10 @@ struct RevealsMenus: ViewModifier {
         return drawer()
             // Uncovered as the card goes aside, on the ground fading in under it: not faded in
             // itself, which had the whole list drawn a second time at every frame. The one last
-            // shown stays under the card at rest, so it never goes at once as the card comes home.
-            .opacity(side == drawn ? 1 : 0)
-            .animation(nil, value: side == drawn)
+            // shown stays under the card as it comes home, so it never goes at once, and is
+            // hidden once it's there (`settled`).
+            .opacity(side == drawn && (shown > 0 || !settled) ? 1 : 0)
+            .animation(nil, value: side == drawn && (shown > 0 || !settled))
             .offset(x: -side.sign * (1 - shown) * Spacing.section)   // comes in a little as it's revealed
             .allowsHitTesting(out)   // put away, it lets go of touches at once
             .accessibilityHidden(!out)
@@ -273,6 +285,8 @@ struct RevealsMenus: ViewModifier {
     /// How much the content shrinks to show a menu; how much of a leaf a menu may take, and at
     /// most how wide it is.
     private static let shrinks: CGFloat = 0.18
+    /// How long the card takes to come home, with room to spare, in seconds: twice the spring's.
+    private static let homeTime = 2 * Motion.standard
     private static let menuShare: CGFloat = 0.66
     private static let widestMenu: CGFloat = 320
 }
