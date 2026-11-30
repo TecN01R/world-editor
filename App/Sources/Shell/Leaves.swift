@@ -110,7 +110,7 @@ struct Leaves: View {
             .environment(swipe)
             // The page's leaf always has a page where the world has any: the one he last talked
             // about, or else the first.
-            .onChange(of: library.pages.map(\.id), initial: true) { _, _ in openSomePage() }
+            .onChange(of: library.order, initial: true) { _, _ in openSomePage() }
             .onChange(of: router.place.world.isEmpty) { _, _ in openSomePage() }
             // The router says which leaf is in front.
             .onChange(of: router.place.tab) { _, leaf in
@@ -147,7 +147,7 @@ struct Leaves: View {
             companion.loadWorldConversations(in: library)
             let conversation = library.lastWorldConversation ?? companion.worldConversations.first?.page ?? UUID()
             router.enter(world: library.world.id, conversation: conversation) { id in
-                library.pages.contains { $0.id == id }
+                library.order.contains(id)
             }
         }
         // The router says which page World shows; the library's `selection` is the page open,
@@ -286,7 +286,7 @@ struct Leaves: View {
     /// Opens a page in the page's leaf where none is and the world has some: the one his words
     /// last went to, or else the first.
     private func openSomePage() {
-        guard router.place.world.isEmpty, !library.pages.isEmpty else { return }
+        guard router.place.world.isEmpty, !library.order.isEmpty else { return }
         let grown = FilingRecord.grown(by: ([companion.conversation] + companion.worldConversations)
             .lazy.flatMap(\.turns).compactMap(\.filed))
         let page = library.pages.max { (grown[$0.id] ?? .distantPast) < (grown[$1.id] ?? .distantPast) } ?? library.pages[0]
@@ -305,7 +305,7 @@ struct Leaves: View {
     private var landed: Landed? {
         guard let turn = companion.conversation.turns.last(where: { $0.answer != nil }), let record = turn.filed,
               let date = record.date, date.timeIntervalSinceNow > -Self.justNow,
-              let page = record.actions.lazy.compactMap(\.page).first(where: { id in library.pages.contains { $0.id == id } })
+              let page = record.actions.lazy.compactMap(\.page).first(where: library.order.contains)
         else { return nil }
         return Landed(turn: turn.id, page: page)
     }

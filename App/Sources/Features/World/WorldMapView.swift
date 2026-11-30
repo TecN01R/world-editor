@@ -52,8 +52,8 @@ struct WorldMapView: View {
             }
         }
         .surfaceBackground()
-        .task(id: library.pages) {
-            let new = WorldMap(pages: library.pages, schema: library.schema, placed: library.mapPlaces)
+        .task(id: library.pagesAtRest) {
+            let new = WorldMap(pages: library.pagesAtRest, schema: library.schema, placed: library.mapPlaces)
             map = new
             library.mapPlaces = new.places   // so cards keep their places next time
         }

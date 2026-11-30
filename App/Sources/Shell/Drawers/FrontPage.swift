@@ -31,7 +31,7 @@ struct FrontPage: View {
     @State private var pageName = ""
 
     var body: some View {
-        let sections = WorldContents(pages: library.pages, schema: library.schema, grown: grown).sections
+        let sections = WorldContents(pages: library.pagesAtRest, schema: library.schema, grown: grown).sections
         List {
             TitleMenu(title: Typeset.printed(library.world.name), hint: "Switches, creates and manages worlds") {
                 WorldMenu(renamingWorld: $renamingWorld, deletingWorld: $deletingWorld,

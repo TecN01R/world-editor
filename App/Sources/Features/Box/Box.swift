@@ -138,7 +138,7 @@ struct Box: View {
     /// The pages whose names begin with what he's typing, or with its last word (`Finding`):
     /// a name tapped turns World to that page.
     @ViewBuilder private var found: some View {
-        let pages = Finding.pages(for: message, in: library.pages)
+        let pages = Finding.pages(for: message, in: library.pagesAtRest)
         if !pages.isEmpty {
             // As many as fit across the box, best first: the row never runs past its end.
             ViewThatFits(in: .horizontal) {
@@ -242,7 +242,7 @@ struct Box: View {
         } else if let note = companion.picturesNote {
             Text(note).role(.note)
         }
-        let inView = companion.inView.flatMap { id in library.pages.first { $0.id == id } }
+        let inView = companion.inView.flatMap { library.page($0)?.document }
         if inView != nil || !attached.isEmpty || !beingRead.isEmpty {
             ScrollView(.horizontal) {
                 HStack(spacing: Spacing.gap) {

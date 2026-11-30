@@ -58,7 +58,11 @@ off until a paid team; ChatGPTExport stays (Install 3 reads his export).
 - [ ] M3, storage and state (install B): Spotlight results open their page (today they open
       nothing; done: the handler reads the passage's id with `Search.Item`, the index makes its
       ids with `Search.passages`); Undo of placed words that never depends on guessed paragraph ids
-      (done: found by the mark on their letters, the recorded paragraph first); one place that
+      (done: found by the mark on their letters, the recorded paragraph first); a keystroke redraws
+      only that page (begun: each page observed on its own, `PageModel`; the shell and the
+      conversation read the pages' order and names, which a keystroke doesn't change; the drawer
+      under the card, Connections and the box's finds read the pages as they were when typing
+      last paused, `pagesAtRest`); one place that
       saves, off the main thread; a keystroke redraws only that page
 - [ ] M4, the save format with a version, and its migration with a backup first (install C, alone)
 - [ ] M5, the companion's engine (install D): nothing scanned on the main thread before a reply,

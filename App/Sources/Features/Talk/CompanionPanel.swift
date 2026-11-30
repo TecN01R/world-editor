@@ -298,7 +298,7 @@ struct CompanionPanel: View {
             ForEach(pages, id: \.self) { name in
                 let here = lines.filter { $0.page == name }
                 let made = here.first(where: \.isNew)
-                let id = here.lazy.compactMap(\.action.page).first { id in library.pages.contains { $0.id == id } }
+                let id = here.lazy.compactMap(\.action.page).first(where: library.order.contains)
                 // The sentences this message put there: marked on the page, and where it opens.
                 let placed = Set(here.compactMap { line -> UUID? in
                     if case .placed(let placement) = line.action { placement.id } else { nil }

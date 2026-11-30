@@ -26,6 +26,33 @@ final class Library {
         guard order.contains(id) else { return nil }
         return models[id]
     }
+
+    /// The pages as they were when editing last paused (`restsAfter`): what shows many pages at
+    /// once reads these (the drawer of pages, under the card; Connections; the box's finds), so
+    /// typing in a page doesn't draw them again at every key.
+    private(set) var pagesAtRest: [WriterCore.Document] = []
+    @ObservationIgnored private var resting: Task<Void, Never>?
+
+    /// The pages have changed: they're at rest again a moment after the last change.
+    private func restSoon() {
+        resting?.cancel()
+        resting = Task { [weak self] in
+            try? await Task.sleep(for: Self.restsAfter)
+            guard !Task.isCancelled, let self else { return }
+            let pages = self.pages
+            if pages != self.pagesAtRest { self.pagesAtRest = pages }
+        }
+    }
+
+    /// The pages are at rest now: after something done to them from a list that shows them (a
+    /// rename, a delete), which the list should show at once, not a moment later.
+    private func restNow() {
+        resting?.cancel()
+        let pages = pages
+        if pages != pagesAtRest { pagesAtRest = pages }
+    }
+
+    private static let restsAfter = Duration.milliseconds(300)
     /// Deleted pages, newest first, kept for 30 days so a delete can be undone.
     /// Apart from `pages`, so nothing else (search, @ links, fields) sees them.
     private(set) var recentlyDeleted: [WriterCore.Document] = []
@@ -110,6 +137,7 @@ final class Library {
         }
         schema.removeType(id)
         saveSchema()
+        restNow()
     }
 
     func pageCount(ofType id: UUID) -> Int { pages.count { $0.type == id } }
@@ -255,12 +283,14 @@ final class Library {
         models = kept
         let ids = new.map(\.id)
         if ids != order { order = ids }
+        restSoon()
     }
 
     /// Puts `page` among the pages at `index` (at most their end).
     private func insert(_ page: WriterCore.Document, at index: Int) {
         models[page.id] = PageModel(page)
         order.insert(page.id, at: min(index, order.count))
+        restSoon()
     }
 
     /// Takes page `id` out of the pages; what it was, if it was one.
@@ -268,6 +298,7 @@ final class Library {
     private func takeOut(_ id: UUID) -> WriterCore.Document? {
         guard let i = order.firstIndex(of: id) else { return nil }
         order.remove(at: i)
+        restSoon()
         return models.removeValue(forKey: id)?.document
     }
 
@@ -289,7 +320,7 @@ final class Library {
             let page = action.page.map(filedName) ?? Self.deletedPage
             switch action {
             case .created(let id, _):
-                let type = (pages.first { $0.id == id } ?? recentlyDeleted.first { $0.id == id })?.type
+                let type = self.page(id)?.type ?? recentlyDeleted.first { $0.id == id }?.type
                 return FilingLine(action: action, page: page, type: schema.type(type)?.name)
             case .typed(_, let type):
                 return FilingLine(action: action, page: page, label: schema.type(type)?.name ?? "Deleted type")
@@ -313,7 +344,7 @@ final class Library {
 
     /// A page's name as filing lines show it: in Recently Deleted too, else as deleted.
     func filedName(_ id: UUID) -> String {
-        (pages.first { $0.id == id } ?? recentlyDeleted.first { $0.id == id })?.heading ?? Self.deletedPage
+        page(id)?.heading ?? recentlyDeleted.first { $0.id == id }?.heading ?? Self.deletedPage
     }
 
     /// A filed value as filing lines show it (a link by its page's name).
@@ -410,6 +441,7 @@ final class Library {
         schemaStore = worldStore.map { SchemaStore(url: $0.schema(world.id)) }
         let saved = store?.scan() ?? (pages: [], unreadable: [])
         setPages(saved.pages.filter { $0.deleted == nil })
+        pagesAtRest = pages   // at rest as it opens, not a moment after
         recentlyDeleted = saved.pages.filter { $0.deleted != nil }.sorted { $0.deleted! > $1.deleted! }
         removeExpired()
         var unread: [String] = []
@@ -493,6 +525,7 @@ final class Library {
         if selection == id { selection = nil }
         pendingSaves.removeValue(forKey: id)?.cancel()
         guard var page = takeOut(id) else { return }
+        restNow()
         if store != nil { PageIndex.remove(id) }
         guard !page.isEmpty else { erase(id); return }
         page.deleted = .now
@@ -507,6 +540,7 @@ final class Library {
         page.deleted = nil
         insert(page, at: pages.firstIndex { $0.modified < page.modified } ?? order.count)
         write(page)
+        restNow()
         if store != nil { PageIndex.update(page, fields: fieldText(page)) }
     }
 
@@ -542,6 +576,7 @@ final class Library {
         let page = model.document
         scheduleSave(page)
         retitleLinks(to: page)
+        restNow()
     }
 
     private func discardIfEmpty(_ id: UUID) {
@@ -557,6 +592,7 @@ final class Library {
     }
 
     private func scheduleSave(_ page: WriterCore.Document) {
+        restSoon()   // every change to a page is saved, so it rests too
         pendingSaves[page.id]?.cancel()
         let fields = fieldText(page)
         pendingSaves[page.id] = Task {
