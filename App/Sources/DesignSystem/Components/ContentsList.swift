@@ -11,7 +11,7 @@ extension View {
         listStyle(.plain)
             .scrollEdgeEffectStyle(.soft, for: .bottom)
             .modifier(ContentsColumn())
-            .lookBackground()
+            .surfaceBackground()
     }
 
     /// A drawer's list (`SideDrawer`), both drawers alike: plain, on the drawer's own raised
@@ -53,7 +53,7 @@ private struct ContentsColumn: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .frame(maxWidth: Look.measure + 2 * Look.margin)
+            .frame(maxWidth: Layout.measure + 2 * Layout.margin)
             .frame(maxWidth: .infinity)
     }
 }

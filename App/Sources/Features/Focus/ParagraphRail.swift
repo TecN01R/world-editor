@@ -45,7 +45,7 @@ final class ParagraphRail: UIView {
             let path = UIBezierPath(roundedRect: r, cornerRadius: d / 2)
             // The page he's on in white, as every mark of what's current is (docs/design.md,
             // Colour: grey and white only; it was orange until 2026-11-28).
-            if i == current { Look.emphasis.setFill(); path.fill() }
+            if i == current { Ink.emphasis.setFill(); path.fill() }
             else if i < empty.count && empty[i] { UIColor.tertiaryLabel.setStroke(); path.lineWidth = 1.5; path.stroke() }
             else { UIColor.tertiaryLabel.setFill(); path.fill() }
         }

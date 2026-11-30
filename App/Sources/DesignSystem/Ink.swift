@@ -2,11 +2,19 @@ import SwiftUI
 import UIKit
 import DesignTokens
 
-/// The look's colours as the app draws them (docs/design.md, Colour): grey and white only, dark
-/// only. Their numbers are `Tone`'s, where their contrast is tested. `ink` and `ink2` take their
-/// brighter values while Increase Contrast is on. The surfaces and `faint` are iOS's own dynamic
-/// colours, at the elevated level the app sets (`WorldEditorApp.applyLook`). SwiftUI takes them
-/// as styles: `.foregroundStyle(.ink2)`.
+/// The app's one look, in grey and white only, as ChatGPT has it (Kevin, 2026-11-27: "All the
+/// mixture of cool and warm colors and random icon colors just seems unprofessional and poorly
+/// thought out"): iOS's own dark greys (the elevated ones, not black), its own text colours, and
+/// no accent colour, so nothing warm fights iOS's cool menus, keyboard and glass. Every control
+/// is white; emphasis is white too (Send a white circle), and links are underlined rather than
+/// coloured. Red only where iOS uses it, to delete. Decided from research and other apps, not by
+/// him ("experience will be [the arbiter]"). Dark only (Info.plist's UIUserInterfaceStyle).
+///
+/// These are its colours as the app draws them (docs/design.md, Colour). Their numbers are
+/// `Tone`'s, where their contrast is tested. `ink` and `ink2` take their brighter values while
+/// Increase Contrast is on. The surfaces and `faint` are iOS's own dynamic colours, at the
+/// elevated level the app sets (`WorldEditorApp.applyLook`). SwiftUI takes them as styles:
+/// `.foregroundStyle(.ink2)`.
 enum Ink {
     /// His words, and the companion's replies: a soft white that doesn't glare over a long read.
     static let ink = adaptive(.ink, increasedContrast: .increasedContrast.ink)
@@ -24,6 +32,9 @@ enum Ink {
 
     /// Behind everything on a screen.
     static let surface = UIColor.systemBackground
+    /// The ground under everything, seen only where the content slides aside to show a menu on
+    /// it (`RevealsMenus`): iOS's own black, as under a screen stepped back for a sheet.
+    static let ground = UIColor.black
     /// A raised surface: his message's bubble, a card.
     static let raised = UIColor.secondarySystemBackground
     /// What sits on a raised surface and has to stand out from it.

@@ -51,7 +51,7 @@ struct WorldMapView: View {
                 Color.clear   // until the world has been read: it's said to be empty only once it is
             }
         }
-        .lookBackground()
+        .surfaceBackground()
         .task(id: library.pages) {
             let new = WorldMap(pages: library.pages, schema: library.schema, placed: library.mapPlaces)
             map = new
@@ -143,7 +143,7 @@ struct WorldMapView: View {
             }
             Text(title)
                 .font(.authored(card.isRumour ? .subheadline : .headline))
-                .foregroundStyle(Color(Look.ink).opacity(card.isRumour ? 0.65 : 1))
+                .foregroundStyle(Color(Ink.ink).opacity(card.isRumour ? 0.65 : 1))
                 .lineLimit(2)
         }
         .padding(12)
@@ -152,7 +152,7 @@ struct WorldMapView: View {
         // ends at the card's edge, and never runs on through its name.
         .background(card.isRumour ? Color.surface : Color.raised, in: shape)
         .overlay {
-            shape.strokeBorder(new ? Color(Look.emphasis) : Color(Look.ink).opacity(card.isRumour ? 0.35 : 0.08),
+            shape.strokeBorder(new ? Color(Ink.emphasis) : Color(Ink.ink).opacity(card.isRumour ? 0.35 : 0.08),
                                style: StrokeStyle(lineWidth: new ? 1.5 : 1, dash: card.isRumour ? [4, 4] : []))
         }
         .contentShape(shape)

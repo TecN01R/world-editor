@@ -65,7 +65,7 @@ final class PageView: UIView {
 }
 
 /// The page's text view: the writing, with the title and fields above it in the reading column
-/// (`Look.column`), down the page by `PageMetrics` as where the page is read (`EntryView`). It
+/// (`Layout.column`), down the page by `PageMetrics` as where the page is read (`EntryView`). It
 /// lays them out whenever its width changes (rotation, fold), and says when the writing's lines
 /// are to be set again for it (`onReadingChange`).
 final class PageTextView: PlainPasteTextView {
@@ -166,7 +166,7 @@ final class PageTextView: PlainPasteTextView {
         #endif
         guard let title = titleView else { return }
         // The title, fields and writing share the reading column's left edge.
-        let column = Look.column(bounds.width)
+        let column = Layout.column(bounds.width)
         let side = (bounds.width - column) / 2
         title.frame = CGRect(x: side, y: PageMetrics.aboveTitle, width: column, height: title.height(in: column))
         var top = title.frame.maxY + PageMetrics.aboveWriting   // where the writing starts

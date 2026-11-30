@@ -51,12 +51,12 @@ final class FormatBar: UIView {
         }
     }
     private lazy var heightConstraint = capsule.heightAnchor.constraint(equalToConstant: barHeight)
-    /// Where the capsule may be: the page's column (`Look.column`) and, each side, as far
+    /// Where the capsule may be: the page's column (`Layout.column`) and, each side, as far
     /// again as Done's white shape is in from the capsule's end, so that shape ends on the
     /// column's edge.
     private let room = UILayoutGuide()
     private static let doneInset: CGFloat = Spacing.tight
-    private static var mostRoom: CGFloat { Look.measure + 2 * doneInset }
+    private static var mostRoom: CGFloat { Layout.measure + 2 * doneInset }
     private lazy var measure = room.widthAnchor.constraint(lessThanOrEqualToConstant: Self.mostRoom)
     private let capsule = UIVisualEffectView(effect: UIGlassEffect())
     /// The formatting, which scrolls when the column is too narrow for it.
@@ -96,7 +96,7 @@ final class FormatBar: UIView {
         ends.addArrangedSubview(focusButton)
         ends.addArrangedSubview(Self.button(symbol: Symbols.done, label: "Done", prominent: true, action: onDone))
 
-        let sides = 2 * (Look.margin - Self.doneInset)
+        let sides = 2 * (Layout.margin - Self.doneInset)
         let across = room.widthAnchor.constraint(equalTo: widthAnchor, constant: -sides)
         across.priority = .defaultHigh   // the page's width less what's kept at its sides, up to the measure
         let fit = scroll.widthAnchor.constraint(equalTo: stack.widthAnchor)

@@ -9,7 +9,7 @@ struct WorldEditorApp: App {
     @State private var router = Router()
     @Environment(\.scenePhase) private var phase
 
-    /// The look (`Look`) in what UIKit draws: the window behind everything (and, if iOS lets it,
+    /// The look (`Ink`) in what UIKit draws: the window behind everything (and, if iOS lets it,
     /// the Duo's side column), and the writing's caret and selection. What it doesn't colour (menus,
     /// alerts, iOS's own sheets) is in iOS's softer dark grey, its sheets' and popovers' own, rather
     /// than its black (Kevin, 2026-11-27: "maybe it's all the black it doesn't feel soothing or
@@ -18,8 +18,8 @@ struct WorldEditorApp: App {
         for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
             scene.traitOverrides.userInterfaceLevel = .elevated
             for window in scene.windows {
-                window.backgroundColor = Look.background
-                window.tintColor = Look.emphasis
+                window.backgroundColor = Ink.surface
+                window.tintColor = Ink.emphasis
             }
         }
     }
@@ -40,7 +40,7 @@ struct WorldEditorApp: App {
             .environment(library)
             .environment(companion)
             .environment(router)
-            .tint(.primary)   // every control white (`Look`)
+            .tint(.primary)   // every control white (`Ink`)
             .onAppear(perform: Self.applyLook)
     }
 

@@ -27,7 +27,7 @@ final class FocusViewController: UIViewController, UITextViewDelegate {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = Look.background
+        view.backgroundColor = Ink.surface
 
         view.addLayoutGuide(area)
         view.keyboardLayoutGuide.followsUndockedKeyboard = true
@@ -55,7 +55,7 @@ final class FocusViewController: UIViewController, UITextViewDelegate {
         textView.backgroundColor = .clear
         textView.textContainerInset = .zero
         textView.textContainer.lineFragmentPadding = 0
-        textView.tintColor = Look.emphasis   // white, as every control is
+        textView.tintColor = Ink.emphasis   // white, as every control is
         textView.accessibilityLabel = "Writing"
         textView.autocapitalizationType = .sentences
         textView.inlinePredictionType = .no         // ghost text would be content we didn't measure
@@ -276,15 +276,12 @@ final class FocusViewController: UIViewController, UITextViewDelegate {
     // MARK: Fitting
 
     /// New York at `size`.
-    static func font(_ size: CGFloat) -> UIFont {
-        let base = UIFont.systemFont(ofSize: size)
-        return UIFont(descriptor: base.fontDescriptor.withDesign(.serif) ?? base.fontDescriptor, size: size)
-    }
+    static func font(_ size: CGFloat) -> UIFont { .newYork(size: size) }
 
     /// Natural line spacing: TextKit's line boxes hold every glyph, so
     /// nothing clips and the measurement is the layout.
     static func attributes(_ size: CGFloat) -> [NSAttributedString.Key: Any] {
-        [.font: font(size), .foregroundColor: Look.ink]   // as in Edit mode
+        [.font: font(size), .foregroundColor: Ink.ink]   // as in Edit mode
     }
 
     /// The paragraph at `size`, styled as the text view shows it.

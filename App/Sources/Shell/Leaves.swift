@@ -136,7 +136,7 @@ struct Leaves: View {
                 if two, let landed { router.showBeside(page: landed.page) }
             }
         }
-        .lookBackground()
+        .surfaceBackground()
         // Focus mode takes the whole display, over both leaves.
         .overlay {
             if router.focus { FocusScreen().ignoresSafeArea().transition(.opacity) }
@@ -328,7 +328,7 @@ struct Leaves: View {
                 .onAppear { companion.isOpen = true }
                 .onDisappear { companion.isOpen = false }
         } else {
-            Color(Look.background)   // as the conversation's own, over the page's leaf
+            Color(Ink.surface)   // as the conversation's own, over the page's leaf
         }
     }
 }

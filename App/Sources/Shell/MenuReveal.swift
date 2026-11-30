@@ -36,7 +36,7 @@ struct RevealsMenus: ViewModifier {
         content
             // The card: the leaves' own grey from the display's top to its foot, so the strip
             // under the box goes with it, rounded.
-            .background(Color(Look.background).ignoresSafeArea(edges: .vertical))
+            .background(Color(Ink.surface).ignoresSafeArea(edges: .vertical))
             // While a menu is out, the card is put away by a tap or a swipe back. Always there,
             // taking touches only while a menu is out: made only then, it was taken away with the
             // card's return and kept taking touches until it had gone, and the first swipe after
@@ -94,8 +94,8 @@ struct RevealsMenus: ViewModifier {
     /// ground as a menu comes out.
     private func cover(_ shown: CGFloat) -> some View {
         ZStack {
-            Color(Look.background)
-            Color(Look.ground).opacity(shown)
+            Color(Ink.surface)
+            Color(Ink.ground).opacity(shown)
         }
         .ignoresSafeArea(edges: .vertical)
         .accessibilityHidden(true)
@@ -136,7 +136,7 @@ struct RevealsMenus: ViewModifier {
     /// changed).
     private func menus(_ side: Side, shown: CGFloat) -> some View {
         ZStack {
-            Color(Look.ground).opacity(shown).ignoresSafeArea()
+            Color(Ink.ground).opacity(shown).ignoresSafeArea()
             menu(.pages, drawn: side, shown: shown) { PagesDrawer(width: menuWidth) }
                 .frame(maxWidth: .infinity, alignment: .leading)
             menu(.conversations, drawn: side, shown: shown) { ConversationsDrawer(width: menuWidth) }

@@ -57,11 +57,11 @@ struct PageEditor: UIViewRepresentable {
     func makeUIView(context: Context) -> PageView {
         let tv = PageTextView(usingTextLayoutManager: true)
         tv.delegate = context.coordinator
-        tv.backgroundColor = .clear   // the page's screen shows the look's background (`lookBackground`)
+        tv.backgroundColor = .clear   // the page's screen shows the surface behind it (`surfaceBackground`)
         tv.alwaysBounceVertical = true
         tv.keyboardDismissMode = .interactive
         tv.textContainer.lineFragmentPadding = 0   // the writing lines up under the title and fields
-        tv.linkTextAttributes = Look.link
+        tv.linkTextAttributes = Layout.link
         tv.accessibilityLabel = "Writing"          // as the title's is "Title"
         tv.allowsEditingTextAttributes = true      // ⌘B, ⌘I and the Format menu
         tv.textFormattingConfiguration = RichText.formatting
@@ -407,7 +407,7 @@ struct PageEditor: UIViewRepresentable {
             let caret = tv.caretRect(for: end)
             // The page's column, from under the line at its head down to the bar, in the text
             // view's own coordinates (which scroll with it, as the caret's do).
-            let side = (tv.bounds.width - Look.column(tv.bounds.width)) / 2
+            let side = (tv.bounds.width - Layout.column(tv.bounds.width)) / 2
             let room = tv.convert(page.clearOfBar, from: page).insetBy(dx: side, dy: Spacing.gap)
             // What is left for its rows on each side of the caret's line, past its arrow.
             let under = room.maxY - caret.maxY - MentionMenu.arrow, over = caret.minY - MentionMenu.arrow - room.minY

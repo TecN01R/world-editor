@@ -60,7 +60,7 @@ struct ChangesView: View {
                     }
                 }
             }
-            .lookBackground()
+            .surfaceBackground()
             .navigationTitle("Changes")
             .navigationBarTitleDisplayMode(.inline)
             .navigationDestination(for: FieldKey.self) { FieldTimeline(key: $0) }
@@ -160,7 +160,7 @@ struct FieldTimeline: View {
         }
         .listStyle(.plain)
         .environment(\.defaultMinListRowHeight, 0)
-        .lookBackground()
+        .surfaceBackground()
         .navigationTitle(library.schema.fields.first { $0.id == key.field }?.name ?? "Field")
         .navigationSubtitle(library.pageName(key.page).inline)
         .toolbarVerticalBehavior(.disabled)   // as the Changes it's pushed from

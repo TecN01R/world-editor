@@ -1,4 +1,5 @@
 import SwiftUI
+import Synchronization
 import UIKit
 import DesignTokens
 
@@ -70,13 +71,18 @@ enum Role {
     /// The role's font at the current text size.
     var font: UIFont { font(at: nil) }
 
-    /// The role's font at the text size `traits` have; at the app's own where they're nil.
+    /// The role's font at the text size `traits` have; at the app's own where they're nil. Made
+    /// once for each role and text size (`FontCache`): it was made again at every pass of a
+    /// view, and at every frame of a page's scrolling.
     func font(at traits: UITraitCollection?) -> UIFont {
+        let size = (traits ?? UITraitCollection.current).preferredContentSizeCategory
+        if let made = FontCache.fonts.withLock({ $0[FontCache.Key(role: self, size: size)] }) { return made }
         let numbers = numbers
-        let system = UIFont.systemFont(ofSize: numbers.size, weight: numbers.weight.uiKit)
-        let newYork = numbers.face == .newYork ? system.fontDescriptor.withDesign(.serif) : nil
-        let base = newYork.map { UIFont(descriptor: $0, size: numbers.size) } ?? system
-        return UIFontMetrics(forTextStyle: numbers.scalesAs.uiKit).scaledFont(for: base, compatibleWith: traits)
+        let base = numbers.face == .newYork ? UIFont.newYork(size: numbers.size, weight: numbers.weight.uiKit)
+            : UIFont.systemFont(ofSize: numbers.size, weight: numbers.weight.uiKit)
+        let font = UIFontMetrics(forTextStyle: numbers.scalesAs.uiKit).scaledFont(for: base, compatibleWith: traits)
+        FontCache.fonts.withLock { $0[FontCache.Key(role: self, size: size)] = font }
+        return font
     }
 
     /// Baseline to baseline at the current text size (or the one `traits` have), on a whole
@@ -101,6 +107,41 @@ enum Role {
             attributes[.paragraphStyle] = paragraph
         }
         return attributes
+    }
+}
+
+/// Each role's font at each text size, once made.
+private enum FontCache {
+    struct Key: Hashable {
+        let role: Role
+        let size: UIContentSizeCategory
+    }
+    static let fonts = Mutex<[Key: UIFont]>([:])
+}
+
+// What the user writes is New York, wherever it's shown: their writing, page titles, the world's
+// name, field values. The rest of the UI is San Francisco, type and field names included
+// (CLAUDE.md, Conventions). Both scale with Dynamic Type.
+
+extension UIFont {
+    /// New York at `size` points: the one place the face is made from the system's.
+    static func newYork(size: CGFloat, weight: UIFont.Weight = .regular) -> UIFont {
+        let system = UIFont.systemFont(ofSize: size, weight: weight)
+        return system.fontDescriptor.withDesign(.serif).map { UIFont(descriptor: $0, size: size) } ?? system
+    }
+
+    /// The user's own words at a text style, in New York: at the phone's text size, or at
+    /// that of `traits` where something is held to a size of its own (a bar's words).
+    static func authored(_ style: UIFont.TextStyle, compatibleWith traits: UITraitCollection? = nil) -> UIFont {
+        let base = UIFont.preferredFont(forTextStyle: style, compatibleWith: traits)
+        return UIFont(descriptor: base.fontDescriptor.withDesign(.serif) ?? base.fontDescriptor, size: 0)
+    }
+}
+
+extension Font {
+    /// The user's own words (writing, titles, values) at a text style, in New York.
+    static func authored(_ style: Font.TextStyle) -> Font {
+        .system(style, design: .serif)
     }
 }
 

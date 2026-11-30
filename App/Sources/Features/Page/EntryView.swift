@@ -285,7 +285,7 @@ private struct PageWriting: UIViewRepresentable {
         tv.backgroundColor = .clear
         tv.textContainerInset = .zero
         tv.textContainer.lineFragmentPadding = 0   // as the editor's, on the column's edge
-        tv.linkTextAttributes = Look.link
+        tv.linkTextAttributes = Layout.link
         tv.accessibilityLabel = "Writing"
         tv.delegate = context.coordinator
         tv.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)

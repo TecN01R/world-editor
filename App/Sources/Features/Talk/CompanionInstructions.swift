@@ -32,7 +32,7 @@ struct CompanionInstructions: View {
                     Text([Companion.modelName, companion.modelVersion, Self.appVersion].compactMap { $0 }.joined(separator: " · "))
                 }
             }
-            .lookBackground()
+            .surfaceBackground()
             .navigationTitle("Companion Instructions")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

@@ -51,7 +51,7 @@ only once it's on Kevin's phone and checked, or he has answered it.
   its numbers in WriterKit's `DesignTokens`). Nothing outside it sets a font, colour,
   spacing, duration, bar or symbol of its own; `ci/lint_design.sh` fails the push.
 - Dark only (Kevin, 2026-11-27: "Let's stop offering a light mode I'll never use
-  it"): Info.plist's `UIUserInterfaceStyle` is Dark. One look (`Look`), grey and white
+  it"): Info.plist's `UIUserInterfaceStyle` is Dark. One look (`Ink`), grey and white
   only, as ChatGPT has it: iOS's own elevated greys and text colours, every control
   white, no accent colour, red only to delete ("All the mixture of cool and warm colors
   and random icon colors just seems unprofessional"). No themes. Kevin doesn't choose

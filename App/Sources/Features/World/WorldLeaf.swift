@@ -51,7 +51,7 @@ struct WorldLeaf: View {
                     .underRunningHead(depth > 0 ? name(before: depth, in: trail) : nil) {
                         withAnimation(.smooth(duration: Motion.standard)) { router.back() }
                     }
-                    .lookBackground()   // over the screen it came from
+                    .surfaceBackground()   // over the screen it came from
                     .covered(allCovered || depth != trail.count - 1)
                     .zIndex(Double(depth + 1))
                     // The screen itself, with its head, turned to or gone back from: in from the

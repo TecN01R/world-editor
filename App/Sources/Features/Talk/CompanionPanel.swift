@@ -65,7 +65,7 @@ struct CompanionPanel: View {
         .defaultScrollAnchor(.top, for: .sizeChanges)
         .scrollPosition($position)
         .scrollDismissesKeyboard(.interactively)
-        .lookBackground()
+        .surfaceBackground()
         .overlay {
             Live {   // the download's progress and the first reply redraw only this
                 if let download = companion.download {
@@ -236,7 +236,7 @@ struct CompanionPanel: View {
                     .foregroundStyle(.ink)   // brighter with Increase Contrast, as a page's words are
                     .padding(.horizontal, 14)
                     .padding(.vertical, 10)
-                    .background(Color(Look.raised), in: .rect(cornerRadius: 20))
+                    .background(Color(Ink.raised), in: .rect(cornerRadius: 20))
                     .contextMenu { copy(text) }
             }
         }
