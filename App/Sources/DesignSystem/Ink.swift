@@ -32,13 +32,13 @@ enum Ink {
 
     /// Behind everything on a screen.
     static let surface = UIColor.systemBackground
-    /// The ground under everything, seen only where the content slides aside to show a menu on
-    /// it (`RevealsMenus`): iOS's own black, as under a screen stepped back for a sheet.
-    static let ground = UIColor.black
     /// A raised surface: his message's bubble, a card.
     static let raised = UIColor.secondarySystemBackground
     /// What sits on a raised surface and has to stand out from it.
     static let raised2 = UIColor.tertiarySystemBackground
+    /// Delete: iOS's own red, the look's one colour (the controls' white had covered it on a
+    /// swipe's Delete: Kevin, 2026-11-30).
+    static let destructive = UIColor.systemRed
 
     /// `tone`, or `increasedContrast` while Increase Contrast is on in iOS's Accessibility settings.
     private static func adaptive(_ tone: Tone, increasedContrast: Tone) -> UIColor {
@@ -73,6 +73,8 @@ extension ShapeStyle where Self == Color {
     static var raised: Color { Color(uiColor: Ink.raised) }
     /// What sits on a raised surface (`Ink.raised2`).
     static var raised2: Color { Color(uiColor: Ink.raised2) }
+    /// Delete (`Ink.destructive`).
+    static var destructive: Color { Color(uiColor: Ink.destructive) }
 }
 
 extension View {

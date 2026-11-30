@@ -14,7 +14,6 @@ App/Sources/App/WorldEditorApp.swift
 App/Sources/Features/Box/Box.swift
 App/Sources/Features/Focus/FocusEditor.swift
 App/Sources/Features/Focus/FocusViewController.swift
-App/Sources/Features/Focus/ParagraphRail.swift
 App/Sources/Features/Page/FieldSheets.swift
 App/Sources/Features/Page/FieldValueView.swift
 App/Sources/Features/Page/FormatBar.swift

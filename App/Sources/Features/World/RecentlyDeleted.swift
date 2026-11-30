@@ -44,7 +44,7 @@ struct RecentlyDeleted: View {
         .contentsRow()
         // Held or swiped, the same two (Kevin, 2026-11-29: "there's no long press").
         .swipeActions {
-            Button("Delete Now", systemImage: Symbols.delete, role: .destructive) { choosing = page }
+            DeleteAction("Delete Now") { choosing = page }
             Button("Recover", systemImage: Symbols.recover) { library.recover(page.id) }
         }
         .contextMenu {

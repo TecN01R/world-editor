@@ -29,8 +29,8 @@ struct Box: View {
     @ScaledMetric(relativeTo: .body) private var height: CGFloat = Sizing.minimumTarget
 
     var body: some View {
-        // Always there, on every leaf: while the model isn't on the phone yet it still finds
-        // his pages, and Send waits for the download the conversation shows.
+        // While the model isn't on the phone yet he can type, and Send waits for the download
+        // the conversation shows.
         VStack(alignment: .leading, spacing: Spacing.gap) {
             waitingFiles
             GlassEffectContainer {
@@ -39,7 +39,7 @@ struct Box: View {
                     field
                     last
                 }
-                .animation(.smooth(duration: Motion.quick), value: hasSomething)   // Send whitens smoothly, rather than at once
+                .animation(.smooth(duration: Motion.quick), value: canSend)   // Send whitens smoothly, rather than at once
             }
         }
         .alert("Couldn\u{2019}t Attach the File", isPresented: Binding { unreadable != nil } set: { if !$0 { unreadable = nil } }) {
@@ -54,13 +54,6 @@ struct Box: View {
     /// The model is on the phone.
     private var ready: Bool { companion.download == nil && companion.state != .downloadPaused && !companion.needsDownload }
 
-    /// How big the two round buttons are: the row's height, but no more than a quarter over a
-    /// touch target. At the accessibility text sizes they stop there, as a bar's buttons do
-    /// (the field's own text goes on growing), so the field keeps its room: at 80 pt each they
-    /// left it "Say or a…" (review of the first render, 2026-11-28).
-    private var round: CGFloat { min(height, Sizing.largestBarButton) }
-
-    /// What the conversation is about: the world as a whole (a stand-in page, `Library.worldSubject`).
     /// Which conversation it sends to.
     let about: Talk
 
@@ -84,20 +77,16 @@ struct Box: View {
             .accessibilityLabel("Message")   // the placeholder alone gives VoiceOver no name for it
     }
 
-    /// Send, at the row's end: white with a dark arrow once it can send, as ChatGPT's Send;
-    /// until then plain glass with a faint arrow, as the other round button is. (Dimming the
-    /// white one didn't show: the glass was as bright at 40%; second render, 2026-11-28.)
+    /// Send, at the row's end: iOS's prominent glass, white as every control is, once it can
+    /// send, as ChatGPT's Send; until then iOS's own disabled look.
     private var last: some View {
-        Button(action: send) {
-            Image(systemName: Symbols.send)
-                .fontWeight(.semibold)
-                .foregroundStyle(canSend ? AnyShapeStyle(.surface) : AnyShapeStyle(.faint))
-                .frame(width: round, height: round)
-        }
-        .glassEffect(canSend ? .regular.tint(.emphasis).interactive() : .regular, in: .circle)
-        .accessibilityLabel("Send")
-        .accessibilityShowsLargeContentViewer { Label("Send", systemImage: Symbols.send) }
-        .disabled(!canSend)
+        Button("Send", systemImage: Symbols.send, action: send)
+            .labelStyle(.iconOnly)
+            .fontWeight(.semibold)
+            .buttonStyle(.glassProminent)
+            .buttonBorderShape(.circle)
+            .controlSize(.large)
+            .disabled(!canSend)
     }
 
     /// Its reply is waiting for an answer, or nothing has been said yet (the author may begin).
@@ -142,11 +131,10 @@ struct Box: View {
         } label: {
             Label("Attach", systemImage: Symbols.add)
                 .labelStyle(.iconOnly)
-                .frame(width: round, height: round)
-                .contentShape(.circle)
         }
-        .glassEffect(.regular.interactive(), in: .circle)
-        .tint(.primary)
+        .buttonStyle(.glass)   // iOS's own (Kevin, 2026-11-30: "should go back to stock Liquid Glass")
+        .buttonBorderShape(.circle)
+        .controlSize(.large)
         .accessibilityHint("A picture or a file, for the companion to see or read")
         .fileImporter(isPresented: $attaching, allowedContentTypes: AttachedFile.types,
                       allowsMultipleSelection: true, onCompletion: attach)
@@ -228,19 +216,18 @@ struct Box: View {
     private func withMessage(_ page: WriterCore.Document) -> some View {
         let leftOut = companion.leavesOutInView
         return Button { companion.leavesOutInView.toggle() } label: {
-            waiting {
-                Image(systemName: leftOut ? Symbols.leftOut : Symbols.withMessage)
-                    .foregroundStyle(.faint)
+            Label {
                 Text(Typeset.printed(page.displayName))
                     .role(.chip)
                     .strikethrough(leftOut, color: .ink2)
                     .lineLimit(1)
                     .truncationMode(.tail)
-                    .frame(maxWidth: Self.longestChip, alignment: .leading)   // a long title cut short, in the box's row
+                    .frame(maxWidth: Self.longestChip, alignment: .leading)   // a long title cut short
+            } icon: {
+                Image(systemName: leftOut ? Symbols.leftOut : Symbols.withMessage)
             }
-            .frame(minHeight: Sizing.minimumTarget)   // a touch target tall
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.glass)   // iOS's own
         .accessibilityLabel("Goes with your message: \(page.displayName)")
         .accessibilityValue(leftOut ? "Left out" : "Included")
         .accessibilityHint(leftOut ? "Sends it with your next message" : "Leaves it out of your next message")

@@ -358,7 +358,7 @@ struct CompanionPanel: View {
             ContentUnavailableView {
                 Label("Download Paused", systemImage: Symbols.download)
             } description: {
-                Text("The connection dropped. It picks up where it left off.").role(.body)
+                Text("The connection dropped. It picks up where it left off.")
             } actions: { resumeDownload }
         case .failed:
             ContentUnavailableView {
@@ -368,7 +368,7 @@ struct CompanionPanel: View {
             ContentUnavailableView {
                 Label("Companion Unavailable", systemImage: Symbols.talk)
             } description: {
-                Text(reason).role(.body)
+                Text(reason)
             }
         case .thinking:
             if partialReply == nil, partialReasoning == nil {   // then its thoughts and words appear in the conversation
@@ -431,9 +431,8 @@ struct CompanionPanel: View {
         return reasoning
     }
 
-    /// What it thought before a reply: collapsed, like the AI apps' "Thinking" (iOS's
-    /// disclosure group, drawn as the other notes under a reply are: `NoteDisclosure`); open
-    /// it to read the reasoning.
+    /// What it thought before a reply: collapsed, like the AI apps' "Thinking", in iOS's own
+    /// disclosure group; open it to read the reasoning.
     private func reasoning(_ text: String, done: Bool) -> some View {
         DisclosureGroup {
             Text(text)
@@ -443,7 +442,6 @@ struct CompanionPanel: View {
             note(Text(done ? "Thought" : "Thinking…"), systemImage: Symbols.thought)
                 .symbolEffect(.pulse, options: .repeating, isActive: !done)
         }
-        .disclosureGroupStyle(NoteDisclosure())
     }
 
     /// The reply so far, once it has any words.
@@ -509,19 +507,13 @@ struct CompanionPanel: View {
         ContentUnavailableView {
             Label("Downloading the Companion", systemImage: Symbols.download)
         } description: {
-            Text("A one-time download. It keeps going if you leave the app.").role(.body)
+            Text("A one-time download. It keeps going if you leave the app.")
         } actions: {
-            // The bar, with Foundation's sizes and time left centred under it, as
-            // the title and description above are (a stock ProgressView's own
-            // value line always starts at the bar's left edge). The bar keeps one
-            // width while the line under it changes (Kevin, 2026-11-24: it grew and
-            // shrank with the text), and the digits keep theirs.
-            VStack(spacing: 8) {
-                ProgressView(value: Double(download.done), total: Double(max(download.total, 1)))
-                Text(download.detail)
-                    .monospacedDigit()
-                    .role(.note)
-                    .multilineTextAlignment(.center)
+            // iOS's own bar, with Foundation's sizes and time left as its value.
+            ProgressView(value: Double(download.done), total: Double(max(download.total, 1))) {
+                EmptyView()
+            } currentValueLabel: {
+                Text(download.detail).monospacedDigit()
             }
             .frame(minWidth: 0, idealWidth: 280, maxWidth: 280)
         }
@@ -543,34 +535,5 @@ struct CompanionPanel: View {
 
     private func scrollToEnd() {
         withAnimation { position.scrollTo(edge: .bottom) }
-    }
-}
-
-/// A note under a reply that opens to show more, as the companion's thought does: iOS's
-/// disclosure group, drawn as the notes are. The arrow that says it opens stands beside the
-/// note's words, faint and at their size, and points down while it is open. (iOS's own stands
-/// at the row's far edge in the controls' white, heavier than the note it belongs to; review,
-/// 2026-11-28.) The whole row opens and closes it, as iOS's does, and VoiceOver hears which
-/// it is.
-private struct NoteDisclosure: DisclosureGroupStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Button {
-                withAnimation(.smooth(duration: Motion.standard)) { configuration.isExpanded.toggle() }
-            } label: {
-                HStack(spacing: Spacing.tight) {
-                    configuration.label
-                    Image(systemName: configuration.isExpanded ? Symbols.opened : Symbols.opens)
-                        .foregroundStyle(.faint)
-                        .accessibilityHidden(true)
-                }
-                .role(.note)   // the arrow at the note's size
-                .frame(maxWidth: .infinity, minHeight: Sizing.minimumTarget, alignment: .leading)   // a touch target tall
-                .contentShape(.rect)
-            }
-            .buttonStyle(.plain)   // the note keeps its own colours
-            .accessibilityValue(configuration.isExpanded ? "Expanded" : "Collapsed")
-            if configuration.isExpanded { configuration.content }
-        }
     }
 }

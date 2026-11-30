@@ -1,8 +1,7 @@
 import SwiftUI
-import DesignTokens
 
-/// What a screen says while it has nothing to show (docs/design.md, Names): what's missing, and
-/// how it fills, which is by talking. The app's own words, centred where the content will be.
+/// What a screen says when there's nothing in it yet: iOS's own empty state, naming what's
+/// missing ("No Pages Yet") and how it fills (docs/design.md, Names).
 struct EmptyState: View {
     /// What's missing: "No Pages Yet".
     let missing: String
@@ -10,14 +9,6 @@ struct EmptyState: View {
     let fills: String
 
     var body: some View {
-        VStack(spacing: Spacing.gap) {
-            Text(missing)
-                .role(.heading)
-                .accessibilityAddTraits(.isHeader)
-            Text(fills)
-                .role(.body)
-        }
-        .multilineTextAlignment(.center)
-        .frame(maxWidth: .infinity)
+        ContentUnavailableView { Text(missing) } description: { Text(fills) }
     }
 }

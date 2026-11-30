@@ -69,7 +69,7 @@ struct Sidebar: View {
         }
         .tag(Navigation.Space.conversation(talk.page))
         .swipeActions {
-            Button("Delete", systemImage: Symbols.delete, role: .destructive) { deleting = talk }
+            DeleteAction { deleting = talk }
         }
         .contextMenu {
             Button("Rename\u{2026}", systemImage: Symbols.rename) {

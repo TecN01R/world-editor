@@ -73,10 +73,8 @@ final class FocusViewController: UIViewController, UITextViewDelegate {
         rail.alpha = Self.railResting
         view.addSubview(rail)
         NSLayoutConstraint.activate([
-            // Its touch area ends at the display's edge; the dots stand `ParagraphRail.fromEdge` in from it.
             rail.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             rail.centerYAnchor.constraint(equalTo: area.centerYAnchor),
-            rail.widthAnchor.constraint(equalToConstant: 32),
             rail.heightAnchor.constraint(lessThanOrEqualTo: area.heightAnchor, multiplier: 0.7),
         ])
 
