@@ -105,7 +105,7 @@ struct Leaves: View {
                         .frame(maxWidth: .infinity, alignment: .trailing)
                 }
             }
-            // The menus, revealed by the content shrinking aside, and the clock's column covered
+            // The menus, revealed by the content sliding aside, and the clock's column covered
             // over the leaf not in front, which lies past the side (`RevealsMenus`).
             .modifier(RevealsMenus(swipe: swipe, across: across, pagesWidth: pagesWidth,
                                    conversationsWidth: conversationsWidth, beside: display.safeAreaInsets))

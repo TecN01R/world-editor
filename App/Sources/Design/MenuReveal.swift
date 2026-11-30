@@ -114,18 +114,17 @@ struct Turned: ViewModifier {
     func body(content: Content) -> some View { content.offset(x: at + swipe.turn).scrollDisabled(swipe.moving) }
 }
 
-/// The menus revealed by the content shrinking aside (docs/design.md, The two leaves; Kevin,
-/// 2026-11-29: "the content sort of shrinks down and the menus reveal themselves", with a
-/// picture of a scale-down drawer): the content, both leaves and the box, shrinks a little into a
-/// rounded card that slides right to show all his pages on the ground at the left, or left to
-/// show his conversations at the right, following the finger while pulled. The card is the
-/// content as it is, only smaller, in the device's shape, nothing laid out again; it stops at the
-/// menu's edge and its far side runs off the display by about half (`width(across:beside:)`;
-/// Kevin, 2026-11-30: "the content should retain its shape and the far edge away from the drawer
-/// should continue off screen like 1/2 the screen. And device dependent on shape"; the whole
-/// content shrunk to fit beside the menu, a third of its size folded, was "Ew wtf is this"). A
-/// tap on the card, or a swipe back, brings it home. While a menu is out, the card is out of
-/// VoiceOver's way.
+/// The menus revealed by the content sliding aside (docs/design.md, The two leaves): the
+/// content, both leaves and the box, as it is, from the display's top to its foot, slides right
+/// to show all his pages on the ground at the left, or left to show his conversations at the
+/// right, following the finger while pulled. Nothing about it changes but where it is and its
+/// corners, the curve of the display's own (`DisplayShape`), so it reads as the screen itself
+/// moved aside (Kevin, 2026-11-30: "no margin at the top or the bottom, no zoom out, just the
+/// outer curve ok? So it looks like the curve of the duo screen"; shrunk to 82%, then to 85%,
+/// it read as a window cut from the content). It stops at the menu's edge, its far side off the
+/// display, as the device is shaped (`width(across:beside:)`; Kevin: "the far edge away from the
+/// drawer should continue off screen like 1/2 the screen. And device dependent on shape"). A tap
+/// on it, or a swipe back, brings it home. While a menu is out, it is out of VoiceOver's way.
 struct RevealsMenus: ViewModifier {
     @Environment(Router.self) private var router
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -167,18 +166,18 @@ struct RevealsMenus: ViewModifier {
                     .gesture(swipeBack(width: width))
                     .allowsHitTesting(router.drawer != nil)
             }
-            // Rounded from the display's top to its foot, as a card. A mask, not a clip of the
-            // view's shape: a clip cut it square at what iOS keeps at the top and foot, flat
-            // across under the clock's line and the box (Kevin's screenshot, 2026-11-29: "Can
-            // you polish the way all of this looks?"). Its corners don't grow as it shrinks: a
-            // mask that changed had the whole card drawn again at every frame (Kevin: "There's
-            // some lag when it zooms out"). At rest they're unseen, the leaves' grey under them.
+            // Rounded from the display's top to its foot with the display's own curve. A mask,
+            // not a clip of the view's shape: a clip cut it square at what iOS keeps at the top
+            // and foot, flat across under the clock's line and the box (Kevin's screenshot,
+            // 2026-11-29: "Can you polish the way all of this looks?"). Its corners never change
+            // as it moves: a mask that changed had the whole card drawn again at every frame
+            // (Kevin: "There's some lag when it zooms out"). At rest they're unseen, on the
+            // display's own corners or with the leaves' grey under them.
             .mask {
-                RoundedRectangle(cornerRadius: Radius.sheet, style: .continuous)
+                RoundedRectangle(cornerRadius: DisplayShape.shared.corner, style: .continuous)
                     .ignoresSafeArea(edges: .vertical)
             }
-            .scaleEffect(1 - Self.shrinks * shown)
-            .offset(x: side.sign * shown * (width - across * Self.shrinks / 2))   // to the menu's edge
+            .offset(x: side.sign * shown * width)   // to the menu's edge
             // Cut where the content ends, as at the display's edge: slid right, the card went on
             // under the Duo's column, its clock and buttons over the page (Kevin's screenshot,
             // 2026-11-29: "Does this look professional or sloppy to you"). The column covered,
@@ -188,6 +187,7 @@ struct RevealsMenus: ViewModifier {
             .overlay(alignment: .leading) { cover(shown).frame(width: beside.leading).offset(x: -beside.leading) }
             .accessibilityHidden(router.drawer != nil)
             .background { menus(side, shown: shown) }
+            .background { DisplayShape.Probe().ignoresSafeArea() }   // over the whole display
             .onChange(of: side) { _, side in last = side }
             .onChange(of: router.drawer) { _, drawer in   // TRIAL
                 meter.measure(drawer == .pages ? "pages out" : drawer == .conversations ? "conversations out" : "menu back",
@@ -312,24 +312,19 @@ struct RevealsMenus: ViewModifier {
         }
     }
 
-    /// Slides and shrinks, or with Reduce Motion is there at once.
+    /// Slides, or with Reduce Motion is there at once.
     private var motion: Animation? { reduceMotion ? nil : .spring(Settle.spring) }
 
     /// The menu on `side`; at rest, either.
     private func menuWidth(_ side: Side) -> CGFloat { side == .conversations ? conversationsWidth : pagesWidth }
 
-    /// How wide a menu is: what the card leaves beside it, its far side off the display by about
-    /// half, as the device is shaped. Where both leaves show, `leaf` is the width of the one
-    /// beside the menu, whole in the card, the other off the display; folded, half the card is in
-    /// view, or as much as the menu's title leaves (at two thirds of a leaf, a third of the card
-    /// showed; at a quarter of one, the menu was chopped words).
+    /// How wide a menu is: what the content leaves beside it, slid aside with its far side off
+    /// the display, as the device is shaped. Where both leaves show, `leaf` is the width of the
+    /// one beside the menu, whole, the other off the display; folded, half the leaf is in view,
+    /// or as much as the menu's title leaves (at a quarter of a leaf, the menu was chopped words).
     static func width(across: CGFloat, beside leaf: CGFloat?) -> CGFloat {
-        max(across - (leaf ?? across / 2) * (1 - shrinks), narrowest)
+        max(across - (leaf ?? across / 2), narrowest)
     }
-
-    /// How much the content shrinks to show a menu, to 85%: a little, so it is still the page or
-    /// the conversation set aside (Kevin, 2026-11-30: "just scaled slightly down").
-    private static let shrinks: CGFloat = 0.15
     /// How long the card takes to come home, with room to spare, in seconds: twice the spring's.
     private static let homeTime = 2 * Motion.standard
     /// The longest a pull is held at the display's full rate, in seconds, should its end be lost.

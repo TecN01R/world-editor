@@ -2,11 +2,11 @@ import SwiftUI
 import DesignTokens
 import WriterCore
 
-/// A menu revealed by the content shrinking aside (`Leaves`), lying on the ground under it: all
-/// his pages at the left, all his conversations at the right, each the same (Kevin,
+/// A menu revealed by the content sliding aside (`RevealsMenus`), lying on the ground under it:
+/// all his pages at the left, all his conversations at the right, each the same (Kevin,
 /// 2026-11-29: "Both can be managed the same way"; "the content sort of shrinks down and the
-/// menus reveal themselves"). Only its column of rows: the shrinking, the ground, and putting
-/// it away by a tap on the content or a swipe back are `Leaves`'. While it's out, it is all
+/// menus reveal themselves"). Only its column of rows: the sliding, the ground, and putting it
+/// away by a tap on the content or a swipe back are `RevealsMenus`'. While it's out, it is all
 /// VoiceOver reads, and VoiceOver's gesture for going back puts it away.
 struct SideDrawer<Content: View>: View {
     @Environment(Router.self) private var router
