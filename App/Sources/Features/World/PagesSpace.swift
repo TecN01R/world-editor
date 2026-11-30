@@ -4,12 +4,11 @@ import WriterCore
 
 /// Pages (docs/design.md, Pages and a page), as Claude's Artifacts and ChatGPT's Space: tabs
 /// across the top, All and one for each kind; every page as a card, the one most lately added to
-/// first; a search field at the foot. A card opens its page, pushed.
+/// first. A card opens its page, pushed. (Search is the sidebar's.)
 struct PagesSpace: View {
     @Environment(Library.self) private var library
     @Environment(Companion.self) private var companion
     @Environment(Navigator.self) private var navigator
-    @State private var query = ""
     @State private var renaming: PageType?
     @State private var deleting: PageType?
     @State private var newName = ""
@@ -21,8 +20,7 @@ struct PagesSpace: View {
         let contents = WorldContents(pages: library.pagesAtRest, schema: library.schema, grown: grown)
         let kinds = contents.sections.compactMap(\.kind)
         let kind = kinds.first { $0.id == navigator.kind }
-        let pages = (kind.flatMap { k in contents.sections.first { $0.kind?.id == k.id }?.pages } ?? contents.latestFirst)
-            .filter { query.isEmpty || $0.heading.localizedStandardContains(query) || $0.preview.localizedStandardContains(query) }
+        let pages = kind.flatMap { k in contents.sections.first { $0.kind?.id == k.id }?.pages } ?? contents.latestFirst
         ScrollView {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: PageCard.narrowest), spacing: Spacing.gap)], spacing: Spacing.gap) {
                 ForEach(pages) { card($0) }
@@ -33,16 +31,12 @@ struct PagesSpace: View {
             if contents.latestFirst.isEmpty {
                 EmptyState(missing: "No Pages Yet", fills: "They are made from what you say in the conversation.")
                     .readingColumn()
-            } else if pages.isEmpty, !query.isEmpty {
-                ContentUnavailableView.search(text: query)
             }
         }
         .safeAreaBar(edge: .top) {
             if !kinds.isEmpty { tabs(kinds) }
         }
         .navigationTitle("Pages")
-        .searchable(text: $query, prompt: "Pages")
-        .searchToolbarBehavior(.minimize)   // iOS's search button, as the sidebar's
         .toolbar { bar(kind) }
         .renameAlert("Rename Type", presenting: $renaming, name: $newName) { kind, typed in
             let name = typed.trimmingCharacters(in: .whitespaces)

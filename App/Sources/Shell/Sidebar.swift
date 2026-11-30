@@ -39,11 +39,10 @@ struct Sidebar: View {
             WorldMenu(renamingWorld: $renamingWorld, deletingWorld: $deletingWorld,
                       worldName: $worldName, worldError: $worldError)
         }
-        // iOS's search button, which opens the field (on the Duo, in the side column), as
-        // Claude's and ChatGPT's (Kevin, 2026-11-30: "Why no search button that makes the
-        // search appear?"); left to iOS without it, the field hid until the list was pulled down.
-        .searchable(text: $query, prompt: "Pages and Conversations")
-        .searchToolbarBehavior(.minimize)
+        // iOS's own search field, in the sidebar, as Notes and Mail have it (Kevin, 2026-11-30:
+        // "Shouldn't the search be in the sidebar like wtf this is basic iOS stuff"). It finds
+        // pages and conversations both.
+        .searchable(text: $query, placement: .sidebar, prompt: "Pages and Conversations")
         .toolbar {
             ToolbarItem(placement: .bottomBar) {
                 Button("New Conversation", systemImage: Symbols.newConversation) {
