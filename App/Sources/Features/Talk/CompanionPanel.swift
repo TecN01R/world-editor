@@ -113,10 +113,12 @@ struct CompanionPanel: View {
     }
 
     /// The companion's words: plain text across the reading column, as ChatGPT and Claude show replies, at
-    /// reading size and not dimmed, so a long one reads comfortably.
+    /// reading size and not dimmed, so a long one reads comfortably: the reply role (docs/design.md,
+    /// `ui.reply`, 17 on 24 lines), which it never had until the rebuild (it took the body text's
+    /// 22), in ink, brighter with Increase Contrast as a page's words are.
     private func words(_ text: String) -> some View {
         Text(Self.markdown(text))
-            .foregroundStyle(.ink)   // brighter with Increase Contrast, as a page's words are
+            .role(.reply)
             .frame(maxWidth: .infinity, alignment: .leading)
     }
 

@@ -48,7 +48,13 @@ off until a paid team; ChatGPTExport stays (Install 3 reads his export).
       Repo: autodeploy gone (it installed every commit CI passed), the review gate gone (the phone
       script runs the design lint itself), the unused `swipe:` of the renders, `docs/handoff.md`
       (from 2026-11-21, contradicting CLAUDE.md); CI now builds eval's parity check
-- [ ] M2, files in their places and one design system; the lint over all the app's code
+- [ ] M2, files in their places and one design system; the lint over all the app's code. Done: the
+      folders (App, Model, Navigation, DesignSystem, Shell, Features, Debug); the biggest files
+      split along their types; Look and Typography folded into Ink, Layout and Type, fonts made
+      once (Focus mode and Connections now follow Increase Contrast); one sheet bar and one rename
+      alert; every symbol named; the lint over everything but the design system and the debug
+      scenes, with its holes closed and a 400-line limit. One visible change, from the spec: the
+      companion's replies set as `ui.reply`, 24-pt lines where they had 22
 - [ ] M3, storage and state (install B): Spotlight results open their page (today they open
       nothing); Undo of placed words that never depends on guessed paragraph ids; one place that
       saves, off the main thread; a keystroke redraws only that page
