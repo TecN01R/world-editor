@@ -9,6 +9,7 @@ import WriterCore
 struct PageScreen: View {
     @Environment(Library.self) private var library
     @Environment(Navigator.self) private var navigator
+    @Environment(\.horizontalSizeClass) private var width
     let page: UUID
     /// Beside a conversation (the inspector), not pushed over a space.
     var beside = false
@@ -43,6 +44,7 @@ struct PageScreen: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .surfaceBackground()
         .toolbar { bar }
+        .besideBar(folded: beside && width == .compact)
         // Back from Focus mode the keyboard is in the writing, wherever Edit began.
         .onChange(of: navigator.focus, initial: true) { _, focus in
             if focus { start = .writing }

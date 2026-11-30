@@ -19,6 +19,13 @@ extension View {
         presentationDetents([.large])
     }
 
+    /// The bar of what's beside: folded, where it's a sheet, across the sheet's top, as a sheet's
+    /// is (in the Duo's column, the sheet covered it: render of 2026-11-30); unfolded, in the
+    /// column beside it, as every bar is.
+    func besideBar(folded: Bool) -> some View {
+        toolbarVerticalBehavior(folded ? .disabled : .automatic)
+    }
+
     private func sheetBar() -> some View {
         navigationBarTitleDisplayMode(.inline)
             .toolbarVerticalBehavior(.disabled)

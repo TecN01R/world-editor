@@ -29,12 +29,11 @@ struct AppShell: View {
             Sidebar()
         } detail: {
             NavigationStack(path: $navigator.path) {
-                space
+                // The page beside belongs to the conversation in front: the world's, at the
+                // stack's root, or a page's own, pushed. (On the stack itself it showed only
+                // beside the root: render of 2026-11-30.)
+                withBeside(space, when: navigator.path.isEmpty)
                     .navigationDestination(for: Navigation.Route.self, destination: screen)
-            }
-            .inspector(isPresented: $navigator.besideShown) {
-                beside
-                    .besideSheet()
             }
         }
         .navigationSplitViewStyle(.balanced)
@@ -139,12 +138,16 @@ struct AppShell: View {
         switch route {
         case .page(let id): PageScreen(page: id)
         case .recentlyDeleted: RecentlyDeleted()
-        case .talk(let page): ConversationScreen(about: .page(page))
+        case .talk(let page): withBeside(ConversationScreen(about: .page(page)), when: navigator.navigation.talkingAbout == page)
         }
     }
 
-    /// The page beside the conversation.
-    @ViewBuilder private var beside: some View {
-        if case .pages(let trail)? = navigator.navigation.beside { PageBeside(first: trail[0]) }
+    /// `conversation` with the page beside it, in the inspector, while it's the screen in front.
+    private func withBeside(_ conversation: some View, when inFront: Bool) -> some View {
+        conversation.inspector(isPresented: Binding { inFront && navigator.besideShown } set: { if !$0 { navigator.closeBeside() } }) {
+            if case .pages(let trail)? = navigator.navigation.beside {
+                PageBeside(first: trail[0]).besideSheet()
+            }
+        }
     }
 }
