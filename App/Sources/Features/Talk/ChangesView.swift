@@ -73,7 +73,7 @@ struct ChangesView: View {
             .toolbarVerticalBehavior(.disabled)   // its bar across the top, not in the folded Duo's side column
         }
         #if DEBUG
-        .sceneShows(.fieldTimeline) { path = [LaunchScene.timeline] }   // a scene's (Scenes/)
+        .sceneShows(.fieldTimeline) { path = [LaunchScene.timeline] }   // a scene's (Debug/Scenes/)
         #endif
     }
 

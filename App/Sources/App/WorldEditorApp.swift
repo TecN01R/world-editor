@@ -27,7 +27,7 @@ struct WorldEditorApp: App {
     private var root: some View {
         Leaves()
             #if DEBUG
-            .sceneDirector()   // a scene's set-up after launch (Scenes/), inside the environment it reads
+            .sceneDirector()   // a scene's set-up after launch (Debug/Scenes/), inside the environment it reads
             #endif
             // A link to a page (`RichText.url`) in SwiftUI's text turns World to it. Within World
             // a name is followed instead, so Back retraces the way (`WorldLeaf`); the text views'
@@ -365,7 +365,7 @@ final class Library {
         conversationsDirectory.flatMap { try? ConversationStore(directory: $0) }
     }
 
-    /// The author's worlds, in Application Support; a scene's own (Scenes/), in a debug build in
+    /// The author's worlds, in Application Support; a scene's own (Debug/Scenes/), in a debug build in
     /// the simulator.
     convenience init() {
         #if DEBUG

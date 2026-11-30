@@ -3,17 +3,21 @@
 # none left; the list only shrinks.
 # On 2026-11-28 RootView.swift and Drawer.swift were split and their findings went with the code;
 # both are gone since the two leaves took the old shell's place (Design/Leaves.swift).
-App/Sources/AttachedPicture.swift
-App/Sources/ChangesView.swift
-App/Sources/CompanionInstructions.swift
-App/Sources/CompanionPanel.swift
-App/Sources/FocusEditor.swift
-App/Sources/Look.swift
-App/Sources/MentionMenu.swift
-App/Sources/PageEditor.swift
-App/Sources/PageFields.swift
-App/Sources/RichText.swift
-App/Sources/Typography.swift
-App/Sources/WorldEditorApp.swift
-App/Sources/WorldMapView.swift
-App/Sources/WorldMenu.swift
+# On 2026-11-30 the design system became App/Sources/DesignSystem/ and the shell and features
+# left the old Design/ folder, which the lint skipped: Box.swift and ColumnBar.swift came
+# under it then, with findings (the box's glass and type, the column's toolbar items), to move
+# into the design system's components as the rebuild goes on (docs/todo.md, M2).
+App/Sources/App/WorldEditorApp.swift
+App/Sources/Features/Box/Box.swift
+App/Sources/Features/Focus/FocusEditor.swift
+App/Sources/Features/Page/MentionMenu.swift
+App/Sources/Features/Page/PageEditor.swift
+App/Sources/Features/Page/PageFields.swift
+App/Sources/Features/Page/RichText.swift
+App/Sources/Features/Talk/AttachedPicture.swift
+App/Sources/Features/Talk/ChangesView.swift
+App/Sources/Features/Talk/CompanionInstructions.swift
+App/Sources/Features/Talk/CompanionPanel.swift
+App/Sources/Features/World/WorldMapView.swift
+App/Sources/Shell/ColumnBar.swift
+App/Sources/Shell/Drawers/WorldMenu.swift

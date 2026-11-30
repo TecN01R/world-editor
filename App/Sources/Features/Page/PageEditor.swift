@@ -980,7 +980,7 @@ final class PageTextView: PlainPasteTextView {
     override func layoutSubviews() {
         super.layoutSubviews()
         #if DEBUG
-        SceneMetrics.report(self, as: .writing)   // measured in a scene (Scenes/)
+        SceneMetrics.report(self, as: .writing)   // measured in a scene (Debug/Scenes/)
         #endif
         guard let title = titleView else { return }
         // The title, fields and writing share the reading column's left edge.

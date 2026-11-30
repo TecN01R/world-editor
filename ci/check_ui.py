@@ -22,7 +22,7 @@ docs/design-review.md's:
     16  read, no line of the writing begins with a dash (print keeps it with the word before)
     17  read and edited, a page's title and kind sit within 1 pt, and its lines break alike
 
-Rules 13 to 17 read what the app measured of the page (App/Sources/Scenes/SceneMetrics.swift);
+Rules 13 to 17 read what the app measured of the page (App/Sources/Debug/Scenes/SceneMetrics.swift);
 a scene without those measurements is left out of them. Rule 13 also reads the screenshot
 (<trees>/../<pose>/<scene>.jpg, with ImageMagick), where both are there: what the app says of
 its own layout isn't proof of what it drew.

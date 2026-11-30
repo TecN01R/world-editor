@@ -15,7 +15,7 @@
 # should exist, so a missing one is noticed).
 #
 # A shot is taken when the app says its scene is on screen (it makes Documents/scene-ready in
-# its data container, App/Sources/Scenes/SceneStage.swift), or else when the screen has
+# its data container, App/Sources/Debug/Scenes/SceneStage.swift), or else when the screen has
 # stopped changing; never after a fixed wait: on a busy runner the app can take longer than
 # any fixed wait to draw its first frame, and the shot was then of the black launch screen
 # (2026-11-27: five of eight). Each shot's .settle file says which way it settled.

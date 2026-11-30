@@ -47,7 +47,7 @@ struct PageFields: View {
                 if let type {
                     Text(type.name)
                         #if DEBUG
-                        .sceneMeasuresKind()   // measured in a scene (Scenes/)
+                        .sceneMeasuresKind()   // measured in a scene (Debug/Scenes/)
                         #endif
                 } else {
                     Label("Add Type", systemImage: Symbols.kind)

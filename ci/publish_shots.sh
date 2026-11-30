@@ -8,7 +8,7 @@
 #                          margins, headings and rows should show on every one
 #   trees/<pose>/<scene>.json  each screen's accessibility tree (what ci/check_ui.py read)
 #   trees/<pose>/<scene>.metrics.json  the page's title, kind and writing, measured by the app
-#                          (App/Sources/Scenes/SceneMetrics.swift; ci/check_ui.py reads them too)
+#                          (App/Sources/Debug/Scenes/SceneMetrics.swift; ci/check_ui.py reads them too)
 #   checks.txt             what the checks found
 #   missing.txt            shots that should exist and don't (empty when all are there)
 #

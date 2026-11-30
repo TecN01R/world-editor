@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # The design lint (docs/design.md): a screen is built only from the design system in
-# App/Sources/Design/, so nothing outside it sets a font, colour, spacing, duration, bar
-# or symbol of its own. Runs on every push (the Linux job) and before every install
+# App/Sources/DesignSystem/, so nothing outside it sets a font, colour, spacing, duration,
+# bar or symbol of its own: not the shell, the features, the companion's code or the app.
+# Only the debug scenes (App/Sources/Debug/) are left out. Runs on every push (the Linux job) and before every install
 # (scripts/run-on-phone.sh).
 #
 # - ci/design-lint-baseline.txt lists the files not yet moved onto the design system;
@@ -55,7 +56,7 @@ findings() {
 }
 
 mapfile -t FILES < <(find "$SOURCES" -name '*.swift' \
-  -not -path "$SOURCES/Design/*" -not -path "$SOURCES/Scenes/*" -not -path "$SOURCES/AI/*" | sort)
+  -not -path "$SOURCES/DesignSystem/*" -not -path "$SOURCES/Debug/*" | sort)
 mapfile -t LISTED < <(grep -vE '^\s*(#|$)' "$BASELINE" 2>/dev/null || true)
 listed() { local f; for f in "${LISTED[@]}"; do [ "$f" = "$1" ] && return 0; done; return 1; }
 

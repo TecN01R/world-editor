@@ -48,7 +48,7 @@ struct EntryView: View {
                     Text(type.name)
                         .role(.label)
                         #if DEBUG
-                        .sceneMeasuresKind()   // measured in a scene (Scenes/)
+                        .sceneMeasuresKind()   // measured in a scene (Debug/Scenes/)
                         #endif
                         .pageKindLine()
                 } else {
@@ -456,7 +456,7 @@ final class ReadingTextView: UITextView {
     override func layoutSubviews() {
         super.layoutSubviews()
         #if DEBUG
-        SceneMetrics.report(self, as: .writing)   // measured in a scene (Scenes/)
+        SceneMetrics.report(self, as: .writing)   // measured in a scene (Debug/Scenes/)
         #endif
         // Laid out in a column, or on a screen, it wasn't last measured for: set for this one,
         // and measured again.

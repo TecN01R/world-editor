@@ -22,7 +22,7 @@ else
   added=$(git diff --name-only --diff-filter=ADR "$before" "$after")
   has() { grep -qE "$1" && echo true || echo false; }
   out "changed=$(echo "$files" | has '^(App/|ci/|\.github/workflows/|project\.yml|Package\.swift|Packages/WriterKit/(Sources/|Package\.swift))')"
-  full=$(echo "$files" | has '^(App/Sources/Design/|Packages/WriterKit/Sources/DesignTokens/|ci/|\.github/workflows/|project\.yml|Package\.swift)')
+  full=$(echo "$files" | has '^(App/Sources/(DesignSystem|Shell)/|Packages/WriterKit/Sources/DesignTokens/|ci/|\.github/workflows/|project\.yml|Package\.swift)')
   out "tier=$([ "$full" = true ] && echo full || echo core)"
   out "layout=$( (echo "$files" | grep -E '^(Package\.swift|xtool\.yml)$'; echo "$added" | grep '\.swift$') | has . )"
 fi

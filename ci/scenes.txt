@@ -6,7 +6,7 @@
 #             the design system or ci/ changes, or on a manual run
 #   poses     closed (the outer display), open (the inner one)
 #   variants  default; large (the accessibility-large text size); contrast (Increase Contrast)
-#   launch arguments  `-scene <name>`: the app opens that scene (App/Sources/Scenes/Scene.swift,
+#   launch arguments  `-scene <name>`: the app opens that scene (App/Sources/Debug/Scenes/Scene.swift,
 #             debug builds in the simulator only), from the sample world, Breakwater
 #             (SampleWorld), with the companion playing a script; `-fixture empty` for a world
 #             with nothing in it, `-keyboard YES` for the keyboard up as well. A scene presents

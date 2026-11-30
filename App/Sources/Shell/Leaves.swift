@@ -197,7 +197,7 @@ struct Leaves: View {
         .statusBarHidden(chromeHidden)
         .persistentSystemOverlays(chromeHidden ? .hidden : .automatic)
         #if DEBUG
-        .sceneShows(.changes) { router.showing = .changes }   // a scene's (Scenes/), as a tap would
+        .sceneShows(.changes) { router.showing = .changes }   // a scene's (Debug/Scenes/), as a tap would
         .sceneShows(.instructions) { router.showing = .instructions }
         .sceneShows(.conversations) { router.drawer = .conversations }
         .sceneShows(.pages) { router.drawer = .pages }

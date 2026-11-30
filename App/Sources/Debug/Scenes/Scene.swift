@@ -61,7 +61,7 @@ struct LaunchScene: Sendable {
         }
         guard let name = value("-scene") else { return nil }
         SceneStage.clearMarker()   // before anything else: CI waits for the new one
-        guard var scene = named(name) else { fatalError("No scene is named \u{201C}\(name)\u{201D} (App/Sources/Scenes/Scene.swift)") }
+        guard var scene = named(name) else { fatalError("No scene is named \u{201C}\(name)\u{201D} (App/Sources/Debug/Scenes/Scene.swift)") }
         if let fixture = value("-fixture") {
             guard let chosen = Fixture(rawValue: fixture) else { fatalError("No fixture is named \u{201C}\(fixture)\u{201D}") }
             scene.fixture = chosen

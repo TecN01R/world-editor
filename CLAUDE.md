@@ -47,7 +47,7 @@ only once it's on Kevin's phone and checked, or he has answered it.
 ## Conventions
 
 - The design has a specification, `docs/design.md`, and it comes first: a screen is
-  specified there, then built only from the design system (`App/Sources/Design/`, with
+  specified there, then built only from the design system (`App/Sources/DesignSystem/`, with
   its numbers in WriterKit's `DesignTokens`). Nothing outside it sets a font, colour,
   spacing, duration, bar or symbol of its own; `ci/lint_design.sh` fails the push.
 - Dark only (Kevin, 2026-11-27: "Let's stop offering a light mode I'll never use

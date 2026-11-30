@@ -234,7 +234,7 @@ final class FocusViewController: UIViewController, UITextViewDelegate {
         if visible { scheduleHide() } else { hideTimer?.invalidate() }
     }
 
-    /// How long the controls stay: 4 s; 30 in a scene (Scenes/), so its picture catches them.
+    /// How long the controls stay: 4 s; 30 in a scene (Debug/Scenes/), so its picture catches them.
     private static var controlsShown: TimeInterval {
         #if DEBUG
         if LaunchScene.current != nil { return 30 }

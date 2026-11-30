@@ -168,7 +168,7 @@ final class Companion {
         }
         #endif
         #if DEBUG
-        // A scene (Scenes/) has its script play the model; never on a phone.
+        // A scene (Debug/Scenes/) has its script play the model; never on a phone.
         if let scene = LaunchScene.current { model = ScriptedModel(script: scene.script) { [weak self] in self?.download = $0 } }
         #endif
         // Cancelled from the download's Live Activity (or iOS ended it) while away: it stops
