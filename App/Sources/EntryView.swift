@@ -21,6 +21,8 @@ struct EntryView: View {
     let scroll: PageScroll
     /// Starts editing where he tapped.
     let edit: (EditStart) -> Void
+    /// The editor's controls ask for the field with the keyboard; none here has it.
+    @FocusState private var noField: UUID?
 
     var body: some View {
         let type = library.type(of: page)
@@ -122,17 +124,6 @@ struct EntryView: View {
         edit(.writing)
     }
 
-    /// Edits a fact: one that is typed, there; any other with the keyboard at the start of the
-    /// writing, just under it, its own control live.
-    private func editFact(_ field: FieldDefinition) {
-        switch field.kind {
-        case .text, .longText, .number: edit(.field(field.id))
-        case .date, .choice, .toggle, .page:
-            library.cursor = (0, 0)
-            edit(.writing)
-        }
-    }
-
     /// The writing as the editor sets it (`ReadingType`, with its bold, italic and lists), its
     /// own `@` links and the names of the world's other pages linked, and its punctuation as
     /// print sets it. What's stored stays as typed.
@@ -164,58 +155,56 @@ struct EntryView: View {
 
     /// The facts as the editor has them (`PageFields`): each name beside its value, the two
     /// centred on a row (`inFactRow`), while the two columns fit; else each fact one block, its
-    /// name over its value (`FactBlock`). A tap on a fact edits it; a page it holds is a name,
-    /// and leads to that page.
+    /// name over its value (`FactBlock`). A tap on a fact changes it, as where the page is
+    /// edited: a typed one takes the keyboard there; a page's name, a date, a choice or a yes or
+    /// no is the editor's own control (`FieldValueView`), its page opened from its menu (Kevin,
+    /// 2026-11-29: "It's also not immediately evident how to edit these fields, at least the
+    /// ones with a link").
     private func factRows(_ facts: [(field: FieldDefinition, value: FieldValue)]) -> some View {
         ViewThatFits(in: .horizontal) {
             Grid(alignment: .leading, horizontalSpacing: PageMetrics.factColumnSpacing,
                  verticalSpacing: PageMetrics.factRowSpacing) {
                 ForEach(facts, id: \.field.id) { fact in
                     GridRow {
-                        name(fact.field).inFactRow().onTapGesture { editFact(fact.field) }
-                        valueSide(fact.value, of: fact.field)
+                        if fact.field.kind.isTyped {
+                            name(fact.field).inFactRow().onTapGesture { edit(.field(fact.field.id)) }
+                            value(fact.value).inFactRow().onTapGesture { edit(.field(fact.field.id)) }
+                        } else {
+                            name(fact.field).inFactRow()
+                            control(fact.field, place: .row)
+                        }
                     }
                 }
             }
             VStack(alignment: .leading, spacing: PageMetrics.factRowSpacing) {
                 ForEach(facts, id: \.field.id) { fact in
-                    if case .page = fact.value {
-                        // Its value leads to the page it names: the fact's own name edits it.
-                        FactBlock { name(fact.field).onTapGesture { editFact(fact.field) } } value: { value(fact.value) }
-                    } else {
+                    if fact.field.kind.isTyped {
                         FactBlock { name(fact.field) } value: { value(fact.value) }
-                            .onTapGesture { editFact(fact.field) }
+                            .onTapGesture { edit(.field(fact.field.id)) }
+                    } else {
+                        control(fact.field, place: .block)   // its name over it, the whole block the control
                     }
                 }
             }
         }
+    }
+
+    /// A fact changed by the editor's own control for its kind, on this page.
+    private func control(_ field: FieldDefinition, place: FieldValueView.Place) -> some View {
+        FieldValueView(field: field, value: Binding { page.values[field.id] } set: { value in
+            guard library.selection == page.id else { return }   // the page in front is the one open
+            library.update { $0.values[field.id] = value }
+        }, focused: $noField, place: place)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func name(_ field: FieldDefinition) -> some View {
         Text(field.name).role(.label)
     }
 
-    /// A fact's value on its side of the row. A tap on it edits the fact, unless it's a page's
-    /// name, which leads to that page.
-    @ViewBuilder private func valueSide(_ value: FieldValue, of field: FieldDefinition) -> some View {
-        if case .page = value {
-            self.value(value).inFactRow()
-        } else {
-            self.value(value).inFactRow().onTapGesture { editFact(field) }
-        }
-    }
-
-    /// A value as print sets it; a page it holds, linked to it.
+    /// A typed value as print sets it.
     private func value(_ value: FieldValue) -> some View {
-        Group {
-            if case .page(let id) = value, let title = pageName(id) {
-                Text(Self.link(title, to: id))
-            } else {
-                Text(Typeset.printed(value.display { pageName($0) } ?? ""))
-            }
-        }
-        .role(.value)
-        .inkLinks()
+        Text(Typeset.printed(value.display { pageName($0) } ?? "")).role(.value)
     }
 
     /// Where else the world mentions it: each page as the front page lists it, with the sentence
@@ -238,14 +227,6 @@ struct EntryView: View {
                 }
             }
         }
-    }
-
-    /// `text` as a link to the page `id` (the form `@` links take, `RichText.url`), underlined.
-    private static func link(_ text: String, to id: UUID) -> AttributedString {
-        var link = AttributedString(text)
-        link.link = RichText.url(id)
-        link.underlineStyle = .single   // links underlined, not coloured (one look, grey and white)
-        return link
     }
 
     /// The name of the world's page `id`, if it's there.

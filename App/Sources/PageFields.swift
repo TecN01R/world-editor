@@ -167,8 +167,9 @@ private struct FieldRow: ViewModifier {
 
 /// A field's value: the standard control for its kind, without its label
 /// (the name sits beside it), or with its name over it as part of the control
-/// where the two are stacked (`FactBlock`).
-private struct FieldValueView: View {
+/// where the two are stacked (`FactBlock`). The same where the page is read as where it's
+/// edited (`EntryView`): a tap on the value changes it.
+struct FieldValueView: View {
     /// Where the value stands.
     enum Place {
         /// In a sample of the control (the Kind picker's), which keeps iOS's own look and size.
@@ -248,7 +249,14 @@ private struct FieldValueView: View {
         case .page:
             HStack(spacing: Spacing.gap) {
                 let name = page.wrappedValue.flatMap { id in library.pages.first { $0.id == id }?.heading }
+                // The name tapped: its page first, then the names to change it to (Kevin,
+                // 2026-11-29: "It's also not immediately evident how to edit these fields, at
+                // least the ones with a link"). Read or edited, the same menu.
                 dropdown(page, current: name) {
+                    if let id = page.wrappedValue, let name {
+                        Button("Open \(Typeset.printed(name))", systemImage: Symbols.open) { router.follow(to: id) }
+                    }
+                } options: {
                     Text("None").tag(UUID?.none)
                     ForEach(candidates) { Text($0.heading).tag(Optional($0.id)) }
                 } more: {
@@ -256,7 +264,6 @@ private struct FieldValueView: View {
                         library.fieldsRequest = .newPage(field: field.id)
                     }
                 }
-                // (Its page is opened from the name where the page is read; here the name changes it.)
                 if let id = page.wrappedValue, !onPage {
                     Button { router.follow(to: id) } label: {
                         target(Label("Open", systemImage: "arrow.up.right").labelStyle(.iconOnly))
@@ -305,10 +312,12 @@ private struct FieldValueView: View {
     /// A pull-down like a menu-style Picker (value in the tint, white here, per
     /// the HIG), but its value stays on one line (truncated), so a long page
     /// name never wraps the row. `current` is the user's value, nil for none.
-    private func dropdown<Value: Hashable, More: View>(_ selection: Binding<Value>, current: String?,
-                                                      @ViewBuilder options: () -> some View,
-                                                      @ViewBuilder more: () -> More = { EmptyView() }) -> some View {
+    private func dropdown<First: View, More: View>(_ selection: Binding<some Hashable>, current: String?,
+                                                  @ViewBuilder first: () -> First = { EmptyView() },
+                                                  @ViewBuilder options: () -> some View,
+                                                  @ViewBuilder more: () -> More = { EmptyView() }) -> some View {
         Menu {
+            first()
             Picker(field.name, selection: selection, content: options).pickerStyle(.inline)
             more()
         } label: {
@@ -327,6 +336,7 @@ private struct FieldValueView: View {
         .sensoryFeedback(.selection, trigger: selection.wrappedValue)
         .accessibilityLabel(field.name)
         .accessibilityValue(current ?? "None")
+        .accessibilityHint(field.kind == .page && current != nil ? "Opens it, or changes it" : "Changes it")
     }
 
     /// Pages this field may link to: of its type, if it names one.

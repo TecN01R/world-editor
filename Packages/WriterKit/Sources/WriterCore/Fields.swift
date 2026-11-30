@@ -21,6 +21,15 @@ public struct PageType: Codable, Hashable, Identifiable, Sendable {
 public struct FieldDefinition: Codable, Hashable, Identifiable, Sendable {
     public enum Kind: String, Codable, CaseIterable, Sendable {
         case text, longText, number, date, choice, toggle, page
+
+        /// Whether its value is typed (the keyboard), rather than chosen with a control of its
+        /// own: a calendar, a menu, a tap that turns yes to no.
+        public var isTyped: Bool {
+            switch self {
+            case .text, .longText, .number: true
+            case .date, .choice, .toggle, .page: false
+            }
+        }
     }
 
     public var id: UUID
