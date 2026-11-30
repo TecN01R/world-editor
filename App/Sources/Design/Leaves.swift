@@ -245,8 +245,8 @@ struct Leaves: View {
     }
 
     /// A sideways swipe on the page: right, all his pages come out from the left (following
-    /// the finger); left, folded, Talk comes in from the right. A swipe left on Recently
-    /// Deleted is a row's, and Connections pans under the finger: there only the swipe right.
+    /// the finger); left, folded, Talk comes in from the right. Connections pans under the
+    /// finger: there only a flick turns anything. No row is swiped (docs/design.md, The two leaves).
     /// Only a swipe more across than down, and on a page's words only a flick, so dragging
     /// over them to select them never turns anything.
     private func pageSwipe(two: Bool) -> some Gesture {
@@ -266,7 +266,7 @@ struct Leaves: View {
                     guard router.editing == nil, !router.focus, abs(across) > 1.5 * abs(down) else { return }
                     let flicked = abs(drag.predictedEndTranslation.width) > Self.flick * abs(across)
                     if across > 0, pulled > Spacing.section, screen != .connections || flicked { router.drawer = .pages }
-                    if across < -Spacing.section, !two, flicked, screen != .recentlyDeleted, screen != .connections {
+                    if across < -Spacing.section, !two, flicked, screen != .connections {
                         router.turn(to: .talk)
                     }
                 }

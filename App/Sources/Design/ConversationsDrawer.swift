@@ -6,8 +6,9 @@ import WriterCore
 /// (`SideDrawer`), the same as the pages' from the left (`PagesDrawer`) (Kevin, 2026-11-29: "I'd
 /// actually make it like an overlay drawer"; and of the list: "the ability to start a new one or
 /// manage the other ones"). New Conversation first, then his conversations, the one he was last
-/// in first, the one in front marked. A row tapped opens that conversation; swiped or held, it
-/// is renamed or deleted. A tap beside it, or a swipe back to the right, closes it.
+/// in first, the one in front marked. A row tapped opens that conversation; held, it is renamed
+/// or deleted, and several are deleted together by Select, in the column. A tap beside it, or a
+/// swipe back to the right, closes it.
 /// Everything said in any of them files into the same pages: the world's memory is its pages.
 struct ConversationsDrawer: View {
     @Environment(Library.self) private var library
@@ -45,24 +46,39 @@ struct ConversationsDrawer: View {
         } message: { _ in
             Text("What it put into your pages stays in them.")
         }
+        // Several chosen, and Delete in the column: asked once, for all of them.
+        .confirmationDialog(router.chosen.count == 1 ? "Delete this conversation?" : "Delete \(router.chosen.count) conversations?",
+                            isPresented: Binding { router.deletingChosen } set: { router.deletingChosen = $0 },
+                            titleVisibility: .visible) {
+            Button(router.chosen.count == 1 ? "Delete Conversation" : "Delete Conversations", role: .destructive) {
+                for id in router.chosen {
+                    if let talk = companion.worldConversations.first(where: { $0.page == id }) { delete(talk) }
+                }
+                router.selecting = false
+            }
+        } message: {
+            Text("What they put into your pages stays in them.")
+        }
     }
 
     /// One conversation: his name for it or his first words, and when it was last added to.
     private func row(_ talk: Conversation) -> some View {
         let current = talk.page == router.conversation
-        return Button { withAnimation(motion) { router.open(conversation: talk.page) } } label: {
-            EntityRow(name: Typeset.printed(talk.title ?? "New Conversation"),
-                      line: talk.lastActive.map { $0.formatted(.relative(presentation: .named)) })
+        return Button {
+            if router.selecting { router.choose(talk.page) } else { withAnimation(motion) { router.open(conversation: talk.page) } }
+        } label: {
+            ChoosableRow(id: talk.page) {
+                EntityRow(name: Typeset.printed(talk.title ?? "New Conversation"),
+                          line: talk.lastActive.map { $0.formatted(.relative(presentation: .named)) })
+            }
         }
         .buttonStyle(.plain)
-        .contentsRow(background: current ? Color(.raised2) : .clear)   // the one in front marked
-        .accessibilityAddTraits(current ? .isSelected : [])
-        .swipeActions {
-            Button("Delete", systemImage: Symbols.delete, role: .destructive) { deleting = talk }
-                .swipeAction(deletes: true)
-            Button("Rename", systemImage: Symbols.rename) { rename(talk) }
-                .swipeAction()
-        }
+        // The one in front marked, but not while rows are being chosen: a mark means chosen then.
+        .contentsRow(background: current && !router.selecting ? Color(.raised2) : .clear)
+        .accessibilityAddTraits(current && !router.selecting ? .isSelected : [])
+        // Held; several at once by Select, in the column. Never swiped: a swipe here is the
+        // drawer's (Kevin, 2026-11-29: "We can't have the delete swipe in the menu anymore
+        // because it fights the gesture").
         .contextMenu {
             Button("Rename\u{2026}", systemImage: Symbols.rename) { rename(talk) }
             Button("Delete\u{2026}", systemImage: Symbols.delete, role: .destructive) { deleting = talk }

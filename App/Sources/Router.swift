@@ -34,7 +34,24 @@ final class Router {
     /// A drawer is out (docs/design.md, The two leaves): all his pages from the left, all his
     /// conversations from the right. One at a time.
     enum Drawer: Sendable { case pages, conversations }
-    var drawer: Drawer?
+    var drawer: Drawer? {
+        didSet { if drawer != oldValue { selecting = false } }
+    }
+    /// Rows of the drawer that's out being chosen, to delete them together (Select, in the
+    /// column): a row's swipe fought the drawer's own (Kevin, 2026-11-29: "We can't have the
+    /// delete swipe in the menu anymore because it fights the gesture"). Put away with it.
+    var selecting = false {
+        didSet { if !selecting { chosen = [] } }
+    }
+    /// The rows chosen: pages or conversations, by id.
+    var chosen: Set<UUID> = []
+    /// The chosen conversations are to be deleted, once he says so (`ConversationsDrawer`).
+    var deletingChosen = false
+
+    /// Chooses `id`, or unchooses it.
+    func choose(_ id: UUID) {
+        if chosen.contains(id) { chosen.remove(id) } else { chosen.insert(id) }
+    }
 
     /// The world `place` is kept under; nil in a scene, which keeps nothing.
     private var world: String?

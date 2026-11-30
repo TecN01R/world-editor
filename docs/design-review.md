@@ -56,7 +56,7 @@ A picture is only a first pass at motion and behaviour: what a still can't show 
 Checked by hand in the simulator's run or on the phone, and by UI tests as they are added:
 - Folded, the column's first button turns between the conversation and the page; in the conversation a swipe right brings the page in and a swipe left pulls the conversations out, following the finger; on the page a swipe right pulls all his pages out and a flick left goes to the conversation; the line at a page's head goes back the way he came, and from the first page opens all his pages.
 - The column's buttons follow the leaf in front folded and the drawer when one is out; unfolded they stay the same whichever leaf is touched.
-- The drawers: a tap beside either closes it, and a swipe back closes the conversations'; a row tapped opens; in the pages drawer a row swiped left, or held, renames or deletes it, and so in the conversations'.
+- The drawers: a tap beside either, or a swipe back toward its edge, closes it; a row tapped opens; a row held renames or deletes it; Select in the column, rows tapped, then Delete, deletes them together. No row anywhere answers a swipe.
 - Each leaf keeps its place when the other is in front; the app reopens where he left off.
 - Unfolded, World turns to the page his words went to as they land, and the page scrolls to them; sending from World, folded, turns to Talk.
 - The box finds a page as its name is typed, and choosing it clears a search but leaves a sentence.

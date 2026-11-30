@@ -111,20 +111,20 @@ struct FrontPage: View {
     /// accessibility text sizes. Tapped, it opens in the page's leaf; swiped or held, it is
     /// renamed, or deleted to Recently Deleted.
     private func row(_ page: WriterCore.Document) -> some View {
-        Button { choose(.page(page.id)) } label: {
-            EntityRow(name: Typeset.printed(page.displayTitle), line: Typeset.printed(page.preview),
-                      isNew: library.unseen.contains(page.id))
+        Button {
+            if router.selecting { router.choose(page.id) } else { choose(.page(page.id)) }
+        } label: {
+            ChoosableRow(id: page.id) {
+                EntityRow(name: Typeset.printed(page.displayTitle), line: Typeset.printed(page.preview),
+                          isNew: library.unseen.contains(page.id))
+            }
         }
         .buttonStyle(.plain)
         .contentsRow()
-        // Swiped or held, as a conversation is in its drawer (Kevin, 2026-11-29: "Both can be
-        // managed the same way").
-        .swipeActions {
-            Button("Delete", systemImage: Symbols.delete, role: .destructive) { library.delete(page.id) }
-                .swipeAction(deletes: true)
-            Button("Rename", systemImage: Symbols.rename) { rename(page) }
-                .swipeAction()
-        }
+        // Held, as a conversation is in its drawer (Kevin, 2026-11-29: "Both can be managed the
+        // same way"); several at once by Select, in the column. Never swiped: a swipe here is
+        // the drawer's ("We can't have the delete swipe in the menu anymore because it fights
+        // the gesture").
         .contextMenu {
             Button("Rename\u{2026}", systemImage: Symbols.rename) { rename(page) }
             Button("Delete", systemImage: Symbols.delete, role: .destructive) { library.delete(page.id) }

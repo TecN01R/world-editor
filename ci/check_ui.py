@@ -57,9 +57,8 @@ STOCK_SIZED_LABELS = {"Date Picker", "Sheet Grabber"}
 SHEET_BAR = "Nav bar"
 # Scenes whose content is a canvas that pans both ways: what's off its sides is only out of view.
 PANNING = ("connections",)
-# Scenes whose open part is iOS's own, laid out by iOS: its overflow menu (rows 42 pt tall) and a
-# row swiped open (the row slid past the screen's edge, its action buttons iOS's size).
-IOS_OWNS = ("world-more", "talk-more", "pages-swipe")
+# Scenes whose open part is iOS's own, laid out by iOS: its overflow menu (rows 42 pt tall).
+IOS_OWNS = ("world-more", "talk-more")
 # Test screens for the Duo (App/Sources/Scenes/Probes.swift): not the app's, so not checked.
 PROBE = "probe-"
 

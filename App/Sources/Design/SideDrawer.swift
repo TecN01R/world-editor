@@ -20,9 +20,6 @@ struct SideDrawer<Content: View>: View {
     let width: CGFloat
     /// How far a swipe has pulled it out so far, before it's open.
     let pull: CGFloat
-    /// Whether a swipe back toward its edge puts it away: not where its rows are swiped that
-    /// way to delete them.
-    var swipesAway = true
     @ViewBuilder let content: () -> Content
     @State private var pushed: CGFloat = 0
 
@@ -47,7 +44,6 @@ struct SideDrawer<Content: View>: View {
                 }
                 .offset(x: edge == .leading ? -away : away)
                 .simultaneousGesture(DragGesture(minimumDistance: Spacing.row).onChanged { drag in
-                    guard swipesAway else { return }
                     let back = edge == .leading ? -drag.translation.width : drag.translation.width
                     if back > 0, back > 1.5 * abs(drag.translation.height) { pushed = back }
                 }.onEnded { _ in
@@ -81,6 +77,28 @@ struct SideDrawer<Content: View>: View {
     /// How dark what it lies over is, fully out; how dark its shadow.
     private static var dimming: Double { 0.45 }
     private static var shadow: Double { 0.5 }
+}
+
+/// A drawer's row, with a circle before it while rows are being chosen (Select, in the column),
+/// filled once it's chosen.
+struct ChoosableRow<Content: View>: View {
+    @Environment(Router.self) private var router
+    let id: UUID
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        let chosen = router.chosen.contains(id)
+        HStack(spacing: Spacing.row) {
+            if router.selecting {
+                Image(systemName: chosen ? Symbols.chosen : Symbols.notChosen)
+                    .role(.body)
+                    .foregroundStyle(.ink)
+                    .accessibilityHidden(true)
+            }
+            content()
+        }
+        .accessibilityAddTraits(chosen ? .isSelected : [])
+    }
 }
 
 /// The head of the conversations' drawer: its title, and the one thing it makes, as a row under
@@ -134,9 +152,8 @@ private struct MakeRow: View {
 /// All his pages, the drawer from the left (`SideDrawer`, holding `FrontPage`): the world's name
 /// (its menu of worlds), New Page, Connections, Recently Deleted, then his pages under their
 /// kinds, as the conversations' drawer from the right has New Conversation and his
-/// conversations. A page chosen opens in the page's leaf and the drawer goes. Its rows are
-/// swiped left to rename or delete them, so a swipe that way doesn't put it away: a tap beside
-/// it, or a page chosen, does.
+/// conversations. A page chosen opens in the page's leaf and the drawer goes; a tap beside it,
+/// or a swipe back to the left, puts it away.
 struct PagesDrawer: View {
     @Environment(Router.self) private var router
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -144,7 +161,7 @@ struct PagesDrawer: View {
     let pull: CGFloat
 
     var body: some View {
-        SideDrawer(edge: .leading, drawer: .pages, width: width, pull: pull, swipesAway: false) {
+        SideDrawer(edge: .leading, drawer: .pages, width: width, pull: pull) {
             FrontPage { (route: Place.WorldRoute) in
                 withAnimation(reduceMotion ? nil : .smooth(duration: Motion.standard)) {
                     switch route {

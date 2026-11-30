@@ -41,7 +41,8 @@ talk-to-conversations | core | closed open | default               | -scene talk
 pages-drawer         | core | closed open | default large          | -scene pages-drawer
 page-to-pages        | core | closed open | default                | -scene page-read | Pages
 talk-more            | core | closed      | default                | -scene talk | More
-pages-swipe          | core | closed open | default                | -scene pages-drawer | swipe:Mara, Keeps
+pages-select         | core | closed open | default large          | -scene pages-drawer | Select
+conversations-select | core | closed       | default               | -scene talk-conversations | Select
 page-back            | core | closed      | default                | -scene page-read | Back to Breakwater
 page-tap-to-edit     | core | closed open | default                | -scene page-read-notes | Writing
 

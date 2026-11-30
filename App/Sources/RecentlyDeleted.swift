@@ -3,9 +3,9 @@ import DesignTokens
 import WriterCore
 
 /// Recently Deleted, one of World's own screens (docs/design.md, World), reached from the
-/// overflow menu in the Duo's column (`ColumnBar`): its title where a page has one, then the pages he deleted, newest first,
-/// each kept for 30 days. Tapping one offers to recover it or delete it now, and so do
-/// swiping it and holding it.
+/// drawer of pages (`PagesDrawer`) or the page's More, in the Duo's column (`ColumnBar`): its title where a page has one, then the pages he deleted, newest first,
+/// each kept for 30 days. Tapping one offers to recover it or delete it now, and so does
+/// holding it.
 struct RecentlyDeleted: View {
     @Environment(Library.self) private var library
     @Environment(Router.self) private var router
@@ -48,15 +48,9 @@ struct RecentlyDeleted: View {
         .buttonStyle(.plain)
         .accessibilityHint("Recover it, or delete it now")
         .contentsRow()
-        // Both from the trailing edge. Deleting for good asks first, so it isn't iOS's delete
-        // here, which takes the row away at once.
-        .swipeActions(allowsFullSwipe: false) {
-            Button("Recover", systemImage: Symbols.recover) { library.recover(page.id) }
-                .swipeAction()
-            Button("Delete Now", systemImage: Symbols.delete) { choosing = page }
-                .swipeAction(deletes: true)
-        }
-        // Held, the same two (Kevin, 2026-11-29: "there's no long press").
+        // Held, the same two (Kevin, 2026-11-29: "there's no long press"). Never swiped: a
+        // swipe on a page's screen turns the leaves ("We can't have the delete swipe in the menu
+        // anymore because it fights the gesture").
         .contextMenu {
             Button("Recover", systemImage: Symbols.recover) { library.recover(page.id) }
             Button("Delete Now", systemImage: Symbols.delete, role: .destructive) { choosing = page }

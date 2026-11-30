@@ -11,8 +11,8 @@ import WriterCore
 ///   Things Up, Changes, Instructions…, Share Conversation;
 /// - the page: (folded) the conversation, all his pages, and More: New Page, Connections,
 ///   Recently Deleted, Delete Page;
-/// - the drawer of pages: New Page, Connections, Recently Deleted;
-/// - the drawer of conversations: New Conversation.
+/// - the drawer of pages: New Page, Select; the drawer of conversations: New Conversation,
+///   Select; and while rows are being chosen, Delete and Done.
 /// Unfolded, where both leaves show, the phone can't tell which he's looking at, and buttons
 /// that changed with the last leaf touched would change under him beside the conversation for
 /// a tap on the page: there the column holds both, and stays the same: all his pages, the
@@ -29,16 +29,23 @@ struct ColumnBar: ViewModifier {
         content
             .toolbar {
                 switch router.drawer {
+                case _? where router.selecting:
+                    // Several rows of a drawer chosen, to delete them together.
+                    ToolbarItem(placement: .primaryAction) {
+                        Button("Delete", systemImage: Symbols.delete, role: .destructive, action: deleteChosen)
+                            .disabled(router.chosen.isEmpty)
+                            .accessibilityValue(router.chosen.count == 1 ? "1 chosen" : "\(router.chosen.count) chosen")
+                    }
+                    item("Done", Symbols.done) { router.selecting = false }
                 case .pages?:
                     // As the drawer's own rows do (`PagesDrawer`): what's opened from all his
-                    // pages starts a new trail, its Back the drawer again.
+                    // pages starts a new trail, its Back the drawer again. Connections and
+                    // Recently Deleted are the drawer's own rows.
                     item("New Page", Symbols.newPage) { newPage(fresh: true) }
-                    item("Connections", Symbols.connections) { router.begin(at: .connections) }
-                    if !library.recentlyDeleted.isEmpty {
-                        item("Recently Deleted", Symbols.delete) { router.begin(at: .recentlyDeleted) }
-                    }
+                    item("Select", Symbols.select) { router.selecting = true }
                 case .conversations?:
                     item("New Conversation", Symbols.newConversation) { router.open(conversation: UUID()) }
+                    item("Select", Symbols.select) { router.selecting = true }
                 case nil where two:
                     item("Pages", Symbols.pages) { router.toggle(.pages) }
                     item("Conversations", Symbols.conversations) { router.toggle(.conversations) }
@@ -94,6 +101,18 @@ struct ColumnBar: ViewModifier {
         Button("Instructions\u{2026}", systemImage: Symbols.instructions) { router.showing = .instructions }
         ShareLink("Share Conversation", item: transcript)
             .disabled(companion.conversation.turns.isEmpty)
+    }
+
+    /// The chosen rows deleted: pages to Recently Deleted at once, as one held and deleted is;
+    /// conversations once he says so, as there is no taking one back (`ConversationsDrawer`).
+    private func deleteChosen() {
+        switch router.drawer {
+        case .pages?:
+            for id in router.chosen { library.delete(id) }
+            router.selecting = false
+        case .conversations?: router.deletingChosen = true
+        case nil: break
+        }
     }
 
     /// One of World's own screens, in front, from the page: Back returns to it.

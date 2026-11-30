@@ -40,6 +40,10 @@ enum Symbols {
     /// The page in view, going with his message; and left out of it.
     static let withMessage = "eye"
     static let leftOut = "eye.slash"
+    /// Choosing several rows of a drawer, to delete them together; a row chosen, and not.
+    static let select = "checkmark.circle"
+    static let chosen = "checkmark.circle.fill"
+    static let notChosen = "circle"
     /// Taking a deleted page back.
     static let recover = "arrow.uturn.backward"
     /// A kind for a page that has none.
