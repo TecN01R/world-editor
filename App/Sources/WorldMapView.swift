@@ -126,7 +126,7 @@ struct WorldMapView: View {
         .opacity(shown ? 1 : 0)
         .onAppear {
             guard !shown else { return }
-            withAnimation(.smooth(duration: 0.6).delay(0.3)) { _ = arrived.insert(card.id) }
+            withAnimation(.smooth(duration: Motion.arrival).delay(Motion.arrivalDelay)) { _ = arrived.insert(card.id) }
         }
         .accessibilityLabel([title, card.kind,
                              card.isRumour ? "only mentioned so far" : nil, new ? "new" : nil]

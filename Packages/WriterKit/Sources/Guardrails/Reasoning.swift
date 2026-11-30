@@ -26,24 +26,6 @@ public struct Reasoned: Equatable, Sendable {
         self.instructions = instructions
     }
 
-    /// Gemma 4's output, whole or so far: `<|channel>thought\n…<channel|>reply`
-    /// (its chat template's format). Before the channel closes, everything is
-    /// reasoning and the reply is empty; without a channel, it's all reply.
-    public static func gemma(_ output: String) -> Reasoned {
-        guard let open = output.range(of: "<|channel>") else { return Reasoned(reply: tidy(output)) }
-        let before = output[..<open.lowerBound]
-        var rest = output[open.upperBound...]
-        if rest.hasPrefix("thought") { rest = rest.dropFirst("thought".count) }
-        guard let close = rest.range(of: "<channel|>") else {
-            return Reasoned(reasoning: tidy(rest), reply: tidy(before))
-        }
-        return Reasoned(reasoning: tidy(rest[..<close.lowerBound]), reply: tidy(before + rest[close.upperBound...]))
-    }
-
-    private static func tidy(_ text: some StringProtocol) -> String {
-        text.trimmingCharacters(in: .whitespacesAndNewlines)
-    }
-
     /// `text` as Gemma 4 reads plain words. Its prompt is tokenized with its
     /// control tokens recognised anywhere, so one typed on a page (`<turn|>`,
     /// say, in notes about chat formats) would end the turn it sits in: a

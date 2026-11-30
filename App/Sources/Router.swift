@@ -157,8 +157,7 @@ final class Router {
     /// chosen from it, or a new one (a new id, which is a conversation once something is said).
     func open(conversation id: UUID) {
         drawer = nil
-        place.talk = [.conversation(id)]
-        place.tab = .talk
+        place.show(conversation: id)
     }
 
     // MARK: The world

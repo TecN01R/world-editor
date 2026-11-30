@@ -92,7 +92,6 @@ struct Leaves: View {
             .frame(width: across, alignment: .leading)
             // As the paging scroll view handed down to the scroll views in the leaves before.
             .scrollIndicators(.hidden)
-            .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
             .columnBar(two: two)
             .safeAreaBar(edge: .bottom) {
                 // While a page's own writing has the keyboard the box steps aside (docs/design.md, The box).

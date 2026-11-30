@@ -43,21 +43,9 @@ public struct Place: Codable, Equatable, Sendable {
 
     // MARK: Where he is
 
-    /// The page in front, if a page is: the last of World's trail while World is in front.
-    public var pageInFront: UUID? {
-        guard tab == .world, case .page(let id)? = world.last else { return nil }
-        return id
-    }
-
     /// The page World shows, in front or not: the last of its trail, when that is a page.
     public var pageShown: UUID? {
         guard case .page(let id)? = world.last else { return nil }
-        return id
-    }
-
-    /// The conversation in front, if one is.
-    public var conversationInFront: UUID? {
-        guard tab == .talk, case .conversation(let id)? = talk.last else { return nil }
         return id
     }
 

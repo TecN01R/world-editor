@@ -4,7 +4,7 @@ import WriterCore
 /// What the app opens on, for the first state of `Router`: on a normal launch, where he left
 /// off (the place kept for the world); in a scene (`LaunchScene`, a debug build in the
 /// simulator), what the scene shows.
-struct LaunchStart: Equatable, Sendable {
+struct LaunchStart: Sendable {
     enum Mode: Sendable { case read, edit, focus }
     /// The leaf in front and World's trail; nil for where he left off.
     var place: Place?

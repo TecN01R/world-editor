@@ -40,7 +40,11 @@ off until a paid team; ChatGPTExport stays (Install 3 reads his export).
       hold only), a `STALL` line for the main thread (`StallWatch`), BackgroundReply switched off;
       the old full prompt (instructions, examples, background: CompanionPrompt 662 lines to 256)
       and its tests, and page search's `related`, `directory` and Spotlight ranking, none of
-      which the app called (the tests of what's still live kept, moved onto `plain` and `results`)
+      which the app called (the tests of what's still live kept, moved onto `plain` and `results`);
+      `Reasoned.gemma`, Place's `pageInFront`/`conversationInFront`, `Search.offset`/`excerpt`,
+      `View.inkLinks`, a field's unreachable Open, a horizontal bounce that did nothing, Recently
+      Deleted's unread scroll, `Look.ink`'s light-mode branch; `Look.column` now `Reading.column`,
+      Connections' arrival `Motion.arrival`; Router.open(conversation:) uses `Place.show`
 - [ ] M2, files in their places and one design system; the lint over all the app's code
 - [ ] M3, storage and state (install B): Spotlight results open their page (today they open
       nothing); Undo of placed words that never depends on guessed paragraph ids; one place that

@@ -16,9 +16,9 @@ enum EditStart: Equatable {
 /// How far down one of World's screens he has scrolled. A page's is handed from the page read to
 /// the page edited and back, so the page stays where it is when the keyboard comes and goes
 /// (docs/design.md, World).
-@MainActor @Observable final class PageScroll {
+@MainActor final class PageScroll {
     /// Points down from the screen's top. Not watched: it changes at every frame of a scroll.
-    @ObservationIgnored var offset: CGFloat = 0
+    var offset: CGFloat = 0
 }
 
 extension View {

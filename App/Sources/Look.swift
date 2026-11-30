@@ -21,8 +21,8 @@ enum Look {
     static let raised = UIColor.secondarySystemBackground
     /// The author's words and the companion's replies: a soft off-white, never pure white, which
     /// glares in long reading (Kevin, 2026-11-27: "easy to read chapter upon chapter"). Controls
-    /// and the app's own words keep iOS's `label`; light mode, should it come back, gets that too.
-    static let ink = UIColor { $0.userInterfaceStyle == .dark ? UIColor(white: 0.9, alpha: 1) : .label }
+    /// and the app's own words keep iOS's `label`. (Dark only: Info.plist's UIUserInterfaceStyle.)
+    static let ink = UIColor(white: 0.9, alpha: 1)
     /// What stands out: Send, what's new, the caret. White, as every control is.
     static let emphasis = UIColor.label
 
@@ -35,7 +35,9 @@ enum Look {
 
     /// The one reading column in `width`: the page, read or edited, and the conversation with its
     /// message bar. The width less the margins, up to `measure`; centred.
-    @MainActor static func column(_ width: CGFloat) -> CGFloat { max(0, min(width - 2 * margin, measure)) }
+    @MainActor static func column(_ width: CGFloat) -> CGFloat {
+        Reading.column(width: width, fontSize: Role.writing.font.pointSize, margin: margin)
+    }
 
     /// A link: underlined, not coloured (a text view's `linkTextAttributes`).
     static var link: [NSAttributedString.Key: Any] { [.underlineStyle: NSUnderlineStyle.single.rawValue] }

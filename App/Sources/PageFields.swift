@@ -264,11 +264,6 @@ struct FieldValueView: View {
                         library.fieldsRequest = .newPage(field: field.id)
                     }
                 }
-                if let id = page.wrappedValue, !onPage {
-                    Button { router.follow(to: id) } label: {
-                        target(Label("Open", systemImage: "arrow.up.right").labelStyle(.iconOnly))
-                    }
-                }
             }
         }
     }

@@ -40,7 +40,7 @@ struct ZoomingScroll<Content: View>: UIViewRepresentable {
         scroll.contentInsetAdjustmentBehavior = .never
         let host = coordinator.host
         host.view.backgroundColor = .clear
-        host.view.clipsToBounds = false   // a card's glow reaches past the content's edge, into the margin
+        host.view.clipsToBounds = false   // nothing a card draws is cut at the content's edge
         host.safeAreaRegions = []   // the content is laid out by its own coordinates, not the screen's edges
         host.view.frame = CGRect(origin: .zero, size: size)
         coordinator.size = size

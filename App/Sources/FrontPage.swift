@@ -7,9 +7,9 @@ import WriterCore
 /// inviting or relaxing or frictionless"). Its name, as a title, which is the menu of worlds;
 /// New Page, Connections and Recently Deleted; then his pages under each kind, the kind most
 /// lately added to first (`WorldContents`): a page's name, and under it one line of his own
-/// writing, with a dot while it has grown since he last opened it. iOS's own plain list, so a
-/// page is renamed or deleted by swiping it or holding it; the box under the leaves finds one
-/// by its name.
+/// writing, with a dot while it has grown since he last opened it. iOS's own plain list: a page
+/// is renamed or deleted by holding it (never swiped: a swipe is the drawer's); the box under the
+/// leaves finds one by its name.
 struct FrontPage: View {
     /// Opens a screen chosen here in the page's leaf, and puts the drawer away (`PagesDrawer`).
     let choose: (Place.WorldRoute) -> Void
@@ -108,8 +108,8 @@ struct FrontPage: View {
 
     /// A page: its name and how it begins, as print sets them. All of its name (`displayTitle`):
     /// the row wraps it, to two lines and then an ellipsis, or to as many as it takes at the
-    /// accessibility text sizes. Tapped, it opens in the page's leaf; swiped or held, it is
-    /// renamed, or deleted to Recently Deleted.
+    /// accessibility text sizes. Tapped, it opens in the page's leaf; held, it is renamed, or
+    /// deleted to Recently Deleted.
     private func row(_ page: WriterCore.Document) -> some View {
         Button {
             if router.selecting { router.choose(page.id) } else { choose(.page(page.id)) }

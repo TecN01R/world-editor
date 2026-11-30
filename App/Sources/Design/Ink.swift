@@ -68,7 +68,4 @@ extension View {
     /// A switch in iOS's own colour when it's on, where the app's other controls are white (the
     /// app's tint): white under its white knob, on and off couldn't be told apart.
     func stockSwitch() -> some View { tint(Color?.none) }
-
-    /// Links in this text in his words' own colour: a link is underlined, not coloured.
-    func inkLinks() -> some View { tint(.ink) }
 }

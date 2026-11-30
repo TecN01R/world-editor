@@ -8,8 +8,7 @@ final class PlaceTests: XCTestCase {
         let place = Place()
         XCTAssertEqual(place.tab, .talk)
         XCTAssertTrue(place.talk.isEmpty && place.world.isEmpty)
-        XCTAssertNil(place.pageInFront)
-        XCTAssertNil(place.conversationInFront)
+        XCTAssertNil(place.pageShown)
     }
 
     func testAConversationIsOneScreenFromTheList() {
@@ -17,15 +16,13 @@ final class PlaceTests: XCTestCase {
         place.show(conversation: first)
         XCTAssertEqual(place.tab, .talk)
         XCTAssertEqual(place.talk, [.conversation(first)])
-        XCTAssertEqual(place.conversationInFront, first)
         // Another conversation takes its place; Back is still the list.
         place.show(conversation: second)
         XCTAssertEqual(place.talk, [.conversation(second)])
         // World's trail is as he left it.
         XCTAssertEqual(place.world, [.page(mara)])
-        // With World in front, no conversation is, though Talk keeps its trail.
+        // With World in front, Talk keeps its trail.
         place.tab = .world
-        XCTAssertNil(place.conversationInFront)
         XCTAssertEqual(place.talk, [.conversation(second)])
     }
 
@@ -36,26 +33,15 @@ final class PlaceTests: XCTestCase {
         place.follow(to: guild)
         place.follow(to: mara)   // round again: it's a trail, not a set
         XCTAssertEqual(place.world, [.page(mara), .page(tamsin), .page(guild), .page(mara)])
-        XCTAssertEqual(place.pageInFront, mara)
+        XCTAssertEqual(place.pageShown, mara)
         // A page's link to itself goes nowhere.
         place.follow(to: mara)
         XCTAssertEqual(place.world.count, 4)
     }
 
-    func testThePageInFrontIsOnlyAPageInWorld() {
-        var place = Place(tab: .world, world: [.page(mara), .connections])
-        XCTAssertNil(place.pageInFront)   // Connections is in front
-        place.world.removeLast()
-        XCTAssertEqual(place.pageInFront, mara)
-        place.tab = .talk
-        XCTAssertNil(place.pageInFront)   // Talk is in front; World keeps its trail
-        XCTAssertEqual(place.world, [.page(mara)])
-    }
-
     func testThePageShownIsWorldsWhicheverLeafIsInFront() {
         var place = Place(tab: .talk, world: [.page(mara), .page(tamsin)])
         XCTAssertEqual(place.pageShown, tamsin)   // unfolded, World shows it beside the conversation
-        XCTAssertNil(place.pageInFront)
         place.world.append(.connections)
         XCTAssertNil(place.pageShown)
     }
@@ -95,7 +81,7 @@ final class PlaceTests: XCTestCase {
         for page in pages { place.follow(to: page) }
         XCTAssertEqual(place.world.count, Place.longestTrail)
         XCTAssertEqual(place.world.first, .page(pages[5]))
-        XCTAssertEqual(place.pageInFront, pages.last)
+        XCTAssertEqual(place.pageShown, pages.last)
     }
 
     func testWhatWasDeletedIsntGoneBackTo() {
@@ -161,6 +147,6 @@ final class PlaceTests: XCTestCase {
         let long = Place(tab: .world, world: pages.map { .page($0) })
         let restored = Place.restored(from: try XCTUnwrap(long.saved()), lastConversation: nil)
         XCTAssertEqual(restored.world.count, Place.longestTrail)
-        XCTAssertEqual(restored.pageInFront, pages.last)
+        XCTAssertEqual(restored.pageShown, pages.last)
     }
 }

@@ -80,7 +80,7 @@ struct WorldLeaf: View {
         switch route {
         case .page(let id): PageScreen(page: id, scroll: scroll)
         case .connections: WorldMapView { router.follow(to: $0) }
-        case .recentlyDeleted: RecentlyDeleted(scroll: scroll)
+        case .recentlyDeleted: RecentlyDeleted()
         }
     }
 

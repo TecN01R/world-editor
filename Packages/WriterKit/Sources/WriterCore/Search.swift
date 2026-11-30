@@ -79,22 +79,3 @@ public enum Search {
             + paragraphs.map { (Item(page: page.id, part: .paragraph($0.id)), $0.text) }
     }
 }
-
-extension Document {
-    /// The UTF-16 offset of the first of `query`'s terms in paragraph `index`,
-    /// so a result opens at the words, not the paragraph's start.
-    public func offset(of query: String, inParagraph index: Int) -> Int? {
-        let text = paragraphs[index].text
-        let first = Search.terms(query).compactMap { Search.range(of: $0, in: text)?.lowerBound }.min()
-        return first.map { text.utf16.distance(from: text.startIndex, to: $0) }
-    }
-
-    /// Paragraph `index` from `lead` characters before UTF-16 `offset`, with
-    /// "…" if cut, so the match shows in a one-line result.
-    public func excerpt(paragraph index: Int, at offset: Int = 0, lead: Int = 24) -> String {
-        let text = paragraphs[index].text
-        let at = text.utf16.index(text.startIndex, offsetBy: min(offset, text.utf16.count))
-        let start = text.index(at, offsetBy: -lead, limitedBy: text.startIndex) ?? text.startIndex
-        return (start > text.startIndex ? "…" : "") + text[start...]
-    }
-}

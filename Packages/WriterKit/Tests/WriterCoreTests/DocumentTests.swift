@@ -88,16 +88,12 @@ final class DocumentTests: XCTestCase {
         XCTAssertEqual(store.all(), [d])
     }
 
-    func testSearchResultsShowAndOpenAtTheWords() {
+    func testSearchTermsAndTheirMatches() {
         XCTAssertEqual(Search.terms(#"bell "north mooring" tide"#), ["bell", "north mooring", "tide"])
-        let page = Document(title: "Mara", paragraphs: [
-            Paragraph(text: "Keeps the lighthouse."),
-            Paragraph(text: "Once sailed the long route past the Café de la Côte at dawn."),
-        ])
-        XCTAssertEqual(page.offset(of: "dawn cote", inParagraph: 1), 47)          // the earliest term, accents ignored
-        XCTAssertNil(page.offset(of: "harbour", inParagraph: 0))
-        XCTAssertEqual(page.excerpt(paragraph: 0), "Keeps the lighthouse.")
-        XCTAssertEqual(page.excerpt(paragraph: 1, at: 47), "…ute past the Café de la Côte at dawn.")
+        let text = "Once sailed the long route past the Café de la Côte at dawn."
+        XCTAssertNotNil(Search.range(of: "cote", in: text))        // accents and case ignored
+        XCTAssertNotNil(Search.range(of: "CAFÉ", in: text))
+        XCTAssertNil(Search.range(of: "harbour", in: text))
     }
 
     func testTypesShareFieldsAndPageFieldsAreMentions() throws {
