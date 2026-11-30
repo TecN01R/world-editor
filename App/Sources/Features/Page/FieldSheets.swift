@@ -42,14 +42,12 @@ struct TypeFieldsSheet: View {
                 }
             }
             .surfaceBackground()
-            .navigationTitle("\(type?.name ?? "") Fields")
-            .navigationBarTitleDisplayMode(.inline)
+            .sheetScaffold("\(type?.name ?? "") Fields")
             .toolbar {
                 // Changes apply at once, so Close, and Edit for removing and reordering.
-                ToolbarItem(placement: .cancellationAction) { Button("Close", systemImage: "xmark") { dismiss() } }
+                SheetClose { dismiss() }
                 ToolbarItem(placement: .primaryAction) { EditButton() }
             }
-            .toolbarVerticalBehavior(.disabled)   // its bar across the top, not in the folded Duo's side column
             .sheet(item: $editing) { FieldSheet(editing: $0) }
             .sheet(isPresented: $adding) { FieldSheet(type: self.type) }
         }
@@ -117,15 +115,11 @@ struct FieldSheet: View {
                 }
             }
             .surfaceBackground()
-            .navigationTitle(editing == nil ? "Add Field" : "Edit Field")
-            .navigationBarTitleDisplayMode(.inline)
+            .sheetScaffold(editing == nil ? "Add Field" : "Edit Field")
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel", systemImage: "xmark") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done", systemImage: "checkmark", action: save).disabled(trimmed(name).isEmpty)
-                }
+                SheetCancel { dismiss() }
+                SheetDone(canSave: !trimmed(name).isEmpty, action: save)
             }
-            .toolbarVerticalBehavior(.disabled)   // its bar across the top, not in the folded Duo's side column
         }
         .presentationDetents([.medium, .large])
     }

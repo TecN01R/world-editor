@@ -1,0 +1,51 @@
+import SwiftUI
+
+extension View {
+    /// A sheet's title and bar (docs/design.md, Sheets): the title inline, in a bar across the
+    /// sheet's top, never in the folded Duo's side column, where iOS would put a vertical bar.
+    /// Its buttons are the sheet's own: Close where changes apply at once (`SheetClose`), Cancel
+    /// and Done where there's something to save (`SheetCancel`, `SheetDone`).
+    func sheetScaffold(_ title: LocalizedStringKey) -> some View {
+        navigationTitle(title).sheetBar()
+    }
+
+    /// The same, for a title that is his words or the world's, as they are.
+    func sheetScaffold(verbatim title: String) -> some View {
+        navigationTitle(title).sheetBar()
+    }
+
+    private func sheetBar() -> some View {
+        navigationBarTitleDisplayMode(.inline)
+            .toolbarVerticalBehavior(.disabled)
+    }
+}
+
+/// Close, for a sheet whose changes apply at once.
+struct SheetClose: ToolbarContent {
+    let action: () -> Void
+
+    var body: some ToolbarContent {
+        ToolbarItem(placement: .cancellationAction) { Button("Close", systemImage: Symbols.close, action: action) }
+    }
+}
+
+/// Cancel, for a sheet with something to save: it goes without saving.
+struct SheetCancel: ToolbarContent {
+    let action: () -> Void
+
+    var body: some ToolbarContent {
+        ToolbarItem(placement: .cancellationAction) { Button("Cancel", systemImage: Symbols.close, action: action) }
+    }
+}
+
+/// Done, for a sheet with something to save: it saves, when there is something it can save.
+struct SheetDone: ToolbarContent {
+    var canSave = true
+    let action: () -> Void
+
+    var body: some ToolbarContent {
+        ToolbarItem(placement: .confirmationAction) {
+            Button("Done", systemImage: Symbols.done, action: action).disabled(!canSave)
+        }
+    }
+}

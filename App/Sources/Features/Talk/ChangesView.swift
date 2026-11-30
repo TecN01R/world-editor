@@ -61,16 +61,11 @@ struct ChangesView: View {
                 }
             }
             .surfaceBackground()
-            .navigationTitle("Changes")
-            .navigationBarTitleDisplayMode(.inline)
+            .sheetScaffold("Changes")
             .navigationDestination(for: FieldKey.self) { FieldTimeline(key: $0) }
             .toolbar {
-                // Undo applies at once: nothing to save, so Close.
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Close", systemImage: "xmark") { dismiss() }
-                }
+                SheetClose { dismiss() }   // Undo applies at once: nothing to save
             }
-            .toolbarVerticalBehavior(.disabled)   // its bar across the top, not in the folded Duo's side column
         }
         #if DEBUG
         .sceneShows(.fieldTimeline) { path = [LaunchScene.timeline] }   // a scene's (Debug/Scenes/)
@@ -161,9 +156,8 @@ struct FieldTimeline: View {
         .listStyle(.plain)
         .environment(\.defaultMinListRowHeight, 0)
         .surfaceBackground()
-        .navigationTitle(library.schema.fields.first { $0.id == key.field }?.name ?? "Field")
+        .sheetScaffold(verbatim: library.schema.fields.first { $0.id == key.field }?.name ?? "Field")   // as the Changes it's pushed from
         .navigationSubtitle(library.pageName(key.page).inline)
-        .toolbarVerticalBehavior(.disabled)   // as the Changes it's pushed from
         .overlay {
             if history.isEmpty {   // all undone while it's open
                 ContentUnavailableView("No Changes", systemImage: "clock.arrow.circlepath")

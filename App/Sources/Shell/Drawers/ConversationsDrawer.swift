@@ -32,11 +32,8 @@ struct ConversationsDrawer: View {
             }
             .drawerList()
         }
-        .alert("Rename Conversation", isPresented: Binding { renaming != nil } set: { if !$0 { renaming = nil } },
-               presenting: renaming) { talk in
-            TextField("Name", text: $newName)
-            Button("Cancel", role: .cancel) {}
-            Button("Rename") { companion.renameWorldConversation(talk.page, to: newName, in: library) }
+        .renameAlert("Rename Conversation", presenting: $renaming, name: $newName) { talk, name in
+            companion.renameWorldConversation(talk.page, to: name, in: library)
         }
         .confirmationDialog("Delete this conversation?", isPresented: Binding { deleting != nil } set: { if !$0 { deleting = nil } },
                             titleVisibility: .visible, presenting: deleting) { talk in

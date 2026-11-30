@@ -38,15 +38,10 @@ struct WorldDialogs: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-        .alert("Rename World", isPresented: $renamingWorld) {
-            TextField("Name", text: $worldName)
-                .accessibilityLabel("Name")
-            Button("Cancel", role: .cancel) {}
-            Button("Rename") {
-                let name = worldName.trimmingCharacters(in: .whitespaces)
-                guard !name.isEmpty else { return }
-                do { try library.renameWorld(library.world.id, to: name) } catch { worldError = "It couldn\u{2019}t be renamed: \(error.localizedDescription)" }
-            }
+        .renameAlert("Rename World", isPresented: $renamingWorld, name: $worldName) { typed in
+            let name = typed.trimmingCharacters(in: .whitespaces)
+            guard !name.isEmpty else { return }
+            do { try library.renameWorld(library.world.id, to: name) } catch { worldError = "It couldn\u{2019}t be renamed: \(error.localizedDescription)" }
         }
         .confirmationDialog("Delete \u{201C}\(library.world.name)\u{201D}?", isPresented: $deletingWorld, titleVisibility: .visible) {
             Button("Delete World", role: .destructive) { library.deleteWorld(library.world.id) }

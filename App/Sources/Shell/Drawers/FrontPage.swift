@@ -73,14 +73,9 @@ struct FrontPage: View {
         .drawerList()
         .modifier(WorldDialogs(renamingWorld: $renamingWorld, deletingWorld: $deletingWorld,
                                worldName: $worldName, worldError: $worldError))
-        .alert("Rename Type", isPresented: Binding { renaming != nil } set: { if !$0 { renaming = nil } },
-               presenting: renaming) { kind in
-            TextField("Name", text: $newName)
-            Button("Cancel", role: .cancel) {}
-            Button("Rename") {
-                let name = newName.trimmingCharacters(in: .whitespaces)
-                if !name.isEmpty { library.renameType(kind.id, to: name) }
-            }
+        .renameAlert("Rename Type", presenting: $renaming, name: $newName) { kind, typed in
+            let name = typed.trimmingCharacters(in: .whitespaces)
+            if !name.isEmpty { library.renameType(kind.id, to: name) }
         }
         // Deleting a kind asks first.
         .confirmationDialog("Delete “\(deleting?.name ?? "")”?",
@@ -91,11 +86,8 @@ struct FrontPage: View {
             Text(Self.deletingTypeMessage(pages: library.pageCount(ofType: kind.id)))
         }
         .sheet(item: $editingFields) { TypeFieldsSheet(type: $0.id) }
-        .alert("Rename Page", isPresented: Binding { renamingPage != nil } set: { if !$0 { renamingPage = nil } },
-               presenting: renamingPage) { page in
-            TextField("Title", text: $pageName)
-            Button("Cancel", role: .cancel) {}
-            Button("Rename") { library.rename(page: page.id, to: pageName) }
+        .renameAlert("Rename Page", presenting: $renamingPage, name: $pageName, field: "Title") { page, title in
+            library.rename(page: page.id, to: title)
         }
     }
 

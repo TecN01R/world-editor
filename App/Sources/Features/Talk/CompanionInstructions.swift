@@ -33,13 +33,11 @@ struct CompanionInstructions: View {
                 }
             }
             .surfaceBackground()
-            .navigationTitle("Companion Instructions")
-            .navigationBarTitleDisplayMode(.inline)
+            .sheetScaffold("Companion Instructions")
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel", systemImage: "xmark") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) { Button("Done", systemImage: "checkmark", action: save) }
+                SheetCancel { dismiss() }
+                SheetDone(action: save)
             }
-            .toolbarVerticalBehavior(.disabled)   // its bar across the top, not in the folded Duo's side column
         }
         .interactiveDismissDisabled(loaded && instructions != (companion.instructions ?? ""))   // a swipe doesn't throw away what's typed
         .onAppear {

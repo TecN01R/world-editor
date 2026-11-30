@@ -9,8 +9,10 @@ enum Symbols {
     static let focus = "arrow.up.left.and.arrow.down.right"
     /// Out of Focus mode.
     static let exitFocus = "arrow.down.right.and.arrow.up.left"
-    /// Done: the keyboard away, and the page read again.
+    /// Done: the keyboard away, and the page read again; a sheet's changes kept.
     static let done = "checkmark"
+    /// Close or Cancel: a sheet put away.
+    static let close = "xmark"
     /// A name's own page, opened from it.
     static let open = "arrow.up.right"
     /// Delete, with iOS's delete role.
