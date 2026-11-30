@@ -57,8 +57,13 @@ revive() {
     sleep 1
     nohup setsid /usr/local/bin/netmuxd --disable-usb --disable-unix --host 127.0.0.1 -p 27099 \
         --plist-storage /var/lib/lockdown >/dev/null 2>&1 </dev/null &
-    sleep 6
-    reachable
+    # A fresh netmuxd takes a few seconds to find the phone, sometimes more (2026-11-30: 6 s
+    # wasn't enough): look for 20.
+    for _ in $(seq 10); do
+        sleep 2
+        reachable && return 0
+    done
+    return 1
 }
 # Signs and installs with a patched xtool where one is installed, as stock xtool drops what the
 # companion needs on a free team: World Editor's own (scripts/build-xtool.sh) asks Apple for the
