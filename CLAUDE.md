@@ -56,15 +56,15 @@ only once it's on Kevin's phone and checked, or he has answered it.
   white, no accent colour, red only to delete ("All the mixture of cool and warm colors
   and random icon colors just seems unprofessional"). No themes. Kevin doesn't choose
   between design options: decide from research and successful apps, ship one, adjust.
-- Friction decides, not stock (Kevin, 2026-11-29: "Doesn't even have to be stock
-  anymore ... it could draw your own widgets in whatever exotic style and theme you
-  wanted the goal is to reduce friction and cognitive load and barrier to doing work
-  and getting ideas out of my head"). Use a stock component where it already serves;
-  draw the app's own where that lowers friction. A custom piece keeps what stock gives
-  for free (VoiceOver, Dynamic Type, Reduce Motion, standard text editing, surviving a
-  fold), and a bug is traced, never hidden by swapping a component. Every place the app
-  differs from stock is listed in `docs/stock-deviations.md` with why; a new one gets a
-  line there and is named to Kevin when it ships.
+- Completely stock (Kevin, 2026-11-30, with pictures of the Claude and ChatGPT apps:
+  "Completely stock, Liquid Glass, a sidebar that shows all the conversations ...
+  Essentially a blatant ripoff of a design already pioneered by Claude and ChatGPT but
+  written for a frictionless writer"; this reverses 2026-11-29's "doesn't even have to
+  be stock"). The shell is iOS's own split view, bars, menus, sheets and search, as
+  `docs/design.md` (The shell) sets out. A bug is traced, never hidden by swapping a
+  component. What's still the app's own (the reading type, Focus mode, the format bar)
+  is listed in `docs/stock-deviations.md` with why; a new one gets a line there and is
+  named to Kevin when it ships.
 - Accessibility is not optional: Dynamic Type for all text (Focus mode
   sizes itself to the page), VoiceOver labels on every control, standard
   controls over custom ones.
@@ -74,8 +74,9 @@ only once it's on Kevin's phone and checked, or he has answered it.
   2026-11-24). System-drawn text (menus, alerts, iOS's own
   navigation titles, as the unfolded pages list's) keeps the system font:
   iOS ignores the app's fonts there.
-- Naming: a note is a **page**; projects are **worlds**; the app's two places are
-  **Talk** and **World**; a page is read, or in **Edit** or **Focus** mode.
+- Naming: a note is a **page**; projects are **worlds**; the app's places are the
+  **sidebar**, a **conversation**, **Pages** and **Connections**, and each page has a
+  conversation of its own; a page is read, or in **Edit** or **Focus** mode.
 - Push straight to `main`. Don't create branches: this environment can't
   delete them, so they pile up.
 

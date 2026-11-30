@@ -125,6 +125,14 @@ final class Companion {
     private(set) var downloadSize: Int64?
     private var model: any CompanionModel = AppleModel()
     private var store: ConversationStore?
+    /// Saves go through the one writer, in order after the pages filing changed; anything read
+    /// back from the store waits for it first (`settled`).
+    private let writer = WorldWriter.shared
+    /// The store, with every save asked for so far on disk, to read from.
+    private var settled: ConversationStore? {
+        writer.wait()
+        return store
+    }
     private var preparing: Task<Void, Never>?
     /// Counts asks, so one dropped for a newer one knows it.
     private var asks = 0
@@ -262,6 +270,7 @@ final class Companion {
         guard page.id != conversation.page || directory != store?.directory else { return }
         opened = (page, library)
         preparing?.cancel()
+        writer.wait()
         store = directory.flatMap { try? ConversationStore(directory: $0) }
         conversation = (try? store?.load(page.id)) ?? Conversation(page: page.id)
         // (The first world conversation, from before there were several, went by the world's id.)
@@ -364,7 +373,7 @@ final class Companion {
     /// What the reply's tools reach: every page, with its type and fields, and what the author
     /// said in their other conversations (this one's words are in the prompt already).
     private func tools(for page: WriterCore.Document, in library: Library) -> ReplyTools {
-        let talks = (store?.all() ?? []).filter { $0.page != page.id }
+        let talks = (settled?.all() ?? []).filter { $0.page != page.id }
         let pageLookup = model.canSearch ? PageLookup(pages: library.pages, schema: library.schema, conversations: talks) : nil
         // A look-up never sends their names: their pages', and those they wrote, unless the
         // phone's dictionary knows the word (a real place's name).
@@ -408,6 +417,7 @@ final class Companion {
 
     /// Lists the world's conversations about the world as a whole, newest first.
     func loadWorldConversations(in library: Library) {
+        writer.wait()
         worldConversations = (library.conversationStore?.all() ?? [])
             .filter { Self.isAboutWorld($0, in: library) && !$0.turns.isEmpty }
             .sorted { ($0.lastActive ?? .distantPast) > ($1.lastActive ?? .distantPast) }
@@ -415,7 +425,7 @@ final class Companion {
 
     /// Deletes one of the world's conversations (what was filed from it stays in the pages).
     func deleteWorldConversation(_ id: UUID, in library: Library) {
-        library.conversationStore?.delete(id)
+        if let store = library.conversationStore { writer.write { store.delete(id) } }
         if conversation.page == id { conversation = Conversation(page: UUID(), aboutWorld: true) }
         if library.lastWorldConversation == id { library.lastWorldConversation = nil }
         others.removeAll { $0.page == id }   // so it no longer holds Undo back
@@ -431,10 +441,11 @@ final class Companion {
             save()
             return
         }
+        writer.wait()
         guard let store = library.conversationStore,
               var talk = store.all().first(where: { $0.page == id }) else { return }
         talk.name = name
-        try? store.save(talk)
+        writer.write { [talk] in try store.save(talk) }
         loadWorldConversations(in: library)
     }
 
@@ -775,9 +786,9 @@ final class Companion {
         if conversation.page == page, let i = conversation.turns.firstIndex(where: { $0.id == turn }) {
             conversation.turns[i].filed = record
             save()
-        } else if var talk = try? store?.load(page), let i = talk.turns.firstIndex(where: { $0.id == turn }) {
+        } else if let store = settled, var talk = try? store.load(page), let i = talk.turns.firstIndex(where: { $0.id == turn }) {
             talk.turns[i].filed = record   // the author has moved on to another page
-            guard (try? store?.save(talk)) != nil else { return false }
+            writer.write { [talk] in try store.save(talk) }
             others.removeAll { $0.page == talk.page }   // so Undo here sees it
             others.append(talk)
         } else {
@@ -792,7 +803,8 @@ final class Companion {
         guard !conversation.changedLater(action, in: turn, elsewhere: others),   // newest first (Kevin, 2026-11-24)
               var record = conversation.turns.first(where: { $0.id == turn })?.filed else { return }
         let records = (conversation.turns.filter { $0.id != turn } + others.flatMap(\.turns)).compactMap(\.filed)
-        library.undo(action, of: &record, kept: { [store] id in store?.hasTalk(id) == true },
+        let store = settled
+        library.undo(action, of: &record, kept: { id in store?.hasTalk(id) == true },
                      others: records)
         setFiled(record, turn: turn, page: conversation.page)   // kept when all undone, so it isn't filed again
     }
@@ -827,7 +839,7 @@ final class Companion {
         var talk = conversation
         if let retracted, talk.waiting == nil { talk.turns.append(retracted) }
         guard !(talk.aboutWorld && talk.turns.isEmpty) else { return }   // a world conversation exists once something's said
-        try? store?.save(talk)
+        if let store { writer.write { [talk] in try store.save(talk) } }
         if talk.aboutWorld {
             // Newest first, as Messages keeps its list: the one just added to goes to the top,
             // with its title and time as they are now.

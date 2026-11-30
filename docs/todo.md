@@ -62,12 +62,29 @@ off until a paid team; ChatGPTExport stays (Install 3 reads his export).
       only that page (begun: each page observed on its own, `PageModel`; the shell and the
       conversation read the pages' order and names, which a keystroke doesn't change; the drawer
       under the card, Connections and the box's finds read the pages as they were when typing
-      last paused, `pagesAtRest`); one place that
-      saves, off the main thread; a keystroke redraws only that page
-- [ ] M4, the save format with a version, and its migration with a backup first (install C, alone)
-- [ ] M5, the companion's engine (install D): nothing scanned on the main thread before a reply,
+      last paused, `pagesAtRest`); one place that saves, off the main thread (done: `WorldWriter`,
+      one queue for pages, kinds and conversations, so filing's pages are on disk before its record
+      without the main thread waiting, and a file is checked readable once a run instead of
+      decoded before every save). On his phone since 2026-11-30 14:34 (17afa49, before the saver):
+      a Spotlight result opens its page; Undo on a page edited since
+- [ ] The shell as Claude's and ChatGPT's (install C; Kevin, 2026-11-30, with pictures of both
+      apps: "Completely stock, Liquid Glass, a sidebar that shows all the conversations, and it also
+      opens to fill the screen when folded. The pages are like artifacts, cards … Each page can have
+      its own conversation but it's a single conversation that can be reset … And that page only has
+      context on that page. While conversing in the main conversations clicking a linked page or
+      mentioned page in the chat opens a sidebar page like the artifact view in Claude"; "Connections
+      could be its own similar space"). Specified in docs/design.md (The shell). Replaces the two
+      leaves, the box over them, the drawers and the column's buttons, and with them M0's drawer
+      fixes and M6's shell. To check: folded, it opens in the last conversation and Back shows the
+      sidebar; a page name under a message opens the page beside the chat (folded, a sheet), and
+      Expand makes it full; Pages, each kind's tab, its search; a page's bubble: talk about only that
+      page, then New Conversation; Connections, Recently Deleted, switching worlds from the title,
+      Edit and Focus
+- [ ] Connections, made a good view of its own (Kevin, 2026-11-30: "currently a neglected view")
+- [ ] M4, the save format with a version, and its migration with a backup first (install D, alone)
+- [ ] M5, the companion's engine (install E): nothing scanned on the main thread before a reply,
       the conversation read once and kept, replies streamed without re-reading what's written
-- [ ] M6, one page for reading and Edit, and the shell (install E): the page's title in VoiceOver
+- [ ] M6, one page for reading and Edit (install F): the page's title in VoiceOver
       while editing, the scroll kept between read and Edit, Focus's size found in a few layouts
 - [ ] M7, docs and tooling: one xtool, one Info.plist, the docs brought up to date
 

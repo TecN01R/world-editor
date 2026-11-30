@@ -219,7 +219,7 @@ final class Library {
         record.date = Date()
         if !record.isEmpty {
             commit(pages, schema)
-            flushAll()   // not left to the save a moment later, which the record would be saved ahead of
+            savePending()   // in the writer's queue now, ahead of the record the caller saves next
             unseen.formUnion(record.actions.compactMap(\.page).filter { $0 != selection })   // the open page is seen
             let placed = Set(record.actions.compactMap { action -> UUID? in
                 if case .placed(let placement) = action { placement.id } else { nil }
@@ -358,7 +358,7 @@ final class Library {
     }
 
     private func saveSchema() {
-        try? schemaStore?.save(schema)
+        if let schemaStore { let schema = schema; writer.write { try schemaStore.save(schema) } }
         for page in pages where page.type != nil { PageIndex.update(page, fields: fieldText(page)) }
     }
 
@@ -547,7 +547,7 @@ final class Library {
     func deleteForGood(_ id: UUID) {
         recentlyDeleted.removeAll { $0.id == id }
         erase(id)
-        conversationStore?.delete(id)   // its talk goes with it
+        if let talk = conversationStore { writer.write { talk.delete(id) } }   // its talk goes with it
     }
 
     /// Deletes for good the pages whose 30 days are up.
@@ -583,9 +583,10 @@ final class Library {
         guard let page = pages.first(where: { $0.id == id }), page.isEmpty else { return }
         // A blank page you've talked through with the companion is kept; its
         // unanswered question goes with it otherwise.
+        writer.wait()   // its conversation as last saved
         let talk = conversationStore
         if let talk, talk.hasTalk(id) { return }
-        talk?.delete(id)
+        if let talk { writer.write { talk.delete(id) } }
         pendingSaves.removeValue(forKey: id)?.cancel()
         takeOut(id)
         erase(id)
@@ -603,18 +604,17 @@ final class Library {
         }
     }
 
-    /// Page files are written and removed in order on one queue of their own, so saving
-    /// never holds up typing, and a delete is never undone by a save still waiting to run.
-    private let disk = DispatchQueue(label: "app.world-editor.pages", qos: .userInitiated)
+    /// Every file is written through the one writer, in order, off the main thread.
+    private let writer = WorldWriter.shared
 
     private func write(_ page: WriterCore.Document) {
         guard let store else { return }
-        disk.async { try? store.save(page) }
+        writer.write { try store.save(page) }
     }
 
     private func erase(_ id: UUID) {
         guard let store else { return }
-        disk.async { try? store.delete(id) }
+        writer.write { try store.delete(id) }
     }
 
     /// Saves a page now if it has an edit waiting (leaving it, or the app going away).
@@ -627,9 +627,14 @@ final class Library {
         }
     }
 
-    /// Saves every edit waiting, and waits for them to be on disk (the app going away).
-    func flushAll() {
+    /// Hands every edit waiting to the writer now, without waiting for it.
+    private func savePending() {
         for id in Array(pendingSaves.keys) { flush(id) }
-        disk.sync {}
+    }
+
+    /// Saves every edit waiting, and waits for it all to be on disk (the app going away).
+    func flushAll() {
+        savePending()
+        writer.wait()
     }
 }

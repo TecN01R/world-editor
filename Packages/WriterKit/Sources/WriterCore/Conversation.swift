@@ -288,6 +288,7 @@ public struct Conversation: Codable, Hashable, Sendable {
 /// Conversations as JSON files, one per page, beside a world's pages.
 public final class ConversationStore: @unchecked Sendable {
     public let directory: URL
+    private let checks = FileChecks()
 
     public init(directory: URL) throws {
         self.directory = directory
@@ -295,7 +296,7 @@ public final class ConversationStore: @unchecked Sendable {
     }
 
     private func file(_ page: UUID) -> SavedFile<Conversation> {
-        SavedFile(url: directory.appendingPathComponent("\(page.uuidString).json"))
+        SavedFile(url: directory.appendingPathComponent("\(page.uuidString).json"), checks: checks)
     }
 
     /// The page's conversation; an empty one when nothing's been said. Throws
@@ -313,7 +314,7 @@ public final class ConversationStore: @unchecked Sendable {
 
     /// Every conversation in this world, and the files this version can't read.
     public func scan() -> (conversations: [Conversation], unreadable: [URL]) {
-        let found = SavedFile<Conversation>.all(in: directory)
+        let found = SavedFile<Conversation>.all(in: directory, checks: checks)
         return (found.values, found.unreadable)
     }
 
