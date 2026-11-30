@@ -25,24 +25,21 @@ struct Box: View {
     /// Files being read (a picture of a page takes a moment), by name.
     @State private var beingRead: [String] = []
     @State private var unreadable: String?
-    /// One height for the whole row: the HIG's minimum touch size, growing with Dynamic Type.
-    @ScaledMetric(relativeTo: .body) private var height: CGFloat = Sizing.minimumTarget
 
     var body: some View {
         // While the model isn't on the phone yet he can type, and Send waits for the download
         // the conversation shows.
         VStack(alignment: .leading, spacing: Spacing.gap) {
             waitingFiles
-            // One glass bar, + and Send inside it with the field, as Claude's and ChatGPT's are
-            // (Kevin, 2026-11-30, of three shapes of different heights: "Unprofessional unstock UI").
-            HStack(alignment: .bottom, spacing: Spacing.tight) {
+            // iOS's own controls, as they come, in a row at one control size (Kevin, 2026-11-30:
+            // "Follow the KISS principle here", of a glass bar of the app's own around them,
+            // which bounced at every touch).
+            HStack(alignment: .bottom, spacing: Spacing.gap) {
                 plus
                 field
                 last
             }
-            .padding(Spacing.tight)
-            .glassEffect(.regular.interactive(), in: .rect(cornerRadius: Radius.bubble, style: .continuous))
-            .animation(.smooth(duration: Motion.quick), value: canSend)
+            .controlSize(.large)
         }
         .alert("Couldn\u{2019}t Attach the File", isPresented: Binding { unreadable != nil } set: { if !$0 { unreadable = nil } }) {
             Button("OK", role: .cancel) {}
@@ -70,21 +67,18 @@ struct Box: View {
                   prompt: Text(textSize.isAccessibilitySize ? "Say anything" : "Say or ask anything").font(Font(Role.body.font)),
                   axis: .vertical)
             .font(Font(Role.writing.font))
-            .foregroundStyle(.ink)
             .lineLimit(1...6)
-            .frame(minHeight: height)
+            .textFieldStyle(.roundedBorder)
             .accessibilityLabel("Message")   // the placeholder alone gives VoiceOver no name for it
     }
 
-    /// Send, at the row's end: iOS's prominent glass, white as every control is, once it can
-    /// send, as ChatGPT's Send; until then iOS's own disabled look.
+    /// Send, at the row's end: iOS's prominent button; until there's something to send, its
+    /// own disabled look.
     private var last: some View {
         Button("Send", systemImage: Symbols.send, action: send)
             .labelStyle(.iconOnly)
-            .fontWeight(.semibold)
-            .buttonStyle(.glassProminent)
+            .buttonStyle(.borderedProminent)
             .buttonBorderShape(.circle)
-            .frame(minHeight: height)
             .disabled(!canSend)
     }
 
@@ -131,8 +125,8 @@ struct Box: View {
             Label("Attach", systemImage: Symbols.add)
                 .labelStyle(.iconOnly)
         }
-        .buttonStyle(.borderless)   // inside the bar's glass
-        .frame(minWidth: height, minHeight: height)
+        .buttonStyle(.bordered)
+        .buttonBorderShape(.circle)
         .accessibilityHint("A picture or a file, for the companion to see or read")
         .fileImporter(isPresented: $attaching, allowedContentTypes: AttachedFile.types,
                       allowsMultipleSelection: true, onCompletion: attach)
