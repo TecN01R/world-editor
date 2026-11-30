@@ -57,7 +57,8 @@ off until a paid team; ChatGPTExport stays (Install 3 reads his export).
       companion's replies set as `ui.reply`, 24-pt lines where they had 22
 - [ ] M3, storage and state (install B): Spotlight results open their page (today they open
       nothing; done: the handler reads the passage's id with `Search.Item`, the index makes its
-      ids with `Search.passages`); Undo of placed words that never depends on guessed paragraph ids; one place that
+      ids with `Search.passages`); Undo of placed words that never depends on guessed paragraph ids
+      (done: found by the mark on their letters, the recorded paragraph first); one place that
       saves, off the main thread; a keystroke redraws only that page
 - [ ] M4, the save format with a version, and its migration with a backup first (install C, alone)
 - [ ] M5, the companion's engine (install D): nothing scanned on the main thread before a reply,

@@ -77,24 +77,37 @@ extension Document {
     /// paragraph it added goes, words it added to one of the author's go with the space
     /// before them. Words the author has written in since are theirs now, and stay.
     /// Returns whether anything went.
+    ///
+    /// Each part is found by its mark, which rides on its letters (`PlacedRun.placement`): in the
+    /// paragraph it recorded, or else in whichever paragraph carries it with its words as placed.
+    /// A paragraph's id can change as the page is edited (`ParagraphDiff` matches paragraphs by
+    /// their text, then by place), and by the id alone the words then stayed for good.
     @discardableResult
     public mutating func takeBack(_ placement: Placement) -> Bool {
         var kept = paragraphs
         var changed = false
         for (n, (id, text)) in zip(placement.paragraphs, placement.texts).enumerated() {
-            guard let i = kept.firstIndex(where: { $0.id == id }) else { continue }
-            let p = kept[i]
-            let runs = p.placed.filter { $0.placement == placement.id }
-            if placement.isAppended(n) {
-                guard runs.count == 1, let run = runs.first else { continue }
+            let appended = placement.isAppended(n)
+            // Where this part's words still are as it placed them.
+            func asPlaced(_ p: Paragraph) -> Bool {
+                let runs = p.placed.filter { $0.placement == placement.id }
+                if appended {
+                    guard runs.count == 1, let run = runs.first else { return false }
+                    let units = Array(p.text.utf16)
+                    return String(decoding: units[run.location..<(run.location + run.length)], as: UTF16.self) == text
+                }
+                return p.text == text && p.placed == [PlacedRun(location: 0, length: p.length, placement: placement.id)]
+            }
+            let recorded = kept.firstIndex { $0.id == id }
+            guard let i = recorded.flatMap({ asPlaced(kept[$0]) ? $0 : nil }) ?? kept.firstIndex(where: asPlaced) else { continue }
+            if appended {
+                let p = kept[i]
+                guard let run = p.placed.first(where: { $0.placement == placement.id }) else { continue }
                 let units = Array(p.text.utf16)
-                let range = run.location..<(run.location + run.length)
-                guard String(decoding: units[range], as: UTF16.self) == text else { continue }
+                let end = run.location + run.length
                 let from = run.location > 0 && units[run.location - 1] == 0x20 ? run.location - 1 : run.location
-                kept[i].replace(from..<range.upperBound, with: "", style: [])
+                kept[i].replace(from..<end, with: "", style: [])
             } else {
-                guard p.text == text,
-                      p.placed == [PlacedRun(location: 0, length: p.length, placement: placement.id)] else { continue }
                 kept.remove(at: i)
             }
             changed = true

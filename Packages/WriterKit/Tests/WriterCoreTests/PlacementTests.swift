@@ -40,6 +40,44 @@ final class PlacementTests: XCTestCase {
         XCTAssertFalse(doc.takeBack(placement))
     }
 
+    /// A paragraph's id can change as the page is edited (`ParagraphDiff`); the words are found
+    /// by their mark, in a paragraph of their own or on the end of one of the author's.
+    func testTakingBackFindsItsWordsByTheirMarkWhenTheirParagraphsIdsChanged() {
+        var doc = Document(paragraphs: [Paragraph(text: "Mine."), Paragraph(text: "Hers.")])
+        let id = UUID()
+        let own = doc.place(["She rows."], as: id)
+        XCTAssertTrue(doc.append("She is free.", to: doc.paragraphs[1].id, as: id))
+        let placement = Placement(id: id, page: doc.id, paragraphs: own + [doc.paragraphs[1].id],
+                                  texts: ["She rows.", "She is free."], appended: [false, true])
+        var drifted = doc.paragraphs
+        for i in drifted.indices { drifted[i].id = UUID() }   // every id changed, the words as they were
+        doc.setParagraphsAsIs(drifted)
+        XCTAssertTrue(doc.takeBack(placement))
+        XCTAssertEqual(doc.paragraphs.map(\.text), ["Mine.", "Hers."])
+    }
+
+    /// Its words changed by the author are theirs, wherever the mark is: nothing goes.
+    func testTakingBackLeavesWordsTheAuthorChanged() {
+        var doc = Document(paragraphs: [Paragraph(text: "Mine.")])
+        let id = UUID()
+        let placed = doc.place(["She rows."], as: id)
+        let placement = Placement(id: id, page: doc.id, paragraphs: placed, texts: ["She rows."])
+        doc.replace(0..<0, in: 1, with: "Yes, ")   // the recorded paragraph is the author's now
+        XCTAssertFalse(doc.takeBack(placement))
+        XCTAssertEqual(doc.paragraphs.map(\.text), ["Mine.", "Yes, She rows."])
+    }
+
+    /// Splitting the author's paragraph above leaves the placed one as it was: taken back whole.
+    func testTakingBackAfterAParagraphAboveWasSplit() {
+        var doc = Document(paragraphs: [Paragraph(text: "Mine, and more.")])
+        let id = UUID()
+        let placement = Placement(id: id, page: doc.id, paragraphs: doc.place(["She rows."], as: id), texts: ["She rows."])
+        _ = doc.split(at: 0, offset: 5)
+        XCTAssertEqual(doc.paragraphs.count, 3)
+        XCTAssertTrue(doc.takeBack(placement))
+        XCTAssertEqual(doc.paragraphs.map(\.text), ["Mine,", " and more."])
+    }
+
     func testTakingBackEverythingLeavesAnEmptyPageNotNoParagraphs() {
         var doc = Document()
         let id = UUID()
