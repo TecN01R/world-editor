@@ -63,9 +63,11 @@ struct WorldLeaf: View {
             }
         }
         .animation(.smooth(duration: Motion.standard), value: trail)
-        // A screen on its way in or out is cut at the leaf's sides, so it never shows over the
-        // conversation; top and bottom still run under the box and the edges.
-        .mask { Rectangle().ignoresSafeArea(edges: .vertical) }
+        // A screen on its way in or out passes under the conversation, which lies over this
+        // leaf (`Leaves`), and under the clock's column, which is covered: not cut by a mask
+        // here, which inside the card's had the page drawn three times at every frame of a
+        // drawer coming out (Kevin, 2026-11-29: "pretty clear frame drops or frame halving when
+        // opening especially the left side drawer").
         // A name in World is followed, so the line at the next page's head leads back here.
         .environment(\.openURL, OpenURLAction { [router] url in
             guard let id = RichText.page(url) else { return .systemAction }

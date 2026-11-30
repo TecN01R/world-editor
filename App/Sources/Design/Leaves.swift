@@ -79,8 +79,10 @@ struct Leaves: View {
                 // Talk is hidden while it isn't in front and otherwise left alone: saying "not
                 // hidden" of a leaf is handed down to every element in it, over what each says
                 // of itself.
+                // Over the page's leaf: a screen of World on its way in or out passes under it.
                 talk
                     .frame(width: talkWidth)
+                    .zIndex(1)
                     .simultaneousGesture(leafSwipe(on: .talk, two: two, leafWidth: talkWidth, menuWidth: menuWidth))
                     .simultaneousGesture(TapGesture().onEnded { if two { router.place.tab = .talk } })
                     .accessibilityHidden(true, isEnabled: !two && router.place.tab != .talk)
@@ -307,7 +309,7 @@ struct Leaves: View {
                 .onAppear { companion.isOpen = true }
                 .onDisappear { companion.isOpen = false }
         } else {
-            Color.clear
+            Color(Look.background)   // as the conversation's own, over the page's leaf
         }
     }
 }

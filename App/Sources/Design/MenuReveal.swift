@@ -222,7 +222,11 @@ struct RevealsMenus: ViewModifier {
         let shown = side == drawn ? shown : 0
         let out = side == drawn && router.drawer != nil
         return drawer()
-            .opacity(shown)
+            // Uncovered as the card goes aside, on the ground fading in under it: not faded in
+            // itself, which had the whole list drawn a second time at every frame. The one last
+            // shown stays under the card at rest, so it never goes at once as the card comes home.
+            .opacity(side == drawn ? 1 : 0)
+            .animation(nil, value: side == drawn)
             .offset(x: -side.sign * (1 - shown) * Spacing.section)   // comes in a little as it's revealed
             .allowsHitTesting(out)   // put away, it lets go of touches at once
             .accessibilityHidden(!out)
