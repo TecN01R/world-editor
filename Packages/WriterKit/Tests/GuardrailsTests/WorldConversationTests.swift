@@ -8,14 +8,6 @@ final class WorldConversationTests: XCTestCase {
     let ilsa = CompanionPrompt.Page(name: "Ilsa", type: "Character", writing: "A maritime adventurer")
     let verran = CompanionPrompt.Page(name: "Verran", type: "Place", writing: "A seafaring nation of rowers and traders")
 
-    func testThePromptShowsTheWorldAndNoOpenPage() {
-        let prompt = CompanionPrompt(world: "Tidewater", pages: [ilsa, verran], conversation: Conversation(page: UUID()))
-        XCTAssertTrue(prompt.system.hasPrefix(CompanionPrompt.instructions))
-        XCTAssertTrue(prompt.system.contains("Their world, \u{201C}Tidewater\u{201D}, and its pages:\n- Ilsa (Character): A maritime adventurer\n- Verran (Place)"))
-        XCTAssertFalse(prompt.system.contains("The page they have open now"))
-        XCTAssertFalse(prompt.system.contains("Right now:"))   // it doesn't speak first here
-    }
-
     /// The author begins: their words are the first turn, with nothing before them.
     func testTheAuthorBegins() {
         var talk = Conversation(page: UUID())
@@ -28,28 +20,9 @@ final class WorldConversationTests: XCTestCase {
         talk.ask("She sails from Verran's harbour.")
         talk.answer("yes")
 
-        let prompt = CompanionPrompt(world: "Tidewater", pages: [ilsa, verran], conversation: talk)
+        let prompt = CompanionPrompt.plain(talk, world: "Tidewater")
         XCTAssertEqual(prompt.turns.map(\.speaker), [.author, .companion, .author])
         XCTAssertEqual(prompt.turns.map(\.text), ["How do Ilsa and Verran connect?", "She sails from Verran's harbour.", "yes"])
-        XCTAssertEqual(CompanionPrompt.plain(talk).turns.first?.text, "How do Ilsa and Verran connect?")
-    }
-
-    /// A world conversation from before it waited (the companion spoke first) still opens with the author.
-    func testAnOlderWorldConversationTheCompanionBegan() {
-        var talk = Conversation(page: UUID())
-        talk.ask("Ilsa and Draven both run cargo.")
-        talk.answer("they do")
-        let prompt = CompanionPrompt(world: "Tidewater", pages: [ilsa], conversation: talk)
-        XCTAssertEqual(prompt.turns.map(\.text), [CompanionPrompt.openedWorld, "Ilsa and Draven both run cargo.", "they do"])
-    }
-
-    func testAnEmptyWorldAndAConversationUnderWay() {
-        var talk = Conversation(page: UUID())
-        talk.ask("What's in your head?")
-        talk.answer("a drowned city")
-        let prompt = CompanionPrompt(world: "New World", pages: [], conversation: talk)
-        XCTAssertTrue(prompt.system.contains("Their world, \u{201C}New World\u{201D}, has no pages yet."))
-        XCTAssertEqual(prompt.turns.map(\.text), [CompanionPrompt.openedWorld, "What's in your head?", "a drowned city"])
     }
 
     /// With no page open, each page's filled fields show beside its name.

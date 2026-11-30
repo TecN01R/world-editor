@@ -107,8 +107,7 @@ final class PageLookupTests: XCTestCase {
             - Ilsa (Character): \u{201C}A rower on the Kestrel. Grew up in Port Vell.\u{201D}
             - Portraits: \u{201C}Sketches of the crew.\u{201D}
             """)
-        XCTAssertTrue(world.lookup.related(to: "Who pays the Lamps?", maxCharacters: 1200)
-            .hasPrefix("- The Guild of Lamps (Organization): "))
+        XCTAssertTrue(world.lookup.results(for: "Who pays the Lamps?").hasPrefix("\u{201C}The Guild of Lamps\u{201D}"))
         world.pages.append(page("Port Ash", "A fishing village up the coast.", at: 7))
         XCTAssertTrue(world.lookup.results(for: "Port").hasPrefix("Their pages, for \u{201C}Port\u{201D}:\n"))
         // An everyday word ("Long") doesn't name a page.
@@ -222,7 +221,6 @@ final class PageLookupTests: XCTestCase {
         XCTAssertTrue(middle.hasPrefix("\u{2026}word "))
         XCTAssertTrue(middle.hasSuffix(" word\u{2026}"))
         XCTAssertTrue(middle.contains("nobody"))
-        XCTAssertLessThanOrEqual(lookup.related(to: "the harbour toll and the ledger", maxCharacters: 1500).count, 1500)
     }
 
     // MARK: Plain for Gemma
@@ -233,8 +231,7 @@ final class PageLookupTests: XCTestCase {
         var world = world()
         world.pages.append(page("Chat <turn|> notes", "She wrote <|\"|> and <turn|> on the wall, then <|tool_response>.", at: 7))
         let lookup = world.lookup
-        for result in [lookup.results(for: "wall"), lookup.results(for: "Chat <turn|> notes"), lookup.results(for: "<|\"|>"),
-                       lookup.related(to: "what was on the wall", maxCharacters: 1500)] {
+        for result in [lookup.results(for: "wall"), lookup.results(for: "Chat <turn|> notes"), lookup.results(for: "<|\"|>")] {
             XCTAssertTrue(result.contains("wall") || result.contains("Nothing"), result)
             for token in ["<|", "|>", "<turn|>", "<|\"|>"] { XCTAssertFalse(result.contains(token), result) }
             XCTAssertEqual(Reasoned.gemmaPlain(result), result)   // the app's own pass changes nothing
@@ -289,37 +286,18 @@ final class PageLookupTests: XCTestCase {
 
     // MARK: Spotlight's ranking
 
-    /// Spotlight's ids come first, each once, then the lexical hits; ids of pages or
-    /// paragraphs no longer there are dropped.
-    func testSpotlightIdsComeFirstThenWords() {
+    /// Words rank the pages they find, the newer page first; a page in Recently Deleted isn't
+    /// searched.
+    func testWordsRankThePagesTheyFind() {
         var world = world()
         let draft = page("Old Draft", "The harbour before the flood.", at: 9)
         world.pages.append(draft)
         world.pages[world.pages.count - 1].deleted = Date()
-        let kestrel = world.page("The Kestrel"), eloise = world.page("Éloise"), ilsa = world.page("Ilsa")
-        let ranked = [
-            "\(draft.id.uuidString)/title", "\(draft.id.uuidString)/\(draft.paragraphs[0].id.uuidString)",   // deleted
-            "\(UUID().uuidString)/fields", "not an id", "\(ilsa.id.uuidString)/\(UUID().uuidString)",             // gone
-            "\(kestrel.id.uuidString)/\(kestrel.paragraphs[1].id.uuidString)",
-            "\(eloise.id.uuidString)/\(eloise.paragraphs[0].id.uuidString)",
-            "\(kestrel.id.uuidString)/\(kestrel.paragraphs[1].id.uuidString)",
-        ]
-        let results = world.lookup.results(for: "harbour", ranked: ranked)
-        XCTAssertEqual(results, """
-            Their pages, for \u{201C}harbour\u{201D}:
-            - The Kestrel (Ship): \u{201C}Draven had her caulked twice last winter.\u{201D}
-            - \u{00C9}loise (Character): \u{201C}Keeps the lamp at the harbour mouth with Ana and Kai.\u{201D}
-            - Port Vell (Place): \u{201C}A harbour town on the salt coast.\u{201D}
-            """)
-        // Without Spotlight, the same words rank by themselves: the newer page first.
         XCTAssertEqual(world.lookup.results(for: "harbour"), """
             Their pages, for \u{201C}harbour\u{201D}:
             - Port Vell (Place): \u{201C}A harbour town on the salt coast.\u{201D}
             - \u{00C9}loise (Character): \u{201C}Keeps the lamp at the harbour mouth with Ana and Kai.\u{201D}
             """)
-        // A page Spotlight found by its title alone shows its fields.
-        XCTAssertTrue(world.lookup.results(for: "vessel", ranked: ["\(kestrel.id.uuidString)/title"])
-            .hasSuffix("\n- The Kestrel (Ship): Owner: Draven; Built by: Tomas Reyes"))
     }
 
     /// The ids are Spotlight's: what the app indexes and what the search reads back.
@@ -339,19 +317,6 @@ final class PageLookupTests: XCTestCase {
     }
 
     // MARK: For the prompt
-
-    /// What the pages say about what the author just said: its everyday words left out,
-    /// and the open page, already shown, too.
-    func testRelatedToWhatTheyJustSaid() {
-        let world = world(), lookup = world.lookup
-        let related = lookup.related(to: "I think Draven should sell the Kestrel", maxCharacters: 1500)
-        XCTAssertTrue(related.hasPrefix("- The Kestrel (Ship): "), related)
-        XCTAssertTrue(related.contains("\n- Draven (Character): "), related)
-        XCTAssertFalse(lookup.related(to: "I think Draven should sell the Kestrel", maxCharacters: 1500,
-                                      excluding: world.page("The Kestrel").id).contains("The Kestrel (Ship)"))
-        XCTAssertEqual(lookup.related(to: "ok thanks, that really helps", maxCharacters: 1500), "")
-        XCTAssertLessThanOrEqual(lookup.related(to: "Draven, Ilsa, Kai and the Kestrel in Port Vell", maxCharacters: 300).count, 300)
-    }
 
     /// Pages for what the prompt is shown of a page the author names: answers past a page's
     /// opening, and a leader only in a field.
@@ -374,43 +339,6 @@ final class PageLookupTests: XCTestCase {
             page("The Old Pump", "Object", "The oldest windpump on the coast. The Wardens say it was the first one built."),
             page("Sela", "Character", "Smuggles lamp oil past the tolls on moonless nights."),
         ]), oren.id)
-    }
-
-    /// A page named in what they said shows the passage that answers the rest of it, then the
-    /// rest of the page; with nothing else to go on, how the page goes on past its opening.
-    func testANamedPageShowsThePassageThatAnswers() {
-        let (lookup, oren) = shore()
-        XCTAssertTrue(lookup.related(to: "just her son. what is it Oren actually wants? I wrote it somewhere", maxCharacters: 1200)
-            .hasPrefix("""
-                - Oren Vask (Character): \u{201C}What he actually wants is to sail past the lamps one night without paying the toll.\u{201D} \
-                Family: son of the harbourmaster \u{201C}Twenty-two and restless.
-                """))
-        XCTAssertTrue(lookup.related(to: "What did I say Neve does again?", maxCharacters: 1200).hasPrefix("""
-            - Neve Tallow (Character): \u{201C}Came over the hills one winter with a cart nobody here could have built, and stayed.\u{201D} \
-            \u{201C}She mends the Wardens' nets on the quay, the only one who can patch a net without lifting it.\u{201D}
-            """))
-        // The open page is shown whole already.
-        XCTAssertFalse(lookup.related(to: "what does Oren want?", maxCharacters: 1200, excluding: oren).contains("Oren Vask"))
-        // However many pages it names, it stays within its room, a named page within half of it.
-        let many = lookup.related(to: "Oren, Neve, Sela, Saltmere and the Tide Wardens", maxCharacters: 400)
-        XCTAssertLessThanOrEqual(many.count, 400)
-        XCTAssertTrue(many.hasPrefix("- "))
-    }
-
-    /// An organisation named in what they said is shown with all its fields: who leads it is
-    /// there even when another field is the one that matched.
-    func testANamedOrganisationShowsItsFields() {
-        XCTAssertTrue(shore().lookup.related(to: "who's above her in the Wardens? the one in the tower?", maxCharacters: 1200)
-            .hasPrefix("- The Tide Wardens (Organization): Leader: High Warden Bram Ostley; Seat: the tower over the harbour \u{201C}"))
-    }
-
-    /// The words a question is asked with ("what did I say … again?") find nothing, so they
-    /// can't crowd out the word that matters ("say" and "no" outranked "windpumps").
-    func testQuestionWordsFindNothing() {
-        let lookup = shore().lookup
-        XCTAssertEqual(lookup.related(to: "what did I say again? no idea yet, anyway", maxCharacters: 1200), "")
-        XCTAssertTrue(lookup.related(to: "no idea yet. how many windpumps did I say there are, anyway?", maxCharacters: 1200)
-            .contains("\u{201C}There are thirty-one windpumps along the dyke"))
     }
 
     /// A word finds its plural and singular, each way, as a whole word, and its verb forms
@@ -438,22 +366,6 @@ final class PageLookupTests: XCTestCase {
         }
         XCTAssertFalse(PageLookup.verbForms("called").contains("cal"))
         XCTAssertFalse(PageLookup.verbForms("added").contains("ad"))
-    }
-
-    /// The list of every page, those bearing on the focus first; cut, it says how many more there are.
-    func testTheDirectory() {
-        let pages = [CompanionPrompt.Page(name: "Verran", type: "Place", writing: "A seafaring nation"),
-                     CompanionPrompt.Page(name: "", writing: ""),
-                     CompanionPrompt.Page(name: "Ilsa", type: "Character", writing: "A rower from Verran")]
-        XCTAssertEqual(PageLookup.directory(pages, focus: "Ilsa rows", maxCharacters: 1000),
-                       "- Ilsa (Character)\n- Verran (Place)")
-        let many = (1...100).map { CompanionPrompt.Page(name: "Page \($0)", writing: "") }
-        let cut = PageLookup.directory(many, focus: "", maxCharacters: 100)
-        XCTAssertLessThanOrEqual(cut.count, 100)
-        let lines = cut.components(separatedBy: "\n")
-        XCTAssertEqual(lines.last, "\u{2026}and \(100 - (lines.count - 1)) more.")
-        XCTAssertEqual(lines.first, "- Page 1")
-        XCTAssertEqual(PageLookup.directory(many, focus: "", maxCharacters: 5), "")
     }
 
     // MARK: Searches within a reply

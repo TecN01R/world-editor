@@ -171,12 +171,4 @@ final class WebLookupTests: XCTestCase {
         XCTAssertEqual(on.lookups, [])
     }
 
-    func testTheInstructionsSayToLookUpWhenItIs() {
-        let both = CompanionPrompt.instructions(searching: true, lookingUp: true)
-        XCTAssertTrue(both.contains("say that.\n" + CompanionPrompt.lookUpInstruction + "\n" + CompanionPrompt.searchInstruction
-                                    + "\n- If they asked what you think"))
-        XCTAssertFalse(CompanionPrompt.instructions(searching: true).contains(WebLookup.toolName))
-        XCTAssertEqual(CompanionPrompt.instructions(searching: true, lookingUp: true),
-                       CompanionPrompt.instructions(lookup: .init(pages: pages(), retrieving: false, searching: true, lookingUp: true)))
-    }
 }

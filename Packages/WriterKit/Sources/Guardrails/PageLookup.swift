@@ -2,14 +2,11 @@ import Foundation
 import WriterCore
 
 /// The companion's search of the author's own pages and of what they told it in earlier
-/// conversations: the text of its `search_pages` tool, and the passages the app puts in
-/// the prompt for what the author just said. Everything it returns is the author's own
+/// conversations: the text of its `search_pages` tool. Everything it returns is the author's own
 /// words (docs/ai-charter.md): their passages, fields and answers, never the companion's
 /// lines. Built from a snapshot of the world, so it is `Sendable` and needs no main actor.
 ///
-/// Ranking is by words (tested here, on Linux); on the phone, Spotlight's ranked item ids
-/// come first (`ranked`), and these lexical hits follow, covering what Spotlight missed
-/// or hasn't indexed yet.
+/// Ranking is by words (tested here, on Linux).
 public struct PageLookup: Sendable {
     /// A page as the search sees it.
     public struct Page: Sendable {
@@ -116,16 +113,14 @@ public struct PageLookup: Sendable {
     /// (`Reasoned.gemmaPlain`): the page it names (`named(in:)`), with its fields and writing
     /// (the parts that answer the rest of the query, when it's too long to show whole) and the
     /// other pages that mention it; or the pages with the most matching passages; then what
-    /// the author told the companion about it. `ranked`: Spotlight's item ids for the query,
-    /// best first; they come before the lexical hits, and those of pages or paragraphs no
-    /// longer here are dropped.
-    public func results(for query: String, ranked: [String] = []) -> String {
+    /// the author told the companion about it.
+    public func results(for query: String) -> String {
         let query = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !query.isEmpty else { return Self.needsQuery }
         let terms = Self.terms(query, leavingOut: Self.stopwords)
         let match = index.match(terms)
         let named = ordered(self.named(in: query), by: match)
-        let hits = pageHits(ranked: ranked, match: match, named: Array(named.dropFirst()), answering: terms,
+        let hits = pageHits(match: match, named: Array(named.dropFirst()), answering: terms,
                             without: named.first, limit: named.isEmpty ? 5 : 4)
         let said = answerLines(match)
         let lines = self.lines(hits, cap: Self.maxCharacters / 2)
@@ -143,52 +138,6 @@ public struct PageLookup: Sendable {
         return Self.assemble(head: [], pages: lines,
                              heading: "Their pages, for \u{201C}\(CompanionPrompt.oneLine(query, maxCharacters: 80))\u{201D}:",
                              said: said, maxCharacters: Self.maxCharacters)
-    }
-
-    /// What the author's pages and earlier answers say about `message` (what they just
-    /// said), for the prompt: the same search as `results`, its words taken from the
-    /// message, within `maxCharacters` and plain for Gemma; empty when nothing bears on it.
-    /// A page the message names comes first, with its fields and the passages that answer
-    /// the rest of the message (how it goes on, when none does), in up to half the room.
-    /// `excluding`: the open page, already shown in full.
-    public func related(to message: String, maxCharacters: Int, ranked: [String] = [], excluding page: UUID? = nil) -> String {
-        // A message is sentences, not a query: the words a question is asked with say nothing.
-        let words = Self.terms(message, leavingOut: Self.stopwords).filter { $0.count > 1 || !Self.stopwords.contains($0[0]) }
-        // Nor, across the whole world, do its everyday words; within a page it names they can.
-        let terms = words.filter { term in
-            term.count > 1 || term[0].count <= 3 || !term[0].contains(where: \.isLetter)
-                || !CompanionPrompt.keywords(term[0]).isEmpty
-        }
-        let without = page.flatMap { id in pages.firstIndex { $0.id == id } }
-        let named = self.named(in: message).filter { $0 != without }
-        guard !terms.isEmpty || !ranked.isEmpty || !named.isEmpty else { return "" }
-        let match = index.match(terms)
-        let hits = pageHits(ranked: ranked, match: match, named: ordered(named, by: match), answering: words,
-                            without: without, limit: 5)
-        return Self.assemble(head: [], pages: lines(hits, cap: maxCharacters / 2), heading: nil, said: answerLines(match),
-                             maxCharacters: maxCharacters)
-    }
-
-    /// Every page as "- Name (Type)", those sharing the most words with `focus` first (as
-    /// `CompanionPrompt` orders the pages it shows), within `maxCharacters`; when they
-    /// don't all fit, it ends "…and 63 more."
-    public static func directory(_ pages: [CompanionPrompt.Page], focus: String, maxCharacters: Int) -> String {
-        let listed = CompanionPrompt.ordered(pages.filter { !$0.name.isEmpty || !$0.writing.isEmpty }, focus: focus)
-        func more(_ count: Int) -> String { "\u{2026}and \(count) more." }
-        var lines: [String] = [], used = 0
-        for (i, page) in listed.enumerated() {
-            let line = CompanionPrompt.listed(page.name, type: page.type)
-            let cost = (lines.isEmpty ? 0 : 1) + line.count, left = listed.count - i - 1
-            // Room is kept for saying how many are left out.
-            guard used + cost + (left > 0 ? 1 + more(left).count : 0) <= maxCharacters else {
-                let rest = more(listed.count - i)
-                if used + (lines.isEmpty ? 0 : 1) + rest.count <= maxCharacters { lines.append(rest) }
-                break
-            }
-            lines.append(line)
-            used += cost
-        }
-        return lines.joined(separator: "\n")
     }
 
     // MARK: What a search shows
@@ -281,9 +230,9 @@ public struct PageLookup: Sendable {
     }
 
     /// The `named` pages first, each with its passages that answer `terms` (`passages(of:answering:)`),
-    /// then the others in the order their passages rank, Spotlight's first, then the lexical
-    /// hits, two passages each; up to `limit` pages. `without`: a page left out (never among `named`).
-    private func pageHits(ranked: [String], match: Index.Match, named: [Int], answering terms: [[String]],
+    /// then the others in the order their passages rank, two passages each; up to `limit`
+    /// pages. `without`: a page left out (never among `named`).
+    private func pageHits(match: Index.Match, named: [Int], answering terms: [[String]],
                           without: Int?, limit: Int) -> [PageHit] {
         var hits = named.prefix(limit).map { p in
             let own = passages(of: p, answering: terms)
@@ -291,9 +240,7 @@ public struct PageLookup: Sendable {
                            named: true)
         }
         var at = Dictionary(uniqueKeysWithValues: hits.enumerated().map { ($0.element.page, $0.offset) })
-        let spotlight = ranked.compactMap { Search.Item(id: $0).flatMap { index.byItem[$0] } }
-        var seen = Set<Int>()
-        for p in spotlight + match.ranked where seen.insert(p).inserted {
+        for p in match.ranked {
             let passage = index.passages[p]
             guard passage.kind != .answer, passage.owner != without else { continue }
             let i: Int
@@ -661,7 +608,6 @@ extension PageLookup {
         var passages: [Passage] = []
         /// Each page's passages but its title, with what was said in its conversation.
         var belonging: [Int: [Int]] = [:]
-        var byItem: [Search.Item: Int] = [:]
         /// The passages holding each word, ascending.
         var postings: [String: [Int]] = [:]
         /// Every word, sorted by its UTF-8 bytes, so the words a prefix begins are together.
@@ -676,29 +622,26 @@ extension PageLookup {
                 for word in Set(name) { naming[word, default: []].append(i) }
             }
             var pageAt: [UUID: Int] = [:]
-            func add(_ kind: Passage.Kind, owner: Int, paragraph: Int = 0, text: String, date: Date, item: Search.Item?) {
+            func add(_ kind: Passage.Kind, owner: Int, paragraph: Int = 0, text: String, date: Date) {
                 let p = passages.count
                 passages.append(Passage(kind: kind, owner: owner, paragraph: paragraph, words: PageLookup.words(text).map(\.word),
                                         date: date))
-                if let item, byItem[item] == nil { byItem[item] = p }
                 if kind == .fields || kind == .paragraph { belonging[owner, default: []].append(p) }
             }
             for (i, page) in pages.enumerated() {
                 if pageAt[page.id] == nil { pageAt[page.id] = i }
                 if !page.heading.isEmpty {
-                    add(.title, owner: i, text: page.heading, date: page.modified, item: Search.Item(page: page.id, part: .title))
+                    add(.title, owner: i, text: page.heading, date: page.modified)
                 }
                 if !page.fields.isEmpty {
-                    add(.fields, owner: i, text: page.fields.joined(separator: "\n"), date: page.modified,
-                        item: Search.Item(page: page.id, part: .fields))
+                    add(.fields, owner: i, text: page.fields.joined(separator: "\n"), date: page.modified)
                 }
                 for (j, paragraph) in page.paragraphs.enumerated() {
-                    add(.paragraph, owner: i, paragraph: j, text: paragraph.text, date: page.modified,
-                        item: Search.Item(page: page.id, part: .paragraph(paragraph.id)))
+                    add(.paragraph, owner: i, paragraph: j, text: paragraph.text, date: page.modified)
                 }
             }
             for (i, answer) in answers.enumerated() {
-                add(.answer, owner: i, text: answer.text, date: answer.date, item: nil)
+                add(.answer, owner: i, text: answer.text, date: answer.date)
                 if let page = answer.page.flatMap({ pageAt[$0] }) { belonging[page, default: []].append(passages.count - 1) }
             }
             for (p, passage) in passages.enumerated() {

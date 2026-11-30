@@ -37,7 +37,10 @@ off until a paid team; ChatGPTExport stays (Install 3 reads his export).
       words of his, no queries); BackgroundReply switched off; the dead code the audits found.
       Done: the log (`DiagnosticLog`, every TRIAL line converted or gone: MENTION, LIVE ACTIVITY,
       DISPLAY corner, FRAMES and BACKGROUND REPLY gone; `FrameMeter` now `FullFrameRate`, the 120 Hz
-      hold only), a `STALL` line for the main thread (`StallWatch`), BackgroundReply switched off
+      hold only), a `STALL` line for the main thread (`StallWatch`), BackgroundReply switched off;
+      the old full prompt (instructions, examples, background: CompanionPrompt 662 lines to 256)
+      and its tests, and page search's `related`, `directory` and Spotlight ranking, none of
+      which the app called (the tests of what's still live kept, moved onto `plain` and `results`)
 - [ ] M2, files in their places and one design system; the lint over all the app's code
 - [ ] M3, storage and state (install B): Spotlight results open their page (today they open
       nothing); Undo of placed words that never depends on guessed paragraph ids; one place that
@@ -178,7 +181,6 @@ pages first today; this makes the conversation the place he writes and the pages
 
 ## Later
 - [ ] Image generation on the phone (Kevin, 2026-11-25): one model that does tools and images, or a separate image model to download; research running
-- [ ] Remove the old full prompt (CompanionPrompt's instructions, examples, background) once the stock one has settled; unused by the app until then
 - [ ] Spotlight finds every world's pages
 - [ ] Replies keep running in the background (Kevin, 2026-11-26: "absolutely yes"): built (`BackgroundReply`), but Apple gives the Background GPU Access capability only to paid Apple Developer Program teams. Kevin, 2026-11-30: keep it, switched off until a paid team (the rebuild, M1)
 - [ ] Download keeps its speed when the app isn't in front
