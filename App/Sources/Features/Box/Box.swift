@@ -26,8 +26,10 @@ struct Box: View {
     @State private var beingRead: [String] = []
     @State private var unreadable: String?
     /// How wide + and Send are, and how tall the field's one line: a touch target, growing
-    /// with the text size.
-    @ScaledMetric(relativeTo: .body) private var height: CGFloat = Sizing.minimumTarget
+    /// with the text size only as far as a bar's buttons do, so the field keeps its room at the
+    /// largest sizes (render, 2026-11-30: "Say anyt…").
+    @ScaledMetric(relativeTo: .body) private var scaled: CGFloat = Sizing.minimumTarget
+    private var height: CGFloat { min(scaled, Sizing.largestBarButton) }
 
     var body: some View {
         // As Claude's is (Kevin's picture of it, 2026-11-30: "they all just look better"): one
