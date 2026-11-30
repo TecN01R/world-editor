@@ -24,15 +24,16 @@ only once it's on Kevin's phone and checked, or he has answered it.
 4. Run the tests (`swift test --package-path Packages/WriterKit`) and the design lint
    (`ci/lint_design.sh`), then push to `main`. CI runs both on Linux on every push; check
    they passed before starting the next change.
-5. **Anything that changes a screen is looked at before it's installed** (Kevin,
-   2026-11-27, after a day of patch installs: "This is not at all reaching any of the
-   goals of frictionless use, consistency, or professional development that I desire of
-   this app"). On every push that touches the app, CI's Macs build it and render its
-   scenes (`ci/scenes.txt`) on the iPhone Duo simulator, folded, unfolded and at large
-   text; the repo is public, so they cost nothing. Fetch them
-   (`ci/fetch_screenshots.sh`), review them against `docs/design.md` by
-   `docs/design-review.md`, and only then install: `scripts/run-on-phone.sh` builds and
-   installs (seconds when little changed). The simulator build uses Apple's model:
+5. **Fast iterations, few renders** (Kevin, 2026-11-29: "faster iterations with fewer
+   needed renders please. If you need a render ask me and I'll give you a screenshot").
+   Install as soon as a change builds, tests pass and the design lint is clean
+   (`scripts/run-on-phone.sh --unreviewed`); don't wait for CI's renders. To see a
+   screen, ask Kevin for a screenshot of it, naming the screen. CI still renders the
+   scenes (`ci/scenes.txt`) on every push that touches the app (the repo is public, so
+   they cost nothing): look at them when they're there, for something a change may have
+   broken elsewhere, but never hold an install for them. (Before this, 2026-11-27 to
+   11-29, every screen change waited for a reviewed render, often three rounds.)
+   The simulator build uses Apple's model:
    llama.cpp's framework, the companion's engine, has no simulator build. Screenshots
    live only on the `ci-screenshots` branch: CI force-pushes the latest set there as a
    single orphan commit (never on `main`). They are Claude's check: don't send them to
