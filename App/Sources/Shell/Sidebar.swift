@@ -91,6 +91,9 @@ struct Sidebar: View {
                 ToolbarItem(placement: .primaryAction) { newConversation }
             } else {
                 DefaultToolbarItem(kind: .search, placement: .bottomBar)   // beside New Conversation
+                // A button of its own, not joined to the field (Kevin, 2026-12-01: "I want it as
+                // a discrete button next to the search please").
+                ToolbarSpacer(.fixed, placement: .bottomBar)
                 ToolbarItem(placement: .bottomBar) { newConversation }
             }
         }
