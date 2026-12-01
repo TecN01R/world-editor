@@ -71,3 +71,9 @@ sheet-instructions   | full | closed open | default                | -scene shee
 sheet-type-fields    | full | closed open | default                | -scene sheet-type-fields
 sheet-field          | full | closed open | default                | -scene sheet-field
 sheet-field-timeline | full | closed open | default                | -scene sheet-field-timeline
+# A temporary experiment (2026-11-30, `ShellTrial`): a message being typed, folded, with ways to
+# keep iOS's search button out of the bar's other buttons. Goes once it's found.
+typing-base          | core | closed      | default                | -scene talk-composing
+typing-bar           | core | closed      | default                | -scene talk-composing -shell bar
+typing-behind        | core | closed      | default                | -scene talk-composing -shell behind
+resting-behind       | core | closed      | default                | -scene talk-long -shell behind

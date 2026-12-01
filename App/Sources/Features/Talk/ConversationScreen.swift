@@ -44,8 +44,7 @@ struct ConversationScreen: View {
             // iOS's search, as a button at the foot that opens its field (docs/design.md, Search
             // at the foot): each match jumped to and marked, the newest first, as the sidebar's
             // search opens a message (`Navigator.revealingMessage`).
-            .searchable(text: $finding, prompt: "Find in Conversation")
-            .searchToolbarBehavior(.minimize)
+            .trialFind(text: $finding, composing: navigator.composing)
             .onChange(of: finding) {
                 match = max(0, matches.count - 1)
                 show()
