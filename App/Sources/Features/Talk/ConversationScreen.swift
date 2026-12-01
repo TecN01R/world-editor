@@ -88,15 +88,13 @@ struct ConversationScreen: View {
     }
 
     @ToolbarContentBuilder private var bar: some ToolbarContent {
-        // Find, its own button beside Back (Kevin, 2026-12-01, the compose button gone: "Make it
-        // search as the other action"); the foot is the message field (docs/design.md, Search).
-        ToolbarItem(placement: .primaryAction) {
+        // Find in the foot's trailing corner, as a page's is (Kevin, 2026-12-01: "Search can't be
+        // at the bottom here?"; docs/design.md, Search).
+        ToolbarSpacer(.flexible, placement: .bottomBar)
+        ToolbarItem(placement: .bottomBar) {
             Button("Find in Conversation", systemImage: Symbols.find) { finding = true }
                 .disabled(companion.conversation.turns.isEmpty)
         }
-        // Each its own island, not joined to what follows (Kevin, 2026-12-01, of Find and More in
-        // one: "Can't they be discrete islands per function").
-        ToolbarSpacer(.fixed, placement: .primaryAction)
         // No New Conversation in a conversation (Kevin, 2026-12-01: "I don't want or need a new
         // conversation button from within an existing one"): a new one of the world's is the
         // sidebar's compose button. A page's one conversation is reset, asking first ("and reset

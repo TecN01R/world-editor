@@ -68,10 +68,9 @@ only once it's on Kevin's phone and checked, or he has answered it.
   width; the sidebar's, unfolded, is said to be the sidebar's (iOS's `.sidebar` placement), so its
   field stays in the sidebar (Kevin, 2026-12-01: "As always follow stock for the search", "I
   thought it was define 1 configuration and iOS handled everything"; before, 2026-11-30, the app
-  held it to the bottom bar, and unfolded it was nowhere). Find in Page is at a page's foot, in its trailing corner
-  (Kevin, 2026-12-01: "Can we put search back in the bottom corner"); Find in Conversation is a
-  button in its bar, beside Back ("Make it search as the other action"), since the conversation's
-  foot is its message field. Both open iOS's find bar. `docs/design.md` (The shell), enforced by the
+  held it to the bottom bar, and unfolded it was nowhere). Find in Page and Find in Conversation are at the foot, in its
+  trailing corner (Kevin, 2026-12-01: "Can we put search back in the bottom corner", "Search
+  can't be at the bottom here?"). Both open iOS's find bar. `docs/design.md` (The shell), enforced by the
   design lint.
 - Accessibility is not optional: Dynamic Type for all text (Focus mode
   sizes itself to the page), VoiceOver labels on every control, standard
