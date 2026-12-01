@@ -42,6 +42,8 @@ enum Symbols {
     static let removeAttached = "xmark.circle.fill"
     /// Try again: a reply that failed, a download that stopped.
     static let tryAgain = "arrow.clockwise"
+    /// A page's one conversation started over.
+    static let resetConversation = "arrow.counterclockwise"
     /// The words copied.
     static let copy = "doc.on.doc"
     /// The companion's model, to download.

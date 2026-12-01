@@ -45,8 +45,8 @@ struct ConversationScreen: View {
             }
             .toolbar { bar }
             // iOS's centred alert: it's asked from a menu, gone once tapped.
-            .alert("Start this page\u{2019}s conversation again?", isPresented: $clearing) {
-                Button("New Conversation", role: .destructive) {
+            .alert("Reset this page\u{2019}s conversation?", isPresented: $clearing) {
+                Button("Reset", role: .destructive) {
                     if case .page(let page) = about { companion.resetConversation(about: page, in: library) }
                 }
                 Button("Cancel", role: .cancel) {}
@@ -97,19 +97,19 @@ struct ConversationScreen: View {
     }
 
     @ToolbarContentBuilder private var bar: some ToolbarContent {
-        // Find in More, as Notes' Find in Note is: a search button at the foot is for screens that
-        // list things, and here the message field is at the foot (docs/design.md, Search).
-        ToolbarItemGroup(placement: .secondaryAction) {
+        // Find, its own button beside Back (Kevin, 2026-12-01, the compose button gone: "Make it
+        // search as the other action"); the foot is the message field (docs/design.md, Search).
+        ToolbarItem(placement: .primaryAction) {
             Button("Find in Conversation", systemImage: Symbols.find) { finding = true }
                 .disabled(companion.conversation.turns.isEmpty)
         }
         // No New Conversation in a conversation (Kevin, 2026-12-01: "I don't want or need a new
         // conversation button from within an existing one"): a new one of the world's is the
-        // sidebar's compose button. A page's one conversation is started over from its More,
-        // asking first.
+        // sidebar's compose button. A page's one conversation is reset, asking first ("and reset
+        // conversation in a pages"); it has nothing else, so no More.
         if case .page = about {
-            ToolbarItemGroup(placement: .secondaryAction) {
-                Button("New Conversation\u{2026}", systemImage: Symbols.newConversation) { clearing = true }
+            ToolbarItem(placement: .primaryAction) {
+                Button("Reset Conversation", systemImage: Symbols.resetConversation, role: .destructive) { clearing = true }
                     .disabled(companion.conversation.turns.isEmpty)
             }
         } else {
