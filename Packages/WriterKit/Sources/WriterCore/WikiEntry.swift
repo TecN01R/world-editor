@@ -55,10 +55,12 @@ public enum WikiEntry {
 
     /// The parts of pages' names that stand for them alone: a word of a name of two words or
     /// more, three letters or longer, with its capital, not a little word or a title, and in no
-    /// other page's name.
+    /// other page's name. A page with no title has none: it's known by its first line, a
+    /// sentence, whose words aren't names ("What" was linked in a reply, for a page beginning
+    /// "What if the bell…": CI's render, 2026-12-01).
     static func parts(of pages: [Document]) -> [(part: String, id: UUID)] {
         var owners: [String: Set<UUID>] = [:], spelled: [String: String] = [:]
-        for page in pages {
+        for page in pages where !page.trimmedTitle.isEmpty {
             let words = page.heading.split { !$0.isLetter && $0 != "'" && $0 != "\u{2019}" }.map(String.init)
             guard words.count > 1 else { continue }
             for word in words where word.count >= 3 && word.first?.isUppercase == true {

@@ -30,6 +30,14 @@ final class WikiEntryTests: XCTestCase {
         XCTAssertEqual(linked("She left Brass for good."), ["Brass"])
     }
 
+    /// A page with no title is known by its first line, a sentence: its words stand for nothing.
+    func testAnUntitledPagesFirstLineLendsNoParts() {
+        let untitled = page("", "What if the bell was never meant for the boats? Something to try.")
+        let text = "What happened to her? Something did."
+        let pieces = WikiEntry.pieces(of: text, linking: [untitled], except: UUID())
+        XCTAssertEqual(pieces, [WikiEntry.Piece(text: text)])
+    }
+
     func testAPageDoesntLinkToItself() {
         let mira = page("Mira")
         XCTAssertNil(WikiEntry.pieces(of: "Mira sings.", linking: [mira], except: mira.id).first { $0.page != nil })
