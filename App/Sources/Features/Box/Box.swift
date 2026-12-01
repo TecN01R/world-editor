@@ -68,17 +68,19 @@ struct Box: View {
 
     // MARK: The field
 
-    /// What he types is his (New York); the placeholder, the app's only instruction, is the app's.
+    /// What he types is his (New York), his pages' names turning blue as he types them
+    /// (`MessageField`); the placeholder, the app's only instruction, is the app's.
     private var field: some View {
         // (At the accessibility sizes the instruction is the three words that fit the field.)
-        TextField("Message", text: $message,
-                  prompt: Text(textSize.isAccessibilitySize ? "Say anything" : "Say or ask anything").font(Font(Role.body.font)),
-                  axis: .vertical)
-            .font(Font(Role.writing.font))
-            .lineLimit(1...8)
+        MessageField(text: $message,
+                     placeholder: textSize.isAccessibilitySize ? "Say anything" : "Say or ask anything",
+                     pages: library.pagesAtRest,
+                     except: { if case .page(let id) = about { id } else { Self.noPage } }())
             .frame(minHeight: height)
-            .accessibilityLabel("Message")   // the placeholder alone gives VoiceOver no name for it
     }
+
+    /// No page: in a world conversation every page's name is found.
+    private static let noPage = UUID()
 
     /// Send, at the field's end: a circle in the accent once there's something to send, dimmed
     /// until then.

@@ -152,7 +152,7 @@ struct LaunchScene: Sendable {
         case "talk-downloading": scene.script = .downloading
         // His last words being read into his pages, before their reply is asked for.
         case "talk-filing": scene.conversation = ID.conversationYesterday; scene.script = .filing
-        case "talk-composing": scene.keyboard = true; scene.typed = "the keeper's lamp went out the night"
+        case "talk-composing": scene.keyboard = true; scene.typed = "Mara says the keeper's lamp went out the night"   // a page's name turns blue
         case "talk-long": scene.conversation = ID.conversationLastMonth
         // World: its front page, Connections, Recently Deleted
         case "world": world()
