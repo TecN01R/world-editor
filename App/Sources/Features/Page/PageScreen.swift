@@ -71,7 +71,9 @@ struct PageScreen: View {
         ToolbarItem(placement: .primaryAction) {
             Button("History", systemImage: Symbols.changes) { showingHistory = true }
         }
-        if navigator.navigation.talkingAbout != page {
+        // Not beside a conversation: Expand opens the page itself, and its conversation from
+        // there (Kevin, 2026-11-30: "I don't need a chat page that pops up to have its own chat").
+        if !beside, navigator.navigation.talkingAbout != page {
             ToolbarItem(placement: .primaryAction) {
                 Button("Talk About This Page", systemImage: Symbols.talk) { navigator.talk(about: page) }
             }
