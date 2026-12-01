@@ -102,20 +102,28 @@ struct PageScreen: View {
         }
     }
 
-    /// Edit's own, with the page's others, as Notes has its Done in its bar while a note is typed
-    /// in; the bar over the keyboard has only the formatting (Kevin, 2026-12-01, asked how he'd
-    /// reorganize them: "Yes"). Focus while the writing has the keyboard.
     @ToolbarContentBuilder private var ownBar: some ToolbarContent {
-        if navigator.editing == page {
-            if navigator.writing {
-                ToolbarItem(placement: .primaryAction) {
-                    Button("Focus Mode", systemImage: Symbols.focus, action: enterFocus)
-                }
-            }
-            ToolbarItem(placement: .confirmationAction) {
-                Button("Done", systemImage: Symbols.done, action: doneEditing)
+        if navigator.editing == page { editBar } else { readBar }
+    }
+
+    /// In Edit, only what typing needs, as Notes shows Done while a note is typed in: Focus
+    /// (while the writing has the keyboard) and Done; the bar over the keyboard has the
+    /// formatting (Kevin, 2026-12-01, asked how he'd reorganize them: "Yes"). The page's other
+    /// buttons are back once he's done: with them too, the Duo's column above the keyboard had
+    /// room for none, and iOS folded them all, Done with them, into one menu (Kevin's
+    /// screenshot, 2026-12-01: "I mean there's A LOT in here").
+    @ToolbarContentBuilder private var editBar: some ToolbarContent {
+        if navigator.writing {
+            ToolbarItem(placement: .primaryAction) {
+                Button("Focus Mode", systemImage: Symbols.focus, action: enterFocus)
             }
         }
+        ToolbarItem(placement: .confirmationAction) {
+            Button("Done", systemImage: Symbols.done, action: doneEditing)
+        }
+    }
+
+    @ToolbarContentBuilder private var readBar: some ToolbarContent {
         ToolbarItem(placement: .primaryAction) {
             Button("History", systemImage: Symbols.changes) { showingHistory = true }
         }
