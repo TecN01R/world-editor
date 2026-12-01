@@ -16,7 +16,7 @@ enum Symbols {
     static let add = "plus"
     /// A new page, made from the `@` menu.
     static let createPage = "plus.circle"
-    /// A field or a kind edited.
+    /// Something edited: a field, a kind, the page beside a conversation.
     static let edit = "pencil"
     /// A field taken off a kind.
     static let removeField = "minus.circle"
@@ -66,8 +66,6 @@ enum Symbols {
     static let talk = "bubble.left"
     /// Pages, the gallery of his pages (a row in the sidebar).
     static let pages = "books.vertical"
-    /// A page beside the conversation opened in the conversation's place.
-    static let expand = "arrow.up.backward.and.arrow.down.forward"
     /// Find: in a page's writing, in a conversation.
     static let find = "magnifyingglass"
     /// A new conversation.

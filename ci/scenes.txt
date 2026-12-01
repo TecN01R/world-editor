@@ -74,7 +74,7 @@ sheet-instructions   | full | closed open | default                | -scene shee
 sheet-type-fields    | full | closed open | default                | -scene sheet-type-fields
 sheet-field          | full | closed open | default                | -scene sheet-field
 sheet-field-timeline | full | closed open | default                | -scene sheet-field-timeline
-# Moving while a page is beside a conversation, unfolded: the page expanded into the conversation's
-# place, and Back from a page's own conversation (a second stack once crashed here).
-beside-expand        | core | open        | default                | -scene page-beside | Expand
+# Moving while a page is beside a conversation, unfolded: Edit, the page in the conversation's
+# place with the keyboard up, and Back from a page's own conversation (a second stack once crashed here).
+beside-edit          | core | open        | default                | -scene page-beside | Edit
 page-talk-back       | core | open        | default                | -scene page-talk | Back

@@ -120,14 +120,12 @@ public struct Navigation: Equatable, Sendable {
         for page in trail { push(.page(page)) }
     }
 
-    /// A name followed in the page beside the conversation: that page full, with the one beside
-    /// behind it and the conversation behind that, so Back retraces them (Kevin, 2026-12-01, of
-    /// a link followed inside the page beside: "There's no back navigation here"). Beside a
-    /// page's own conversation, the page is behind the conversation already.
-    public mutating func follow(fromBeside page: UUID) {
-        guard let shown = pageBeside else { push(.page(page)); return }
+    /// A name followed: on in the same place, so Back retraces it. From the page beside the
+    /// conversation, that page full, the conversation behind it: the preview only looked, so it
+    /// isn't a step to go back through (Kevin, 2026-12-01: "it should go back to the conversation
+    /// when I hit back not the entry from the preview I never maximized / edited").
+    public mutating func follow(to page: UUID) {
         beside = nil
-        if talkingAbout != shown { push(.page(shown)) }
         push(.page(page))
     }
 

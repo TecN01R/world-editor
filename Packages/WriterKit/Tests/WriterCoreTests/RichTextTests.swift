@@ -118,6 +118,10 @@ final class RichTextTests: XCTestCase {
         XCTAssertEqual(d.locate(4).index, 1)
         XCTAssertEqual(d.locate(6).index, 2)
         XCTAssertEqual(d.locate(6).offset, 1)
+        XCTAssertEqual(d.end.paragraph, 2)
+        XCTAssertEqual(d.end.offset, 2)
+        XCTAssertEqual(Document().end.paragraph, 0)
+        XCTAssertEqual(Document().end.offset, 0)
     }
 
     func testHeadingAndPreview() {

@@ -101,8 +101,8 @@ struct LaunchScene: Sendable {
         library.fresh = fresh
         if let id = start.page {
             library.selection = id
-            if caretAtEnd, let page = library.pages.first(where: { $0.id == id }), let last = page.paragraphs.indices.last {
-                library.cursor = (last, page.paragraphs[last].length)
+            if caretAtEnd, let page = library.pages.first(where: { $0.id == id }) {
+                library.cursor = page.end
             }
         }
     }

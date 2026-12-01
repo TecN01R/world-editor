@@ -16,6 +16,9 @@ final class Navigator {
 
     /// The page in Edit mode: the keyboard on it, where he tapped.
     var editing: UUID?
+    /// A page opened by Edit in the page beside, for it to go into Edit as it opens, at the end
+    /// of its writing (`PageScreen`).
+    var editsAsItOpens: UUID?
     /// Focus mode, over everything (docs/focus-mode.md).
     var focus = false
     /// Focus mode's controls showing (on entering and on a tap, then fading).
@@ -137,10 +140,11 @@ final class Navigator {
         navigation.push(.page(page))
     }
 
-    /// A name followed in a page: on in the same place, so Back retraces it.
+    /// A name followed in a page: on in the same place, so Back retraces it; from the page
+    /// beside, full, the conversation behind it (`Navigation.follow`).
     func follow(to page: UUID) {
         if page != self.page { editing = nil }
-        navigation.follow(fromBeside: page)   // from the page beside: full, the page beside behind it
+        navigation.follow(to: page)
     }
 
     func back() {
@@ -148,8 +152,13 @@ final class Navigator {
         navigation.back()
     }
 
-    /// The page beside the conversation, in the conversation's place.
-    func expand() { navigation.expand() }
+    /// Edit, in the page beside the conversation: the page itself in the conversation's place,
+    /// which goes into Edit as it opens (`editsAsItOpens`).
+    func editBeside() {
+        guard let page = navigation.pageBeside else { return }
+        navigation.expand()
+        editsAsItOpens = page
+    }
 
     /// The page's own conversation, pushed, with the page beside it; folded, alone, Back
     /// returning to the page.

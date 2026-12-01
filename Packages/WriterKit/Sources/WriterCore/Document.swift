@@ -425,6 +425,11 @@ public struct Document: Identifiable, Codable, Hashable, Sendable {
         return starts
     }
 
+    /// Where the writing ends: its last paragraph, after its last character.
+    public var end: (paragraph: Int, offset: Int) {
+        (paragraphs.count - 1, paragraphs[paragraphs.count - 1].length)
+    }
+
     /// The paragraph holding document position `location`, and the offset in it.
     public func locate(_ location: Int) -> (index: Int, offset: Int) {
         let starts = paragraphStarts

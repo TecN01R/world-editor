@@ -76,8 +76,8 @@ off until a paid team; ChatGPTExport stays (Install 3 reads his export).
       could be its own similar space"). Specified in docs/design.md (The shell). Replaces the two
       leaves, the box over them, the drawers and the column's buttons, and with them M0's drawer
       fixes and M6's shell. To check: folded, it opens in the last conversation and Back shows the
-      sidebar; a page name under a message opens the page beside the chat (folded, a sheet), and
-      Expand makes it full; Pages, each kind's tab, its search; a page's bubble: talk about only that
+      sidebar; a page name under a message opens the page beside the chat (folded, over it), and
+      Edit opens it full with the keyboard up; Pages, each kind's tab, its search; a page's bubble: talk about only that
       page, then New Conversation; Connections, Recently Deleted, switching worlds from the title,
       Edit and Focus
 - [ ] Connections, made a good view of its own (Kevin, 2026-11-30: "currently a neglected view")

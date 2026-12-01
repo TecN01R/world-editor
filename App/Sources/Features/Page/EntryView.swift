@@ -126,8 +126,7 @@ struct EntryView: View {
 
     /// Goes on writing at the end of the page.
     private func editAtEnd() {
-        let last = page.paragraphs.count - 1
-        library.cursor = (last, page.paragraphs[last].length)
+        library.cursor = page.end
         edit(.writing)
     }
 

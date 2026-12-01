@@ -5,7 +5,7 @@ import WriterCore
 /// A page (docs/design.md, Pages and a page): read, or edited where he tapped it. Edit means the
 /// keyboard is up on the same page, nothing moved; the keyboard leaving ends it (`PageEditor`).
 /// Pushed over a space, with iOS's own Back; or beside a conversation, as Claude opens an
-/// artifact beside its chat, with Close and Expand.
+/// artifact beside its chat, only read, with Close and Edit.
 struct PageScreen: View {
     @Environment(Library.self) private var library
     @Environment(Navigator.self) private var navigator
@@ -38,7 +38,7 @@ struct PageScreen: View {
                 }
             } else if let document = library.page(page)?.document {
                 // By its id, so a page under another is never shown with that one's contents.
-                // Beside a conversation it's only read: Expand opens the page itself, to edit.
+                // Beside a conversation it's only read: Edit opens the page itself.
                 EntryView(page: document, scroll: scroll, readOnly: beside) { tapped in
                     guard !beside else { return }
                     start = tapped
@@ -64,6 +64,15 @@ struct PageScreen: View {
         .onChange(of: navigator.focus, initial: true) { _, focus in
             if focus { start = .writing }
         }
+        // Opened by Edit in the page beside: on writing at its end, as VoiceOver's Edit on a page
+        // does. Its change too, not only its appearing: the page may be behind already, Back to it.
+        .onChange(of: navigator.editsAsItOpens, initial: true) { _, opens in
+            guard !beside, opens == page, let document = library.page(page)?.document else { return }
+            navigator.editsAsItOpens = nil
+            library.cursor = document.end
+            start = .writing
+            navigator.editing = page
+        }
         // A name in a page is followed, in the same place, so Back retraces the way he came.
         .environment(\.openURL, OpenURLAction { [navigator] url in
             guard let id = RichText.page(url) else { return .systemAction }
@@ -76,17 +85,19 @@ struct PageScreen: View {
         if beside { besideBar } else { ownBar }
     }
 
-    /// Beside a conversation the page is only read, as Claude's artifact: Close, Expand, which
-    /// opens the page itself (to edit it, its history, its conversation), and Find (Kevin,
-    /// 2026-12-01: "No history. Just expand which actually brings you to the page to edit, and
-    /// search (for now)"; 2026-11-30: "I don't need a chat page that pops up to have its own chat").
+    /// Beside a conversation the page is only read, as Claude's artifact: Close, Edit, which
+    /// opens the page itself with the keyboard at the end of its writing (its history and its
+    /// conversation are there too), and Find (Kevin, 2026-12-01: "No history. Just expand which
+    /// actually brings you to the page to edit, and search (for now)"; then "Lets replace that
+    /// maximize button with an edit button"). Edit, not Expand: folded the page already fills
+    /// the display, and what opening it adds is writing in it.
     @ToolbarContentBuilder private var besideBar: some ToolbarContent {
         ToolbarItem(placement: .cancellationAction) {
             Button("Close", systemImage: Symbols.close) { navigator.closeBeside() }
         }
         ToolbarItemGroup(placement: .primaryAction) {
-            Button("Expand", systemImage: Symbols.expand) {
-                withAnimation(.smooth(duration: Motion.standard)) { navigator.expand() }
+            Button("Edit", systemImage: Symbols.edit) {
+                withAnimation(.smooth(duration: Motion.standard)) { navigator.editBeside() }
             }
             Button("Find in Page", systemImage: Symbols.find) { PageFind.open(in: page) }
         }

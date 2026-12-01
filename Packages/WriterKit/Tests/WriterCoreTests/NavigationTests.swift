@@ -87,20 +87,28 @@ final class NavigationTests: XCTestCase {
         XCTAssertEqual(chat.pageBeside, mara)
     }
 
-    /// A name followed in the page beside opens its page full, the page beside behind it.
+    /// A name followed in the page beside opens its page full, with the conversation behind it,
+    /// not the page that was only looked at; in a page, on from it.
     func testFollowingANameBesideOpensItFull() {
         var chat = Navigation(space: .conversation(talk))
         chat.openBeside(page: mara)
-        chat.follow(fromBeside: tamsin)
+        chat.follow(to: tamsin)
         XCTAssertNil(chat.beside)
-        XCTAssertEqual(chat.path, [.page(mara), .page(tamsin)])
+        XCTAssertEqual(chat.path, [.page(tamsin)])
+        chat.back()
+        XCTAssertEqual(chat, Navigation(space: .conversation(talk)))
 
         var own = Navigation(space: .pages)
         own.push(.page(mara))
         own.talk(about: mara)
-        own.follow(fromBeside: tamsin)
+        own.follow(to: tamsin)
         XCTAssertNil(own.beside)
         XCTAssertEqual(own.path, [.page(mara), .talk(about: mara), .page(tamsin)])
+
+        var page = Navigation(space: .pages)
+        page.push(.page(mara))
+        page.follow(to: tamsin)
+        XCTAssertEqual(page.path, [.page(mara), .page(tamsin)])
     }
 
     /// A page already behind him is gone back to, not stacked again.
