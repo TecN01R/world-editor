@@ -69,10 +69,13 @@ struct Sidebar: View {
     }
 
     /// A conversation: the name he gave it, or else his first words; when it was last added to.
-    private func row(_ talk: Conversation) -> some View {
+    /// - Parameter line: what the search found in it, shown in place of when it was last added to.
+    private func row(_ talk: Conversation, line: String? = nil) -> some View {
         VStack(alignment: .leading, spacing: Spacing.tight) {
             Text(Typeset.printed(talk.title ?? "New Conversation")).lineLimit(1)
-            if let active = talk.lastActive {
+            if let line {
+                Text(Typeset.printed(line)).role(.label).lineLimit(2)
+            } else if let active = talk.lastActive {
                 Text(active.formatted(.relative(presentation: .named))).role(.label)
             }
         }
@@ -89,26 +92,60 @@ struct Sidebar: View {
         }
     }
 
-    /// What the search finds: pages by their names, conversations by theirs.
+    /// What the search finds: pages by their names, then by their writing; conversations by
+    /// their names or anything said in them, his words or the companion's (Kevin, 2026-11-30:
+    /// "This should show any conversation that contains the text too"), each with the line it
+    /// was found in.
     @ViewBuilder private var found: some View {
-        let pages = library.pagesAtRest.filter { $0.heading.localizedStandardContains(query) }
-        let talks = companion.worldConversations.filter { ($0.title ?? "").localizedStandardContains(query) }
-        if !pages.isEmpty {
+        let named = library.pagesAtRest.filter { $0.heading.localizedStandardContains(query) }
+        let written = library.pagesAtRest.compactMap { page -> (WriterCore.Document, String)? in
+            guard !named.contains(where: { $0.id == page.id }),
+                  let text = page.paragraphs.lazy.map(\.text).first(where: { $0.localizedStandardContains(query) }) else { return nil }
+            return (page, Self.excerpt(text, around: query))
+        }
+        let talks = companion.worldConversations.compactMap { talk -> (Conversation, String?)? in
+            if (talk.title ?? "").localizedStandardContains(query) { return (talk, nil) }
+            let said = talk.turns.lazy.flatMap { [$0.answer, $0.question].compactMap { $0 } }
+            return said.first { $0.localizedStandardContains(query) }.map { (talk, Self.excerpt($0, around: query)) }
+        }
+        if !named.isEmpty || !written.isEmpty {
             Section("Pages") {
-                ForEach(pages) { page in
-                    Button(Typeset.printed(page.displayName)) {
-                        navigator.open(.pages)
-                        navigator.push(.page(page.id))
-                        query = ""
-                    }
-                }
+                ForEach(named) { page(found: $0, line: nil) }
+                ForEach(written, id: \.0.id) { page(found: $0.0, line: $0.1) }
             }
         }
         if !talks.isEmpty {
             Section("Conversations") {
-                ForEach(talks, id: \.page) { row($0) }
+                ForEach(talks, id: \.0.page) { row($0.0, line: $0.1) }
             }
         }
+        if named.isEmpty, written.isEmpty, talks.isEmpty {
+            ContentUnavailableView.search(text: query)
+        }
+    }
+
+    /// A page the search found, with the line of its writing it was found in.
+    private func page(found page: WriterCore.Document, line: String?) -> some View {
+        Button {
+            navigator.open(.pages)
+            navigator.push(.page(page.id))
+            query = ""
+        } label: {
+            VStack(alignment: .leading, spacing: Spacing.tight) {
+                Text(Typeset.printed(page.displayName)).lineLimit(1)
+                if let line { Text(Typeset.printed(line)).role(.label).lineLimit(2) }
+            }
+        }
+        .buttonStyle(.plain)
+    }
+
+    /// The part of `text` around what was searched for: a few words before it and the rest of its line.
+    private static func excerpt(_ text: String, around query: String) -> String {
+        guard let found = text.range(of: query, options: [.caseInsensitive, .diacriticInsensitive]) else { return text }
+        let start = text.index(found.lowerBound, offsetBy: -40, limitedBy: text.startIndex) ?? text.startIndex
+        let from = start == text.startIndex ? start : (text[start...].firstIndex(of: " ").map { text.index(after: $0) } ?? start)
+        let line = text[from...].replacingOccurrences(of: "\n", with: " ")
+        return (from == text.startIndex ? "" : "\u{2026}") + line
     }
 
     private func delete(_ talk: Conversation) {
