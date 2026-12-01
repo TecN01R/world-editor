@@ -120,10 +120,15 @@ struct PagesSpace: View {
         ToolbarItem(placement: .primaryAction) {
             Button("New Page", systemImage: Symbols.newPage, action: newPage)
         }
-        ToolbarItemGroup(placement: .secondaryAction) {
-            // The kind shown, its own options. (Recently Deleted is the sidebar's.)
-            if let kind {
-                Section(Self.plural(kind.name)) { kindOptions(kind) }
+        // The kind shown, its own options, in a More of its own island, as a conversation's is
+        // (Kevin, 2026-12-01: "Can't they be discrete islands per function"). (Recently Deleted
+        // is the sidebar's.)
+        if let kind {
+            ToolbarSpacer(.fixed, placement: .primaryAction)
+            ToolbarItem(placement: .primaryAction) {
+                Menu("More", systemImage: Symbols.more) {
+                    Section(Self.plural(kind.name)) { kindOptions(kind) }
+                }
             }
         }
     }

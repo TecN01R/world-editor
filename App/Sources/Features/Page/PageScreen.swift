@@ -116,10 +116,10 @@ struct PageScreen: View {
     }
 
     /// Its own buttons in the column, no More menu (Kevin, 2026-11-30: "Unnecessary number of
-    /// buttons collapsed into the ... menu"): its conversation alone under Back, then History and
-    /// Delete Page together (Kevin, 2026-12-01: "separate out the conversation to be by itself
-    /// right below the back, and then the other two actions below that joined together"; then,
-    /// of Delete alone in a More menu: "Delete is still a menu item? Why?"). Delete asks first
+    /// buttons collapsed into the ... menu"): its conversation under Back, then History, then
+    /// Delete Page, each its own island (Kevin, 2026-12-01, of Delete alone in a More menu:
+    /// "Delete is still a menu item? Why?"; of a conversation's buttons: "Can't they be discrete
+    /// islands per function", "we want consistency everywhere"). Delete asks first
     /// (its alert), which is what keeps it from being "dangerous to keep it here as a main
     /// option" (2026-11-30). Find is at the foot. No Edit: a tap on the page edits it where he
     /// tapped, as Notes does, and VoiceOver has Edit as the page's action.
@@ -133,6 +133,7 @@ struct PageScreen: View {
         ToolbarItem(placement: .primaryAction) {
             Button("History", systemImage: Symbols.changes) { showingHistory = true }
         }
+        ToolbarSpacer(.fixed, placement: .primaryAction)
         ToolbarItem(placement: .primaryAction) {
             Button("Delete Page", systemImage: Symbols.delete, role: .destructive) { deleting = true }
                 // Asked first (Kevin, 2026-11-30: "Deleting a page should require a confirmation I

@@ -52,6 +52,8 @@ enum Symbols {
     static let replyFailed = "exclamationmark.bubble"
     /// The companion at work: thinking, or before its first words.
     static let working = "ellipsis"
+    /// More: a menu of a screen's other actions, as iOS's own overflow button draws it.
+    static let more = "ellipsis"
     /// A reply still being written.
     static let writing = "circle.fill"
     /// What it thought before replying.

@@ -116,15 +116,19 @@ struct ConversationScreen: View {
                     }
             }
         } else {
-            ToolbarItemGroup(placement: .secondaryAction) {
-                Toggle(isOn: Binding { companion.looksUp } set: { companion.looksUp = $0 }) {
-                    Label("Look Things Up", systemImage: Symbols.lookUp)
+            // More as a menu button of its own: iOS's own overflow (`.secondaryAction`) joined
+            // Find's island whatever the space before it (Kevin's screenshot, 2026-12-01).
+            ToolbarItem(placement: .primaryAction) {
+                Menu("More", systemImage: Symbols.more) {
+                    Toggle(isOn: Binding { companion.looksUp } set: { companion.looksUp = $0 }) {
+                        Label("Look Things Up", systemImage: Symbols.lookUp)
+                    }
+                    Button("Changes", systemImage: Symbols.changes) { navigator.showing = .changes }
+                        .disabled(!companion.conversation.turns.contains { !($0.filed?.isEmpty ?? true) })
+                    Button("Instructions\u{2026}", systemImage: Symbols.instructions) { navigator.showing = .instructions }
+                    ShareLink("Share Conversation", item: transcript)
+                        .disabled(companion.conversation.turns.isEmpty)
                 }
-                Button("Changes", systemImage: Symbols.changes) { navigator.showing = .changes }
-                    .disabled(!companion.conversation.turns.contains { !($0.filed?.isEmpty ?? true) })
-                Button("Instructions\u{2026}", systemImage: Symbols.instructions) { navigator.showing = .instructions }
-                ShareLink("Share Conversation", item: transcript)
-                    .disabled(companion.conversation.turns.isEmpty)
             }
         }
     }
