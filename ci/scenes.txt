@@ -77,4 +77,5 @@ sheet-field-timeline | full | closed open | default                | -scene shee
 # Moving while a page is beside a conversation, unfolded: Edit, the page in the conversation's
 # place with the keyboard up, and Back from a page's own conversation (a second stack once crashed here).
 beside-edit          | core | open        | default                | -scene page-beside | Edit
+beside-close         | core | open        | default                | -scene page-beside | Close
 page-talk-back       | core | open        | default                | -scene page-talk | Back
