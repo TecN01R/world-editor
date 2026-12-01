@@ -88,7 +88,9 @@ struct PageScreen: View {
                 Button("Talk About This Page", systemImage: Symbols.talk) { navigator.talk(about: page) }
             }
         }
-        ToolbarItemGroup(placement: .secondaryAction) {
+        // Each its own button, not folded into a More menu: the column has room for them all
+        // (Kevin, 2026-11-30: "Unnecessary number of buttons collapsed into the ... menu").
+        ToolbarItemGroup(placement: .primaryAction) {
             Button("Edit", systemImage: Symbols.edit) { navigator.editing = page }
                 .disabled(navigator.editing == page)
             Button("Find in Page", systemImage: Symbols.find) { PageFind.open(in: page) }
