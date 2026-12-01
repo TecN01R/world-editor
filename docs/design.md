@@ -85,7 +85,7 @@ One row at the foot of a conversation. It never moves, and it is never covered: 
 
 - **It is there before the companion is:** while its model is still to download, he can type, and Send waits.
 - At the accessibility text sizes the field's text goes on growing and the two round buttons stop at a quarter over a touch target, as a bar's buttons do (held, they show large); the placeholder is then "Say anything".
-- **While he edits a page's own writing** the keyboard is the page's: the field steps aside for the bar of Bold, Italic and lists, with Focus and Done at its end. (Kevin, 2026-11-23: "the focus button should move either into the same bar as the formatting OR in its own button in line and next to it".)
+- **While he edits a page's own writing** the keyboard is the page's: the field steps aside for the bar of Bold, Italic and lists over the keyboard, and nothing else, as Notes' bar over its keyboard. Focus and Done are in iOS's bar with the page's other buttons (on the Duo folded, its side column), Done as iOS's confirm button, as Notes' checkmark while a note is typed in (Kevin, 2026-12-01, asked how he'd reorganize them: "Yes"; before, 2026-11-23, they were at the keyboard bar's end: "the focus button should move either into the same bar as the formatting OR in its own button in line and next to it"). With the keyboard in the title or a fact there's no bar over it.
 - Every part is a stock control with a VoiceOver label.
 - **The page open beside the conversation goes with what he says** (Kevin, 2026-11-29: "The conversation isn't context aware based on the page I'm on?"): the companion is told which page is open beside it and reads it whole with his message, as it read the open page when each page had a conversation of its own; and "this", "she", "it" in what he says are read into that page first. Which page that is shows over the field, as the files going with a message do and as VS Code shows the file a question is about (Kevin, 2026-11-29): an eye and the page's name. Tapped, it is left out of what he says next, the eye struck through, until another page is in view.
 
@@ -140,8 +140,8 @@ One row at the foot of a conversation. It never moves, and it is never covered: 
 | Pages | the kinds' tabs (held: the kind's options); +: New Page; More: the chosen kind's options; a card held: Rename…, Delete… |
 | A page | Back; History; its conversation; More: Find in Page, Delete Page; beside a conversation, only read: Close, Edit and Find in Page; his words themselves (tap to edit; names to follow) |
 | A page's conversation | More: New Conversation |
-| Editing a page | Bold, Italic, lists; Focus (while the writing has the keyboard); Done, in one bar over the keyboard, at its trailing end. The kind's line is a menu: the page's type, Add Field, the type's fields |
-| Focus mode | Exit Focus and Done, two circles at the top trailing corner of the writing, shown on entering and on a tap, then fading (docs/focus-mode.md) |
+| Editing a page | Bold, Italic, lists in the bar over the keyboard (while the writing has it); Focus (while the writing has the keyboard) and Done in the page's bar. The kind's line is a menu: the page's type, Add Field, the type's fields |
+| Focus mode | Exit Focus and Done, in iOS's bar (on the Duo, its side column under the clock, as every screen's buttons are), shown on entering and on a tap, then going (docs/focus-mode.md) |
 | What his words did | Undo |
 | A reply | held: Copy, Try Again; tried again: ‹ 2 of 3 › under it. Its thought, what it looked up and what it added to his instructions open from their lines |
 | Sheets (Changes, Instructions, pickers) | iOS's own bar: Close, or Cancel and Done |
@@ -225,7 +225,6 @@ The page, read or edited, and the conversation share one column.
 | `PageTitle`, `ReadingType` | a page's title; his writing set by the reading rules |
 | `inFactRow`, `FactBlock` | a fact's name and value side by side in a row, or stacked as one block where they don't fit |
 | `Landing`, `DayLine` | what his words did (a page's name, his sentence or the fact, Undo, a rule at its left); the line where a day begins in the conversation |
-| `FocusControls` | Exit Focus and Done over the writing in Focus mode |
 | `.covered` | a screen of World with another over it: out of VoiceOver's way until it's uncovered |
 | `EmptyState` | what's missing and how it fills: by talking |
 | `UndoButton` | Undo |

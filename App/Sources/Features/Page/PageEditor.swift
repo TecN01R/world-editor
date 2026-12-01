@@ -41,7 +41,7 @@ struct PageEditor: UIViewRepresentable {
     /// mode, `LaunchStart`): it waits for a tap.
     private let start: EditStart?
     private let scroll: PageScroll
-    /// Steps into Focus mode: the bar's button, or ⇧⌘F.
+    /// Steps into Focus mode: ⇧⌘F (its button is in the page's bar, `PageScreen`).
     private let onFocus: () -> Void
 
     init(start: EditStart?, scroll: PageScroll, onFocus: @escaping () -> Void) {
@@ -110,9 +110,7 @@ struct PageEditor: UIViewRepresentable {
         var onFocus: () -> Void
         /// The part of the page that has the keyboard: its writing, its title or a fact.
         private weak var typingIn: UIView?
-        lazy var formatBar = FormatBar(onAction: { [weak self] action in self?.perform(action) },
-                                       onFocus: { [weak self] in self?.onFocus() },
-                                       onDone: { [weak self] in self?.done() })
+        lazy var formatBar = FormatBar { [weak self] action in self?.perform(action) }
 
         /// The page's title above its writing, wrapping as it does where the page is read.
         lazy var titleView: PageTitleView = {
@@ -172,11 +170,13 @@ struct PageEditor: UIViewRepresentable {
             }
         }
 
-        /// The bar shows while the page has the keyboard, with its formatting and Focus while
-        /// that is in the writing. The `@` menu keeps clear of it.
+        /// The bar over the keyboard shows while the writing has it, and iOS's bar offers Focus
+        /// (`PageScreen`). The `@` menu keeps clear of it.
         private func showBar() {
             guard let tv = textView else { return }
-            (tv.superview as? PageView)?.showBar(typingIn != nil, forWriting: typingIn === tv)
+            let writing = typingIn === tv
+            (tv.superview as? PageView)?.showBar(writing)
+            if navigator.writing != writing { navigator.writing = writing }
             placeMentionMenu()
         }
 
@@ -190,12 +190,6 @@ struct PageEditor: UIViewRepresentable {
             let presenting = tv.window?.rootViewController?.presentedViewController != nil
             guard let page = navigator.editing, page == library.selection, !navigator.focus,
                   library.fieldsRequest == nil, !presenting else { return }
-            navigator.editing = nil
-        }
-
-        /// Done: the keyboard goes, and the page is read again.
-        private func done() {
-            textView?.window?.endEditing(true)
             navigator.editing = nil
         }
 

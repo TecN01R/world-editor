@@ -36,7 +36,7 @@ final class PageView: UIView {
             bar.trailingAnchor.constraint(equalTo: safeAreaLayoutGuide.trailingAnchor),
             bar.bottomAnchor.constraint(equalTo: keyboardLayoutGuide.topAnchor),
         ])
-        showBar(false, forWriting: true)
+        showBar(false)
         // Tells the text view the bar floats over its bottom edge, so iOS
         // softens the writing under it, as under a stock toolbar (scroll edge
         // effect). "Automatic" would resolve to none without a stock toolbar.
@@ -55,10 +55,9 @@ final class PageView: UIView {
         onLayout?()
     }
 
-    /// The bar shows only while the page has the keyboard, like the keyboard it sits on:
-    /// `forWriting` with its formatting and Focus, for the title or a fact with Done alone.
-    func showBar(_ shown: Bool, forWriting: Bool) {
-        bar.forWriting = forWriting
+    /// The bar shows only while the writing has the keyboard, like the keyboard it sits on; for
+    /// the title or a fact it has nothing to offer.
+    func showBar(_ shown: Bool) {
         bar.isHidden = !shown
         textView.barHeight = shown ? bar.intrinsicContentSize.height : 0
     }

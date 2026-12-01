@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import DesignTokens
 import WriterCore
 
@@ -31,10 +32,8 @@ struct PageScreen: View {
                 // and out of it fades, so the keyboard is handed straight from the one editor to
                 // the other and never goes down between them.
                 if !navigator.focus {
-                    EditorView(start: start, scroll: scroll) {
-                        withAnimation(.smooth(duration: Motion.standard)) { navigator.focus = true }
-                    }
-                    .transition(.opacity)
+                    EditorView(start: start, scroll: scroll, onFocus: enterFocus)
+                        .transition(.opacity)
                 }
             } else if let document = library.page(page)?.document {
                 // By its id, so a page under another is never shown with that one's contents.
@@ -103,7 +102,20 @@ struct PageScreen: View {
         }
     }
 
+    /// Edit's own, with the page's others, as Notes has its Done in its bar while a note is typed
+    /// in; the bar over the keyboard has only the formatting (Kevin, 2026-12-01, asked how he'd
+    /// reorganize them: "Yes"). Focus while the writing has the keyboard.
     @ToolbarContentBuilder private var ownBar: some ToolbarContent {
+        if navigator.editing == page {
+            if navigator.writing {
+                ToolbarItem(placement: .primaryAction) {
+                    Button("Focus Mode", systemImage: Symbols.focus, action: enterFocus)
+                }
+            }
+            ToolbarItem(placement: .confirmationAction) {
+                Button("Done", systemImage: Symbols.done, action: doneEditing)
+            }
+        }
         ToolbarItem(placement: .primaryAction) {
             Button("History", systemImage: Symbols.changes) { showingHistory = true }
         }
@@ -121,6 +133,17 @@ struct PageScreen: View {
             Button("Find in Page", systemImage: Symbols.find) { PageFind.open(in: page) }
             Button("Delete Page", systemImage: Symbols.delete, role: .destructive) { deleting = true }
         }
+    }
+
+    /// Focus mode, the keyboard handed from this page's writing to it.
+    private func enterFocus() {
+        withAnimation(.smooth(duration: Motion.standard)) { navigator.focus = true }
+    }
+
+    /// Done: the keyboard goes (the iPhone keyboard has no key for it), and the page is read again.
+    private func doneEditing() {
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+        navigator.editing = nil
     }
 }
 

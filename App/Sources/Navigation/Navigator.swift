@@ -15,7 +15,12 @@ final class Navigator {
     private(set) var navigation: Navigation
 
     /// The page in Edit mode: the keyboard on it, where he tapped.
-    var editing: UUID?
+    var editing: UUID? {
+        didSet { if editing != oldValue { writing = false } }   // until the new page's writing takes the keyboard
+    }
+    /// The writing of the page in Edit has the keyboard, not its title or a fact: Focus is
+    /// offered (`PageEditor` keeps it).
+    var writing = false
     /// A page opened by Edit in the page beside, for it to go into Edit as it opens, at the end
     /// of its writing (`PageScreen`).
     var editsAsItOpens: UUID?
