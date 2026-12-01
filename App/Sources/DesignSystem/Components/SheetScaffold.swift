@@ -23,8 +23,7 @@ extension View {
 
     /// What's beside, folded: the inspector's sheet, at full height (docs/design.md, The shell).
     func besideSheet() -> some View {
-        presentationDetents([.large])
-            .presentationDragIndicator(.visible)   // iOS's grab handle, to pull it down (Kevin, 2026-11-30: "missing some chrome like drag and close")
+        presentationDetents([.large])   // no grab handle (Kevin, 2026-11-30: "I don't need the drag handle but the other chrome should be there")
     }
 
     /// How wide the page beside a conversation is, unfolded: half the display, as Claude's
