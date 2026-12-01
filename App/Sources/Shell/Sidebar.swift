@@ -81,12 +81,9 @@ struct Sidebar: View {
         // sidebar is the whole screen, the automatic placement: iOS's button at the foot.
         .searchable(text: $query, placement: navigator.folded ? .automatic : .sidebar, prompt: "Pages and Conversations")
         .toolbar {
-            // New Conversation: folded, at the top, under the clock (Kevin, 2026-11-30: "Keep the
-            // search all the way at the bottom with the new page button at the top below the
-            // system icons"); unfolded, beside the search at the sidebar's foot, as Messages has
-            // its compose button (Kevin's screenshots of both, 2026-12-01). At the top unfolded,
-            // the world's name left it no room, and iOS folded it into a More.
-            ToolbarItem(placement: navigator.folded ? .primaryAction : .bottomBar) {
+            // New Conversation at the top, under the clock (Kevin, 2026-11-30: "Keep the search all
+            // the way at the bottom with the new page button at the top below the system icons").
+            ToolbarItem(placement: .primaryAction) {
                 Button("New Conversation", systemImage: Symbols.newConversation) {
                     navigator.open(.conversation(UUID()))
                 }
