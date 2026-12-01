@@ -92,14 +92,16 @@ struct PageHistoryView: View {
         }
     }
 
-    /// One thing an edit changed: his words in his face.
+    /// One thing an edit changed: his words in his face, the app's labels in its own, as the
+    /// conversation shows what his words did (`LandingLine`; Kevin's screenshot, 2026-12-01, of a
+    /// field's name set in his face here: "possible font inconsistency").
     @ViewBuilder private func line(_ change: PageHistory.Change) -> some View {
         switch change {
         case .renamed(let from, let to):
-            Label { Text(from.isEmpty ? "Named \u{201C}\(to)\u{201D}" : "Renamed from \u{201C}\(from)\u{201D} to \u{201C}\(to)\u{201D}") }
+            Label { LandingLine(label: from.isEmpty ? "Named" : "Renamed", words: to, was: from.isEmpty ? nil : from) }
                 icon: { Image(systemName: Symbols.rename) }
         case .fact(let name, let from, let to):
-            Label { Text("\(name): \(to ?? "none")" + (from.map { " (was \($0))" } ?? "")).role(.value) }
+            Label { LandingLine(label: name, words: to, was: from) }
                 icon: { Image(systemName: Symbols.fields) }
         case .added(let text):
             Label { Text(Typeset.printed(text)).role(.value).lineLimit(4) } icon: { Image(systemName: Symbols.add) }

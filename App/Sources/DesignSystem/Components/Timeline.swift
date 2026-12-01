@@ -49,10 +49,13 @@ struct TimelineRow<Content: View>: View {
 }
 
 extension View {
-    /// A timeline's rows touch, so the rail runs unbroken from point to point.
+    /// A timeline's rows touch, so the rail runs unbroken from point to point, on the sheet's
+    /// own background: a row of its own colour was a lighter band on it (Kevin's screenshot of a
+    /// page's History, 2026-12-01: "Background color ... inconsistency").
     func timelineInsets() -> some View {
         listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
             .listRowSeparator(.hidden)
+            .listRowBackground(Color.clear)
     }
 }
 
