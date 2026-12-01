@@ -45,7 +45,7 @@ struct AppShell: View {
             // Made afresh for each place chosen in the sidebar: folded, a stack kept from one to the
             // next lost its screen's bar buttons (Kevin's screenshots, 2026-11-30: Pages with no +
             // or More, a conversation with no New Conversation).
-            .id(ShellTrial.without("id") ? nil : navigator.space)
+            .id(navigator.space)
         }
         .navigationSplitViewStyle(.balanced)
         .onChange(of: navigator.sidebarInFront, initial: true) { _, inFront in compactColumn = inFront ? .sidebar : .detail }
@@ -190,14 +190,20 @@ struct AppShell: View {
     /// hidden, so a stack in it sat in the split view's column all along and crashed SwiftUI
     /// whenever a page or conversation opened; a cover is made only while it shows, in a
     /// presentation of its own.
+    /// Folded, the conversation has no inspector at all: one attached, even closed, took every
+    /// bar button but Back from the screen (CI's renders of 2026-11-30, the shell's parts left
+    /// out one by one; Kevin: "The buttons are all fucked up throughout the app"). So folding
+    /// makes the conversation's screen again.
     @ViewBuilder private func withBeside(_ conversation: some View, when inFront: Bool) -> some View {
-        if ShellTrial.without("inspector") { conversation } else { conversation
-            .inspector(isPresented: beside(when: inFront && width == .regular)) {
+        if width == .compact {
+            conversation.fullScreenCover(isPresented: beside(when: inFront)) {
+                NavigationStack { PageBeside() }
+            }
+        } else {
+            conversation.inspector(isPresented: beside(when: inFront)) {
                 PageBeside().besideWidth()
             }
-            .fullScreenCover(isPresented: beside(when: inFront && width == .compact)) {
-                NavigationStack { PageBeside() }
-            } }
+        }
     }
 
     /// Whether the page beside shows, where `here` holds; put away, it closes.

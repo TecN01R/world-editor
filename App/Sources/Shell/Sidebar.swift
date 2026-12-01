@@ -52,11 +52,10 @@ struct Sidebar: View {
         // which opens the field (later the same day: "I'd still prefer a search be a native search
         // button that expands to show the search bar"; placed in the sidebar itself, iOS always
         // drew the whole field). It finds pages and conversations both.
-        .trialSearchable("sidebarSearch", text: $query, prompt: "Pages and Conversations")
+        .searchable(text: $query, prompt: "Pages and Conversations")
+        .searchToolbarBehavior(.minimize)
         .toolbar {
-            if !ShellTrial.without("sidebarSearch") {
-                DefaultToolbarItem(kind: .search, placement: .bottomBar)   // search alone at the foot
-            }
+            DefaultToolbarItem(kind: .search, placement: .bottomBar)   // search alone at the foot
             // New Conversation at the top, under the clock (Kevin, 2026-11-30: "Keep the search all
             // the way at the bottom with the new page button at the top below the system icons").
             ToolbarItem(placement: .primaryAction) {

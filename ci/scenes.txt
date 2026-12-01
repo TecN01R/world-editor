@@ -71,11 +71,3 @@ sheet-instructions   | full | closed open | default                | -scene shee
 sheet-type-fields    | full | closed open | default                | -scene sheet-type-fields
 sheet-field          | full | closed open | default                | -scene sheet-field
 sheet-field-timeline | full | closed open | default                | -scene sheet-field-timeline
-# A temporary experiment (2026-11-30, `ShellTrial`): the first screen of what's open, folded, with
-# parts of the shell left out, to find what takes its bar's buttons. Goes once it's found.
-shell-base           | core | closed      | default                | -scene talk-long
-shell-no-id          | core | closed      | default                | -scene talk-long -shell id
-shell-no-inspector   | core | closed      | default                | -scene talk-long -shell inspector
-shell-no-sidebar-search | core | closed   | default                | -scene talk-long -shell sidebarSearch
-shell-no-screen-search  | core | closed   | default                | -scene talk-long -shell screenSearch
-shell-none           | core | closed      | default                | -scene talk-long -shell id,inspector,sidebarSearch,screenSearch
