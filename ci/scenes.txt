@@ -37,6 +37,7 @@ world-more           | core | closed open | default                | -scene worl
 talk-conversations   | core | closed open | default large          | -scene talk-conversations
 sidebar-to-pages     | core | closed      | default                | -scene talk-conversations | Pages
 sidebar-again        | core | closed      | default                | -scene sidebar-again | Pages
+back-to-sidebar      | core | closed      | default                | -scene talk-long | Back
 talk-more            | core | closed      | default                | -scene talk | More
 page-fact-menu       | core | closed open | default                | -scene page-read | Home
 page-tap-to-edit     | core | closed open | default                | -scene page-read-notes | Writing

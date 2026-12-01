@@ -10,13 +10,12 @@ struct Sidebar: View {
     @Environment(Companion.self) private var companion
     @Environment(Navigator.self) private var navigator
     @State private var query = ""
-    /// The row chosen in the list, the list's own, as Apple's split views keep it: a tap sets it
-    /// and iOS opens what was chosen; folded, coming back to the list lets go of it, as an
-    /// iPhone's list does. (It was read straight from what's open, so the row stayed chosen after
-    /// Back, and iOS's list does nothing when its chosen row is tapped again: Kevin, 2026-12-01,
-    /// "Sometimes I tap an item in the conversation list and it doesn't open and I have to tap
-    /// another one and go back for it to open"; "please make sure this selection is as vanilla
-    /// as possible".)
+    /// The row chosen in the list, the list's own, as in Apple's examples of a split view: a tap
+    /// sets it, and folded, iOS clears it when he goes back to the list. (It was read straight
+    /// from what's open, and that clearing was thrown away, so the row stayed chosen after Back
+    /// and iOS's list does nothing when its chosen row is tapped: Kevin, 2026-12-01, "Sometimes I
+    /// tap an item in the conversation list and it doesn't open"; "please make sure this
+    /// selection is as vanilla as possible".)
     @State private var chosen: Navigation.Space?
     @State private var renaming: Conversation?
     @State private var newName = ""
@@ -49,21 +48,12 @@ struct Sidebar: View {
             }
         }
         .listStyle(.sidebar)
-        // A row tapped: what it names opens (the same one again: iOS shows it, nothing to change).
+        // A row tapped: what it names opens.
         .onChange(of: chosen) { _, space in
             if let space, space != navigator.space { navigator.open(space) }
         }
-        // What's open changed some other way (New Conversation, a search's result): its row.
-        .onChange(of: navigator.space, initial: true) { _, space in
-            if chosen != space { chosen = space }
-        }
-        // Folded, back at the list: no row chosen, so any of them can be tapped.
-        .onChange(of: navigator.sidebarInFront) { _, inFront in
-            if navigator.folded, inFront { chosen = nil }
-        }
-        .onChange(of: navigator.folded) { _, folded in
-            chosen = folded && navigator.sidebarInFront ? nil : navigator.space
-        }
+        // Opened some other way (New Conversation, a search's result, launch): its row.
+        .onChange(of: navigator.space, initial: true) { _, space in chosen = space }
         .navigationTitle(library.world.name)
         .menuTitle()
         .toolbarTitleMenu {
