@@ -46,7 +46,13 @@ struct Box: View {
                 last
             }
             .padding(Spacing.tight)
-            .glassEffect(.regular, in: .rect(cornerRadius: height / 2 + Spacing.tight, style: .continuous))
+            // The glass behind the row, not around it: around it, + opening its menu took the
+            // whole capsule into the menu, as iOS grows a menu out of its button's glass, and the
+            // field vanished (Kevin, 2026-11-30: "Is it normal that the input should disappear
+            // upon hitting +?").
+            .background {
+                Color.clear.glassEffect(.regular, in: .rect(cornerRadius: height / 2 + Spacing.tight, style: .continuous))
+            }
             .animation(.smooth(duration: Motion.quick), value: canSend)
         }
         .alert("Couldn\u{2019}t Attach the File", isPresented: Binding { unreadable != nil } set: { if !$0 { unreadable = nil } }) {
