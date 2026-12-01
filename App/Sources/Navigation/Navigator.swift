@@ -27,6 +27,8 @@ final class Navigator {
         var id: String { rawValue }
     }
     var showing: Showing?
+    /// What Find in Conversation is looking for, marked in the messages while its bar is up.
+    var findingText = ""
     /// Counts messages sent, so the conversation comes to its end on each.
     var sent = 0
     /// A page opened at the words a message put there, to be brought into view once.

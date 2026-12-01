@@ -242,7 +242,7 @@ struct CompanionPanel: View {
             if let page = piece.page, linked[at..<end].link == nil { linked[at..<end].link = RichText.url(page) }
             at = end
         }
-        return linked
+        return linked.marking(found: navigator.findingText)   // what Find in Conversation looks for
     }
 
     /// Hold a message to copy it, as in Messages.

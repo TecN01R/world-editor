@@ -48,11 +48,15 @@ struct ConversationScreen: View {
             // sidebar's search opens a message (`Navigator.revealingMessage`).
             .overlay {
                 ConversationFind(isShown: $finding) { query in
+                    navigator.findingText = query
                     found = matches(query)
                     return found.count
                 } show: { index in
                     navigator.revealingMessage = index.flatMap { found.indices.contains($0) ? found[$0] : nil }
                 } room: { findBar = $0 }
+            }
+            .onChange(of: finding) { _, finding in
+                if !finding { navigator.findingText = "" }
             }
             #if DEBUG
             .sceneShows(.find, $finding)   // a scene's (Debug/Scenes/), as a tap would
