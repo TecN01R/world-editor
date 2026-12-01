@@ -27,7 +27,7 @@ talk-failed          | full | closed open | default                | -scene talk
 talk-download-offer  | full | closed open | default                | -scene talk-download-offer
 talk-downloading     | full | closed open | default                | -scene talk-downloading
 talk-filing          | core | closed open | default large          | -scene talk-filing
-talk-composing       | full | closed open | default                | -scene talk-composing
+talk-composing       | core | closed open | default                | -scene talk-composing
 talk-long            | full | closed open | default                | -scene talk-long
 talk-to-page         | core | closed open | default                | -scene talk-failed | Map of the Coast
 page-beside          | core | closed open | default large          | -scene page-beside
@@ -71,9 +71,3 @@ sheet-instructions   | full | closed open | default                | -scene shee
 sheet-type-fields    | full | closed open | default                | -scene sheet-type-fields
 sheet-field          | full | closed open | default                | -scene sheet-field
 sheet-field-timeline | full | closed open | default                | -scene sheet-field-timeline
-# A temporary experiment (2026-11-30, `ShellTrial`): a message being typed, folded, with ways to
-# keep iOS's search button out of the bar's other buttons. Goes once it's found.
-typing-base          | core | closed      | default                | -scene talk-composing
-typing-bar           | core | closed      | default                | -scene talk-composing -shell bar
-typing-behind        | core | closed      | default                | -scene talk-composing -shell behind
-resting-behind       | core | closed      | default                | -scene talk-long -shell behind

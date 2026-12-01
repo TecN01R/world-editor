@@ -44,7 +44,18 @@ struct ConversationScreen: View {
             // iOS's search, as a button at the foot that opens its field (docs/design.md, Search
             // at the foot): each match jumped to and marked, the newest first, as the sidebar's
             // search opens a message (`Navigator.revealingMessage`).
-            .trialFind(text: $finding, composing: navigator.composing)
+            // Declared from behind the screen, so it can go while he types a message without the
+            // conversation being made again: with the keyboard up iOS lifts its button over the
+            // keyboard, into the bar's other buttons, their glass running together (Kevin,
+            // 2026-11-30: "What's this mutant sidebar"; leaving out only the button's place in
+            // the bar changed nothing, CI's renders of the same day).
+            .background {
+                if !navigator.composing {
+                    Color.clear
+                        .searchable(text: $finding, prompt: "Find in Conversation")
+                        .searchToolbarBehavior(.minimize)
+                }
+            }
             .onChange(of: finding) {
                 match = max(0, matches.count - 1)
                 show()
@@ -80,9 +91,7 @@ struct ConversationScreen: View {
     }
 
     @ToolbarContentBuilder private var bar: some ToolbarContent {
-        // Not while he's typing a message: iOS lifts the foot's button over the keyboard, into
-        // the buttons above it, their glass running together (Kevin's screenshot, 2026-11-30:
-        // "What's this mutant sidebar").
+        // Not while he's typing a message, as the search itself.
         if !navigator.composing {
             DefaultToolbarItem(kind: .search, placement: .bottomBar)
         }
