@@ -12,12 +12,14 @@ struct ConversationFind: UIViewRepresentable {
     let count: (String) -> Int
     /// Shows one of them, by its place among them, the oldest first; nil, none.
     let show: (Int?) -> Void
+    /// How much of the screen's top the bar takes, when iOS sets it there instead of on the
+    /// keyboard (the keyboard split or floating, or a hardware one): the conversation makes room.
+    var room: (CGFloat) -> Void = { _ in }
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
     func makeUIView(context: Context) -> Host {
         let view = Host()
-        view.isUserInteractionEnabled = false
         let find = UIFindInteraction(sessionDelegate: context.coordinator)
         view.addInteraction(find)
         view.find = find
@@ -26,6 +28,7 @@ struct ConversationFind: UIViewRepresentable {
 
     func updateUIView(_ view: Host, context: Context) {
         context.coordinator.parent = self
+        view.room = room
         guard let find = view.find, isShown != find.isFindNavigatorVisible else { return }
         let shown = isShown
         // After this update: presenting makes the view the first responder, which changes state.
@@ -41,9 +44,43 @@ struct ConversationFind: UIViewRepresentable {
     }
 
     /// What the find bar belongs to: it takes the keyboard for the bar's field.
+    /// Over the conversation, so a bar iOS sets in it is over the words (it was behind them:
+    /// Kevin's screenshot, 2026-11-30), and letting every touch but the bar's through.
     final class Host: UIView {
         var find: UIFindInteraction?
+        var room: (CGFloat) -> Void = { _ in }
+        private var taken: CGFloat = 0
+
         override var canBecomeFirstResponder: Bool { true }
+
+        override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+            let hit = super.hitTest(point, with: event)
+            return hit === self ? nil : hit
+        }
+
+        override func didAddSubview(_ subview: UIView) {
+            super.didAddSubview(subview)
+            setNeedsLayout()
+        }
+
+        override func willRemoveSubview(_ subview: UIView) {
+            super.willRemoveSubview(subview)
+            DispatchQueue.main.async { [weak self] in self?.measure() }
+        }
+
+        override func layoutSubviews() {
+            super.layoutSubviews()
+            measure()
+        }
+
+        /// How far down a bar set at the top of this view comes.
+        private func measure() {
+            let bars = subviews.filter { !$0.isHidden && $0.frame.minY < bounds.midY }
+            let now = bars.map(\.frame.maxY).max() ?? 0
+            guard now != taken else { return }
+            taken = now
+            DispatchQueue.main.async { [room] in room(now) }
+        }
     }
 
     @MainActor final class Coordinator: NSObject, UIFindInteractionDelegate {

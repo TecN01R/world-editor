@@ -32,9 +32,12 @@ struct ConversationScreen: View {
     /// Find in Conversation's bar is up, and the messages saying what's typed in it, oldest first.
     @State private var finding = false
     @State private var found: [UUID] = []
+    /// The room the find bar takes at the top, where iOS sets it there.
+    @State private var findBar: CGFloat = 0
 
     var body: some View {
         CompanionPanel(about: about)
+            .safeAreaPadding(.top, findBar)
             .safeAreaBar(edge: .bottom) {
                 // While a page's own writing has the keyboard the field steps aside (docs/design.md,
                 // The field), and while the find bar has it.
@@ -43,13 +46,13 @@ struct ConversationScreen: View {
             .toolbar { bar }
             // Find in Conversation: iOS's find bar, each match jumped to and marked, as the
             // sidebar's search opens a message (`Navigator.revealingMessage`).
-            .background {
+            .overlay {
                 ConversationFind(isShown: $finding) { query in
                     found = matches(query)
                     return found.count
                 } show: { index in
                     navigator.revealingMessage = index.flatMap { found.indices.contains($0) ? found[$0] : nil }
-                }
+                } room: { findBar = $0 }
             }
             #if DEBUG
             .sceneShows(.find, $finding)   // a scene's (Debug/Scenes/), as a tap would
