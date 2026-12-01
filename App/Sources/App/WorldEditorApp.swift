@@ -1,6 +1,4 @@
 import SwiftUI
-import Guardrails
-import WriterCore
 
 @main
 struct WorldEditorApp: App {

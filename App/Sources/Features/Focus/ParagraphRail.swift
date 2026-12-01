@@ -17,9 +17,8 @@ final class ParagraphRail: UIPageControl {
 
     required init?(coder: NSCoder) { fatalError() }
 
-    /// How many pages there are and which is in front. (`empty` was the hand-drawn dots' hollow
-    /// for a page with nothing on it yet; iOS's control has one kind of dot.)
-    func update(count: Int, current: Int, empty: [Bool]) {
+    /// How many pages there are and which is in front.
+    func update(count: Int, current: Int) {
         numberOfPages = count
         currentPage = current
     }

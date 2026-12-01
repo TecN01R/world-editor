@@ -1,10 +1,10 @@
 import SwiftUI
 
 extension View {
-    /// A sheet's title and bar (docs/design.md, Sheets): the title inline, in a bar across the
-    /// sheet's top, never in the folded Duo's side column, where iOS would put a vertical bar.
-    /// Its buttons are the sheet's own: Close where changes apply at once (`SheetClose`), Cancel
-    /// and Done where there's something to save (`SheetCancel`, `SheetDone`).
+    /// A sheet's title and bar (docs/design.md, The few controls): the title inline, in a bar
+    /// across the sheet's top, never in the folded Duo's side column, where iOS would put a
+    /// vertical bar. Its buttons are the sheet's own: Close where changes apply at once
+    /// (`SheetClose`), Cancel and Done where there's something to save (`SheetCancel`, `SheetDone`).
     func sheetScaffold(_ title: LocalizedStringKey) -> some View {
         navigationTitle(title).sheetBar()
     }

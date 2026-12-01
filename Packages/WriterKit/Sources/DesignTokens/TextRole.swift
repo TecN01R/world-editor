@@ -83,9 +83,6 @@ extension TextRole {
 
     /// The roles for what the app says, all San Francisco, at iOS's own sizes.
     public struct UI: Sendable {
-        /// The title of one of World's own screens (Connections, Recently Deleted), where a page
-        /// has its own: sized to sit with `words.title`.
-        public let title = TextRole(.sanFrancisco, .bold, 28, line: 34, as: .title1)
         /// The app's sentences.
         public let body = TextRole(.sanFrancisco, .regular, 17, line: 22, as: .body)
         /// The companion's replies: `body` with more room between lines, since they are read

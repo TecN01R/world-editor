@@ -22,8 +22,8 @@ public enum SampleWorld {
         /// Pages filing made or added to that the author hasn't opened since. The app keeps
         /// these in its settings, not in a store, so `write` leaves them to the app.
         public var unseen: Set<UUID>
-        /// The conversation the app opens again; nil when nothing has been said yet. Kept in
-        /// the app's settings too.
+        /// The conversation a scene opens in; nil when nothing has been said yet. Kept in the
+        /// app's settings too.
         public var lastConversation: UUID?
         /// The author's standing instructions for the companion: what its replies say they
         /// added. Kept in the app's settings as well, for every world at once.
@@ -109,7 +109,7 @@ public enum SampleWorld {
         /// In Recently Deleted.
         public static let captainHale = id(3, 14)
 
-        /// The one the app opens again: nine turns, in which filing did everything it can do.
+        /// The one a scene opens in: nine turns, in which filing did everything it can do.
         public static let conversationToday = id(5, 1)
         /// A short one, ending on the author's words.
         public static let conversationYesterday = id(5, 2)

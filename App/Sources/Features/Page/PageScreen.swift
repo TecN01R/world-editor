@@ -80,8 +80,8 @@ struct PageScreen: View {
     /// opens the page itself with the keyboard at the end of its writing (its history and its
     /// conversation are there too), and Find at the foot (Kevin, 2026-12-01: "No history. Just
     /// expand which actually brings you to the page to edit, and search (for now)"; then "Lets
-    /// replace that maximize button with an edit button"). Edit, not Expand: folded the page
-    /// already fills the display, and what opening it adds is writing in it.
+    /// replace that maximize button with an edit button"): folded the page already fills the
+    /// display, so what opening it adds is writing in it.
     @ToolbarContentBuilder private var besideBar: some ToolbarContent {
         ToolbarItem(placement: .cancellationAction) {
             Button("Close", systemImage: Symbols.close) { navigator.closeBeside() }
@@ -115,14 +115,14 @@ struct PageScreen: View {
         }
     }
 
-    /// Its own buttons in the column, no More menu (Kevin, 2026-11-30: "Unnecessary number of
+    /// Its own buttons in iOS's bar, no More menu (Kevin, 2026-11-30: "Unnecessary number of
     /// buttons collapsed into the ... menu"): its conversation, an island of its own under Back,
     /// then History and Delete Page together in one (Kevin, 2026-12-01, of Delete alone in a More
     /// menu: "Delete is still a menu item? Why?"; of them apart: "The history and the trash
-    /// should be part of the same island"). Delete asks first
-    /// (its alert), which is what keeps it from being "dangerous to keep it here as a main
-    /// option" (2026-11-30). Find is at the foot. No Edit: a tap on the page edits it where he
-    /// tapped, as Notes does, and VoiceOver has Edit as the page's action.
+    /// should be part of the same island"). Delete asks first, which is what keeps it from being
+    /// "dangerous to keep it here as a main option" (2026-11-30). Find is at the foot. No Edit: a
+    /// tap on the page edits it where he tapped, as Notes does, and VoiceOver has Edit as the
+    /// page's action.
     @ToolbarContentBuilder private var readBar: some ToolbarContent {
         if navigator.navigation.talkingAbout != page {
             ToolbarItem(placement: .primaryAction) {

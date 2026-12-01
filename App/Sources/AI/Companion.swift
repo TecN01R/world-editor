@@ -109,6 +109,9 @@ final class Companion {
     private(set) var others: [Conversation] = []
     /// The world's conversations about the world as a whole, newest first, for their list.
     private(set) var worldConversations: [Conversation] = []
+    /// Every conversation it holds: the open one, then the others, then the world's (one may be
+    /// in more than one list; the first is the newest).
+    var allConversations: [Conversation] { [conversation] + others + worldConversations }
 
     // The one model the companion uses (Kevin: one model, no choosing, as when it
     // ships): Nemotron 3.5 Bolt, set in `init`, wherever llama.cpp is; Apple's
@@ -153,12 +156,8 @@ final class Companion {
     private var readAgain: UUID?
     /// How many messages of the world's other conversations were read since launch (`sweepLimit`).
     private var swept = 0
-    /// TRIAL: the launch's `FILING BACKLOG` line is written.
+    /// The launch's `FILING BACKLOG` line is written.
     @ObservationIgnored private var countedBacklog = false
-    /// The model has replied, read the conversation or filed since launch, so it's loaded.
-    @ObservationIgnored private var modelWarm = false
-    /// Debug builds' self-check failed on the model's own error, so it's left for the next launch.
-    @ObservationIgnored private var selfCheckFailed = false
     private static let log = Logger(subsystem: "com.tecn01r.worldeditor", category: "companion")
 
     init() {
@@ -329,12 +328,6 @@ final class Companion {
     private func settle(_ page: WriterCore.Document, in library: Library) async {
         fileWaiting()
         await warmUp(page, in: library)
-        #if DEBUG
-        // A debug build's filing check waits for the model to be warm (`selfCheckDue`), which it
-        // wasn't when filing was first asked for: on the phone's first open of a new build the
-        // check was passed over, and would have waited for the next reply (its log, 2026-11-28).
-        if !Task.isCancelled { fileWaiting() }
-        #endif
     }
 
     /// Whether the companion's turn is next: nothing it asked is waiting for the author, and
@@ -353,7 +346,6 @@ final class Companion {
         guard !Task.isCancelled, conversation.page == page.id else { return }
         let page = library.pages.first { $0.id == page.id } ?? page   // as it is now, not when it opened
         await model.warmUp(prompt(about: page, in: library), tools: tools(for: page, in: library), thinking: thinks)
-        modelWarm = true
     }
 
     /// The reply's prompt: the conversation (`kept`: the most of it, in characters, that it keeps),
@@ -554,7 +546,6 @@ final class Companion {
         }
         guard !Task.isCancelled else { return }   // superseded: leave state to whoever dropped it
         guard conversation.page == page.id else { state = .idle; return }
-        DiagnosticLog.shared.words("REPLY", reply.reply)   // a debug build's only
         guard !reply.reply.isEmpty else { restoreRetracted(); state = .failed; return }   // ran out of room while thinking
         if modelVersion == nil { modelVersion = model.version }   // just downloaded
         conversation.ask(reply.reply, after: retracted, searches: reply.searches, lookups: reply.lookups,
@@ -564,7 +555,6 @@ final class Companion {
         if !reply.reasoning.isEmpty { thoughts[reply.reply] = reply.reasoning }
         save()
         state = .idle
-        modelWarm = true
         // Try Again's reply: what the author said is read once more if nothing came of it the first time.
         if let answered = conversation.turns.dropLast().last, answered.filed?.filedNothing == true { readAgain = answered.id }
         // Replied: what the author said is filed now, after every reply (approved by Kevin,
@@ -593,21 +583,14 @@ final class Companion {
     /// wherever it had got to.
     private func fileWaiting() {
         guard filing == nil, model.isInstalled, !needsDownload, download == nil,
-              state == .failed || (state == .idle && !replyDue), let library = opened?.library else { return }
-        var due = nextToFile(in: library) != nil
-        #if DEBUG
-        due = due || selfCheckDue
-        #endif
-        guard due else { return }
+              state == .failed || (state == .idle && !replyDue), let library = opened?.library,
+              nextToFile(in: library) != nil else { return }
         filing = Task {
             defer { filing = nil }
             // (A reply the companion began itself waits for the message being read, not for the rest.)
             while !Task.isCancelled, state != .thinking, let next = nextToFile(in: library) {
                 guard await file(next.turn, of: next.talk, in: library) else { return }
             }
-            #if DEBUG
-            await selfCheck()
-            #endif
         }
     }
 
@@ -693,7 +676,6 @@ final class Companion {
             return true
         }
         if elsewhere { swept += 1 }
-        modelWarm = true
         // Another world opened meanwhile: read when its own conversations are open again.
         guard world == library.conversationsDirectory else {
             skipped.remove(turn.id)
@@ -757,44 +739,6 @@ final class Companion {
         // Still to be read (as `Filer.pending` has it), and filing is on its way to it.
         return filing != nil && !skipped.contains(turn.id) && turn.answer.map(Filer.states) == true ? .waiting : .none
     }
-
-    #if DEBUG
-    /// Debug builds check that filing works with the model on this phone (`FilingSelfCheck`:
-    /// five made-up exchanges filed into a small world of its own, never the author's pages):
-    /// once for each build installed (by when its executable was made), and whenever a file
-    /// named "selfcheck" is in the app's Documents. With the conversation open, the model
-    /// loaded, nothing left to file and the phone neither hot nor in Low Power Mode; a reply
-    /// stops it as it stops filing, and it starts over the next time. TRIAL: a line for each
-    /// exchange, then how many of the five passed.
-    private func selfCheck() async {
-        guard selfCheckDue, isOpen, state == .idle, !Self.sparing, !Task.isCancelled else { return }
-        do {
-            let outcomes = try await FilingSelfCheck.run { [model] in try await model.file($0) }
-            for outcome in outcomes {
-                DiagnosticLog.shared.words("SELF-CHECK", "\(outcome.letter) " + (outcome.passed ? "pass" : "FAIL: \(outcome.reason)"))
-            }
-            DiagnosticLog.shared.note("SELF-CHECK", .count("passed", outcomes.count { $0.passed }), .count("of", outcomes.count))
-            UserDefaults.standard.set(Self.build, forKey: Self.selfCheckKey)
-        } catch {
-            if Task.isCancelled { return }   // stopped for a reply
-            DiagnosticLog.shared.note("SELF-CHECK STOPPED", .error(error))
-            selfCheckFailed = true
-        }
-        try? FileManager.default.removeItem(at: Self.selfCheckFile)
-    }
-
-    private var selfCheckDue: Bool {
-        guard modelWarm, LaunchScene.current == nil else { return false }   // a scene's model plays a script
-        return FileManager.default.fileExists(atPath: Self.selfCheckFile.path)
-            || (!selfCheckFailed && UserDefaults.standard.double(forKey: Self.selfCheckKey) != Self.build)
-    }
-
-    private static let selfCheckKey = "filingSelfCheck"
-    private static let selfCheckFile = URL.documentsDirectory.appendingPathComponent("selfcheck")
-    /// When this build's executable was made: another for each install.
-    private static let build = (try? Bundle.main.executableURL?.resourceValues(forKeys: [.contentModificationDateKey]))?
-        .contentModificationDate?.timeIntervalSinceReferenceDate ?? 0
-    #endif
 
     /// Keeps `record` on `turn` of `page`'s conversation, the open one or a saved one; false if it couldn't.
     @discardableResult private func setFiled(_ record: FilingRecord, turn: UUID, page: UUID) -> Bool {

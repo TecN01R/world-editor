@@ -1,9 +1,9 @@
 import SwiftUI
 import DesignTokens
 
-/// A page as a list of pages shows it (docs/design.md, World): its name, and under it one line
-/// of his own writing; a dot after its name while it has grown since he last opened it. No
-/// card, no rule under it, no arrow. A touch target tall, whatever it holds.
+/// A page as a list of pages shows it (docs/design.md, Pages and a page): its name, and under it
+/// one line of his own writing; a dot after its name while it has grown since he last opened
+/// it. No card, no rule under it, no arrow. A touch target tall, whatever it holds.
 struct EntityRow: View {
     @Environment(\.dynamicTypeSize) private var textSize
     @Environment(\.displayScale) private var displayScale
@@ -23,8 +23,8 @@ struct EntityRow: View {
                 Text(line)
                     .role(.line)
                     .lineLimit(wholeLine ? nil : textSize.isAccessibilitySize ? 2 : 1)
-                    // A line shown whole is as tall as it needs: on a page shorter than its
-                    // leaf, a quoted sentence was cut to one line a few letters short.
+                    // A line shown whole is as tall as it needs: on a page shorter than the
+                    // screen, a quoted sentence was cut to one line a few letters short.
                     .fixedSize(horizontal: false, vertical: wholeLine)
             } else {
                 // A page with nothing written yet keeps the line's place, empty: its name stands

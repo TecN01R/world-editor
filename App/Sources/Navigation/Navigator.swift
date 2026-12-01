@@ -43,8 +43,8 @@ final class Navigator {
     var revealing: UUID?
     /// Folded, the sidebar is in front (the split view's own compact column).
     var sidebarInFront = false
-    /// The Duo is folded, where nothing is beside a conversation (`Navigation.fold`; set by
-    /// `AppShell`).
+    /// The Duo is folded, where the page beside a page's own conversation goes, leaving the
+    /// conversation (`Navigation.fold`; set by `AppShell`).
     var folded = false {
         didSet { if folded { navigation.fold() } }
     }
@@ -55,7 +55,8 @@ final class Navigator {
     /// The world he's in, once it has opened.
     private var entered: UUID?
 
-    init(start: LaunchStart = .current) {
+    init() {
+        let start = LaunchStart.current
         navigation = start.navigation ?? Navigation()   // a scene's screen; else nothing yet (`enter`)
         editing = start.mode == .read ? nil : page
         focus = start.mode == .focus
@@ -80,7 +81,7 @@ final class Navigator {
     }
 
     /// Whether a page is beside the conversation.
-    var besideShown: Bool { navigation.beside != nil }
+    var besideShown: Bool { navigation.pageBeside != nil }
 
     /// The kind Pages shows, nil for All.
     var kind: UUID? {
@@ -178,9 +179,10 @@ final class Navigator {
         navigation.closeBeside()
     }
 
-    /// Drops what's been deleted from where he is (`Navigation.prune`).
-    func prune(hasPage: (UUID) -> Bool, hasConversation: (UUID) -> Bool) {
-        navigation.prune(hasPage: hasPage, hasConversation: hasConversation)
+    /// Drops the pages since deleted from where he is (`Navigation.prune`); a conversation deleted
+    /// is the sidebar's to leave (`Sidebar.delete`).
+    func prune(hasPage: (UUID) -> Bool) {
+        navigation.prune(hasPage: hasPage, hasConversation: { _ in true })
         if let editing, editing != page { self.editing = nil }
     }
 

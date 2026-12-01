@@ -5,7 +5,7 @@ import WriterCore
 /// tidying; the companion listens and asks what happened next, and never offers anything of
 /// its own for the world. Each is about the whole world, so it goes by an id of its own.
 extension SampleWorld {
-    /// Today's, the one the app opens again: nine turns, the last of them the companion's
+    /// Today's, the one a scene opens in: nine turns, the last of them the companion's
     /// reply (the third try at it) waiting for the author. What the author said was filed
     /// after each reply, and between them the records do everything filing can do
     /// (`FilingRecord.Entry`): one found nothing to file, and the author's last message hasn't

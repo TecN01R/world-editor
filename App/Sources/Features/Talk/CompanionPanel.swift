@@ -3,11 +3,11 @@ import UIKit
 import DesignTokens
 import WriterCore
 
-/// A conversation (docs/design.md, Talk; one of the world's, or a page's own, `ConversationScreen`), laid out
-/// as ChatGPT and Claude are: the author's messages on the right in a bubble (New York, their
-/// words), what his words did straight under each (`Landing`), and the companion's replies on the
-/// left across the reading column (San Francisco), newest at the bottom. What he says is typed in
-/// the field at its foot (`Box`). iOS has no chat view: the conversation is stock text,
+/// A conversation (docs/design.md, Talk; one of the world's, or a page's own, `ConversationScreen`),
+/// laid out as ChatGPT and Claude are: the author's messages on the right in a bubble (New York,
+/// their words), what his words did straight under each (`Landing`), and the companion's replies
+/// on the left across the reading column (San Francisco), newest at the bottom. What he says is
+/// typed in the field at its foot (`Box`). iOS has no chat view: the conversation is stock text,
 /// arranged by the app.
 struct CompanionPanel: View {
     @Environment(Library.self) private var library
@@ -62,7 +62,7 @@ struct CompanionPanel: View {
             .readingColumn()   // a reading line, not across the whole unfolded screen
             .padding(.vertical)
         }
-        .scrollEdgeEffectStyle(.soft, for: [.top, .bottom])   // softened under the status bar and the box, as the page is
+        .scrollEdgeEffectStyle(.soft, for: [.top, .bottom])   // softened under the bar at the top and the field, as the page is
         .defaultScrollAnchor(.bottom)
         .defaultScrollAnchor(.top, for: .alignment)          // a short conversation starts at the top
         // Sending brings the conversation to the bottom (`navigator.sent`, below); the reply
@@ -106,8 +106,8 @@ struct CompanionPanel: View {
             withAnimation(.smooth(duration: Motion.standard)) { navigator.revealingMessage = nil }
         }
         // The keyboard coming up for the field takes the room the conversation's end was in: the
-        // end comes up with it, as in Messages (first render of the two leaves, 2026-11-28: the
-        // box rose over the middle of the conversation). Not for a page's own keyboard.
+        // end comes up with it, as in Messages (first render, 2026-11-28: the field rose over the
+        // middle of the conversation). Not for a page's own keyboard.
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
             if navigator.editing == nil, !navigator.focus { scrollToEnd() }
         }
@@ -153,7 +153,7 @@ struct CompanionPanel: View {
     /// A note in the conversation (docs/design.md, Type: `ui.note`), under a reply or, for a
     /// file's name, over his message: the app's small text beside its symbol, which is faint,
     /// as symbols are. Both are set on the note itself, so it reads the same where it is a
-    /// button's or a menu's label, which would otherwise take the controls' white.
+    /// button's or a menu's label, which would otherwise take the controls' tint.
     private func note(_ words: Text, systemImage: String) -> some View {
         Label { words } icon: { Image(systemName: systemImage).foregroundStyle(.faint) }
             .role(.note)
@@ -321,7 +321,7 @@ struct CompanionPanel: View {
 
     /// What his words did, a page at a time (`Landing`): the page's name, then each fact
     /// filled or corrected and each sentence placed there, in his words, each with its own
-    /// Undo. The name turns World to the page: what was just added, where it now lives.
+    /// Undo. The name opens the page: what was just added, where it now lives.
     private func filed(_ record: FilingRecord, from turn: UUID) -> some View {
         let lines = library.describe(record)
         // In the order his words reached them.
@@ -349,8 +349,8 @@ struct CompanionPanel: View {
         }
     }
 
-    /// Turns World to `page` at the sentences a message put there, which are the ones marked
-    /// on it from then on (`Library.fresh`); to its top where the message put none.
+    /// Opens `page` beside the conversation at the sentences a message put there, which are the
+    /// ones marked on it from then on (`Library.fresh`); at its top where the message put none.
     private func open(_ page: UUID, at placed: Set<UUID>) {
         if !placed.isEmpty { library.fresh = placed }
         // In a page's own conversation the page is the one beside it already.
@@ -516,8 +516,9 @@ struct CompanionPanel: View {
                  + (companion.downloadNote.map { "\n\n" + $0 } ?? ""))
                 .role(.body)
         } actions: {
-            // Its word in the leaf's own dark: every control is white here, and a prominent
-            // button's white shape had a white word on it (review of the first render, 2026-11-28).
+            // Its word in the screen's background colour, set when every control was white and a
+            // prominent button's white shape had a white word on it (review of the first render,
+            // 2026-11-28).
             Button { companion.startDownload(page: subject, in: library) } label: {
                 Text("Download").foregroundStyle(.surface)
             }

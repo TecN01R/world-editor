@@ -8,7 +8,7 @@ import WriterCore
 /// point to each other; what the companion has added that the author hasn't opened yet glowing,
 /// and growing in as Connections opens.
 ///
-/// It opens with the whole world in view, fitted to its own leaf (`ZoomingScroll`). Where that
+/// It opens with the whole world in view, fitted to the screen (`ZoomingScroll`). Where that
 /// leaves the cards too small to touch, a tap brings that part of the world to full size, and
 /// there a card opens its page.
 ///
@@ -55,7 +55,7 @@ struct WorldMapView: View {
         let xs = map.cards.map(\.place.x), ys = map.cards.map(\.place.y)
         let (minX, minY) = (xs.min() ?? 0, ys.min() ?? 0)
         let step = CGSize(width: cardWidth + gap, height: cardHeight + gap)
-        // The cards and nothing around them: the margin at the leaf's sides is the scroll
+        // The cards and nothing around them: the margin at the screen's sides is the scroll
         // view's, the same at every zoom (`ZoomingScroll`).
         let size = CGSize(width: CGFloat((xs.max() ?? 0) - minX) * step.width + cardWidth,
                           height: CGFloat((ys.max() ?? 0) - minY) * step.height + cardHeight)
@@ -99,7 +99,7 @@ struct WorldMapView: View {
     /// world closer (`ZoomingScroll`), and VoiceOver, which needs no aim, still opens the page
     /// from it.
     private func cardView(_ card: WorldMap.Card, opens: Bool) -> some View {
-        // His words, as print sets them, as the front page's rows have them.
+        // His words, as print sets them, as Pages' cards have them.
         let title = Typeset.printed(card.title.isEmpty ? WriterCore.Document.untitled : card.title)
         let new = library.unseen.contains(card.id)
         let shown = !new || reduceMotion || arrived.contains(card.id)
@@ -140,7 +140,7 @@ struct WorldMapView: View {
         }
         .padding(12)
         .frame(width: cardWidth, height: cardHeight, alignment: .leading)
-        // Solid, a rumour's too (the leaf's own background under its dashes): a line to a card
+        // Solid, a rumour's too (the screen's own background under its dashes): a line to a card
         // ends at the card's edge, and never runs on through its name.
         .background(card.isRumour ? Color.surface : Color.raised, in: shape)
         .overlay {

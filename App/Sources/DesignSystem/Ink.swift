@@ -1,10 +1,9 @@
 import SwiftUI
 import UIKit
-import DesignTokens
 
 /// The app's colours, all iOS's own (Kevin, 2026-11-30: "Get rid of any of my rules please,
 /// and make all colors and widgets related to navigation and page layout stock"): its text
-/// colours, its separators, its backgrounds, its accent and its red, following the phone's Light
+/// colours, its separators, its backgrounds and its accent, following the phone's Light
 /// or Dark setting and Increase Contrast. Named for what they're for (docs/design.md, Colour);
 /// SwiftUI takes them as styles: `.foregroundStyle(.ink2)`.
 enum Ink {
@@ -25,10 +24,6 @@ enum Ink {
     static let surface = UIColor.systemBackground
     /// A raised surface: his message's bubble, a card.
     static let raised = UIColor.secondarySystemBackground
-    /// What sits on a raised surface and has to stand out from it.
-    static let raised2 = UIColor.tertiarySystemBackground
-    /// Delete.
-    static let destructive = UIColor.systemRed
 }
 
 extension ShapeStyle where Self == Color {
@@ -48,8 +43,4 @@ extension ShapeStyle where Self == Color {
     static var surface: Color { Color(uiColor: Ink.surface) }
     /// A raised surface (`Ink.raised`).
     static var raised: Color { Color(uiColor: Ink.raised) }
-    /// What sits on a raised surface (`Ink.raised2`).
-    static var raised2: Color { Color(uiColor: Ink.raised2) }
-    /// Delete (`Ink.destructive`).
-    static var destructive: Color { Color(uiColor: Ink.destructive) }
 }

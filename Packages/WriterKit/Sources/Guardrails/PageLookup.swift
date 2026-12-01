@@ -210,7 +210,7 @@ public struct PageLookup: Sendable {
     private func listLine(_ p: Int) -> String {
         let page = pages[p]
         let opening = page.paragraphs.first.map { ": " + CompanionPrompt.oneLine($0.text, maxCharacters: 100) } ?? ""
-        return "- " + (page.heading.isEmpty ? "Untitled" : page.heading) + (page.type.map { " (\($0))" } ?? "") + opening
+        return CompanionPrompt.listed(page.heading, type: page.type) + opening
     }
 
     /// `named`, those whose passages rank highest in `match` first, then as they were.
@@ -556,25 +556,14 @@ extension PageLookup {
 // MARK: - Searching within a reply
 
 extension PageLookup {
-    /// `search_pages` for one reply: it never fails. A call without a query gets `needsQuery`, and a tool it
-    /// doesn't have, that it isn't there. No budget: every search is answered.
-    public struct Searches: Sendable {
-        private let lookup: PageLookup
-        /// What it searched for, in order.
-        public private(set) var queries: [String] = []
-
-        public init(_ lookup: PageLookup) {
-            self.lookup = lookup
-        }
-
-        /// The answer to the model's call of `tool` with `query`.
-        public mutating func answer(_ tool: String, query: String?) -> String {
-            guard tool == PageLookup.toolName else { return "Tool not found: \(tool)" }
-            let query = (query ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !query.isEmpty else { return PageLookup.needsQuery }
-            queries.append(query)
-            return lookup.results(for: query)
-        }
+    /// `search_pages`'s answer to the model's call of `tool` with `query`: it never fails. A call
+    /// without a query gets `needsQuery`, and a tool it doesn't have, that it isn't there. No
+    /// budget: every search is answered.
+    public func answer(_ tool: String, query: String?) -> String {
+        guard tool == Self.toolName else { return "Tool not found: \(tool)" }
+        let query = (query ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !query.isEmpty else { return Self.needsQuery }
+        return results(for: query)
     }
 }
 

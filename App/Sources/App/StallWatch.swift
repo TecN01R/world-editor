@@ -19,7 +19,7 @@ final class StallWatch: @unchecked Sendable {
             guard self.timer == nil else { return }
             let timer = DispatchSource.makeTimerSource(queue: self.queue)
             timer.schedule(deadline: .now() + .milliseconds(50), repeating: .milliseconds(50), leeway: .milliseconds(10))
-            timer.setEventHandler { [weak self] in self?.ask() }
+            timer.setEventHandler { self.ask() }   // the one watch, kept for the app's life
             timer.resume()
             self.timer = timer
         }

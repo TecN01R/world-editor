@@ -7,6 +7,8 @@ import WriterCore
 /// The field at the foot of a conversation (docs/design.md, The field): **+** (something for
 /// it to see or read), the field, and Send.
 struct Box: View {
+    /// Which conversation it sends to.
+    let about: Talk
     @Environment(Library.self) private var library
     @Environment(Companion.self) private var companion
     @Environment(Navigator.self) private var navigator
@@ -67,11 +69,6 @@ struct Box: View {
     /// The model is on the phone.
     private var ready: Bool { companion.download == nil && companion.state != .downloadPaused && !companion.needsDownload }
 
-    /// Which conversation it sends to.
-    let about: Talk
-
-    private var subject: WriterCore.Document? { about.subject(in: library) }
-
     // MARK: The field
 
     /// What he types is his (New York), his pages' names turning blue as he types them
@@ -116,14 +113,13 @@ struct Box: View {
         !message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !attached.isEmpty
     }
 
-    private var canSend: Bool { ready && canWrite && subject != nil && hasSomething }
+    private var canSend: Bool { ready && canWrite && hasSomething }
 
-    /// Sends what he said; where one leaf shows, Talk comes in front, where it and what comes
-    /// of it show.
+    /// Sends what he said, and brings the conversation to its end (`Navigator.sent`).
     private func send() {
-        guard canSend, let subject else { return }
+        guard canSend else { return }
         let words = NameLinking.capitalised(message, pages: library.pagesAtRest, except: pageItself)   // its names as the pages write them
-        companion.answer(words, attached: attached, page: subject, in: library)
+        companion.answer(words, attached: attached, page: about.subject(in: library), in: library)
         message = ""
         attached = []
         navigator.sent += 1
@@ -131,9 +127,8 @@ struct Box: View {
 
     // MARK: The + menu
 
-    /// Something for it to see or read (pictures from Photos or the camera, pages scanned with
-    /// iOS's own scanner, a file from iOS's picker); then everything about the conversation that
-    /// isn't the conversation itself. What it's running heads that part, as a menu's own title.
+    /// Something for it to see or read: pictures from Photos or the camera, pages scanned with
+    /// iOS's own scanner, a file from iOS's picker.
     private var plus: some View {
         Menu {
             if companion.picturesDownloadSize != nil {

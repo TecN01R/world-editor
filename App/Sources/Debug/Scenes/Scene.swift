@@ -5,7 +5,7 @@ import WriterCore
 
 /// One screen of the app in one state, set up at launch for CI to render on the Duo simulator
 /// (ci/scenes.txt, ci/screenshots.sh): `-scene <name>`, with `-fixture sample|empty` (the sample
-/// world, `SampleWorld`, unless said) and `-keyboard YES` (the keyboard up as well).
+/// world, `SampleWorld`, unless said).
 ///
 /// A scene runs only in a debug build in the simulator (`current`): it can never start on a
 /// phone or touch the author's own worlds. It opens its fixture from a folder of its own,
@@ -33,8 +33,8 @@ struct LaunchScene: Sendable {
     var typed: String?
     /// The caret at the end of the open page, where typing left it; else at its top.
     var caretAtEnd = false
-    /// The world conversation in front, if not the one the sample opens again; `newConversation`:
-    /// a new one, nothing said.
+    /// The world conversation in front, if not the sample's own (`SampleWorld.ID.conversationToday`);
+    /// `newConversation`: a new one, nothing said.
     var conversation: UUID?
     var newConversation = false
     var script = ScriptedModel.Script.ready
@@ -66,7 +66,6 @@ struct LaunchScene: Sendable {
             guard let chosen = Fixture(rawValue: fixture) else { fatalError("No fixture is named \u{201C}\(fixture)\u{201D}") }
             scene.fixture = chosen
         }
-        if value("-keyboard") == "YES" { scene.keyboard = true }
         return scene
     }
 
@@ -90,7 +89,7 @@ struct LaunchScene: Sendable {
         let defaults = UserDefaults.standard, world = contents.world.id.uuidString
         defaults.set(world, forKey: "openWorld")
         defaults.set(contents.unseen.map(\.uuidString), forKey: "unseen." + world)
-        defaults.set(contents.lastConversation?.uuidString, forKey: "worldConversation." + world)
+        defaults.set(contents.lastConversation?.uuidString, forKey: "worldConversation." + world)   // `LaunchStart.sceneConversation`
         defaults.set(contents.instructions, forKey: "companionInstruction")
         defaults.removeObject(forKey: "mapPlaces." + world)   // Connections lays out the same each time
         return root
@@ -154,17 +153,19 @@ struct LaunchScene: Sendable {
         case "talk-filing": scene.conversation = ID.conversationYesterday; scene.script = .filing
         case "talk-composing": scene.keyboard = true; scene.typed = "Mara says the keeper's lamp went out the night"   // a page's name turns blue
         case "talk-long": scene.conversation = ID.conversationLastMonth
-        // World: its front page, Connections, Recently Deleted
+        // Pages, Connections, Recently Deleted
         case "world": world()
+        // Pages on one kind, whose options are in its More.
+        case "world-kind": scene.start = LaunchStart(navigation: Navigation(space: .pages, kind: ID.Kind.character))
         case "world-empty": world(); scene.fixture = .empty
         case "world-deleted": world(.recentlyDeleted)
         case "connections": scene.start = LaunchStart(navigation: Navigation(space: .connections))
         case "connections-empty": scene.start = LaunchStart(navigation: Navigation(space: .connections)); scene.fixture = .empty
         // A page beside the conversation, as a name under his message opens it; a page's own conversation.
-        case "page-beside": scene.start = LaunchStart(navigation: Navigation(beside: .pages([ID.mara])))
+        case "page-beside": scene.start = LaunchStart(navigation: Navigation(pageBeside: ID.mara))
         case "page-talk":
             scene.start = LaunchStart(navigation: Navigation(space: .pages, path: [.page(ID.mara), .talk(about: ID.mara)],
-                                                             beside: .pages([ID.mara])))
+                                                             pageBeside: ID.mara))
         // A page, read
         case "page-read": page(ID.mara)
         case "page-read-chapter": page(ID.nightTheBellRang)
@@ -200,11 +201,12 @@ struct LaunchScene: Sendable {
         case "focus-controls": focus(threeParagraphs); scene.shows = .focusControls
         case "focus-empty": focus(Document(id: focusPage))
         case "focus-long": focus(oneLongParagraph)
-        // Sheets. A page's fields ask for theirs from Edit mode; the sheet takes the keyboard
-        // down, so those scenes leave it down.
+        // The sidebar, folded, in front; Find in Conversation
         case "talk-conversations": scene.shows = .conversations
         case "sidebar-again": world(); scene.shows = .conversations   // the sidebar over Pages, to tap Pages again
         case "talk-find": scene.shows = .find
+        // Sheets. A page's fields ask for theirs from Edit mode; the sheet takes the keyboard
+        // down, so those scenes leave it down.
         case "sheet-changes": scene.shows = .changes
         case "sheet-instructions": scene.shows = .instructions
         case "sheet-type-fields": page(ID.mara, .edit); scene.shows = .typeFields

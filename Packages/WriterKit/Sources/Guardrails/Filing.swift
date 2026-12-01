@@ -132,7 +132,6 @@ public struct FilingPrompt: Equatable, Sendable {
         with the JSON alone, as in the example.
         """
 
-
     /// - Parameters:
     ///   - page: the open page's title, its type's name and its "Name: value" field lines;
     ///     nil in the world's own conversation, where no page is open.
@@ -173,7 +172,8 @@ public struct FilingPrompt: Equatable, Sendable {
         self.message = lines.joined(separator: "\n\n")
     }
 
-    /// Enough titles to link the usual names; a world bigger than this needs a look-up (roadmap §5).
+    /// Enough titles to link the usual names; a world bigger than this needs a look-up
+    /// (docs/companion-roadmap.md, step 5).
     static let maxOthers = 200
 
     /// How much of their message just before is quoted (about 500 tokens): past it, how it
@@ -190,12 +190,6 @@ public struct FilingPrompt: Equatable, Sendable {
 }
 
 extension FilingPrompt {
-    /// A prompt as built elsewhere.
-    public init(system: String, message: String) {
-        self.system = system
-        self.message = message
-    }
-
     /// The prompt for `message`, sent from the world's own conversation: no page open.
     /// - Parameters:
     ///   - focus: the pages they were last talking about, the subject first (`Filer.focus`):
@@ -213,8 +207,7 @@ extension FilingPrompt {
             return filled.isEmpty ? page.heading : "\(page.heading) (\(filled))"
         }
         let subject = focus.first.flatMap { id in pages.first { $0.id == id && !$0.heading.isEmpty } }
-        self.init(page: nil, types: schema.types.map { (name: $0.name, fields: schema.fields(of: $0).map(\.name)) },
-                  others: others, asked: asked, message: message,
+        self.init(page: nil, types: Self.types(schema), others: others, asked: asked, message: message,
                   subject: subject.map { (title: $0.heading, type: schema.type($0.type)?.name) }, saidBefore: saidBefore)
     }
 
@@ -222,9 +215,13 @@ extension FilingPrompt {
     public init(open page: Document, pages: [Document], schema: Schema, asked: String?, message: String) {
         let type = schema.type(page.type)
         let fields = page.fieldText(schema.fields(of: type)) { id in pages.first { $0.id == id }?.heading }
-        self.init(page: (title: page.title, type: type?.name, fields: fields),
-                  types: schema.types.map { (name: $0.name, fields: schema.fields(of: $0).map(\.name)) },
+        self.init(page: (title: page.title, type: type?.name, fields: fields), types: Self.types(schema),
                   others: pages.filter { $0.id != page.id }.map(\.heading), asked: asked, message: message)
+    }
+
+    /// The world's types, each with its fields' names.
+    private static func types(_ schema: Schema) -> [(name: String, fields: [String])] {
+        schema.types.map { (name: $0.name, fields: schema.fields(of: $0).map(\.name)) }
     }
 }
 

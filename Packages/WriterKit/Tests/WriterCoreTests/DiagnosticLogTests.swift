@@ -61,15 +61,4 @@ final class DiagnosticLogTests: XCTestCase {
         XCTAssertEqual(written.count, 200)
         XCTAssertTrue(written.allSatisfy { $0.hasSuffix("written 24.5 a second") }, "a line was broken")
     }
-
-    func testFreeTextOnlyInADebugBuild() throws {
-        let log = DiagnosticLog(directory: folder)
-        log.words("REPLY", "a reply\nover two lines")
-        log.flush()
-        #if DEBUG
-        XCTAssertTrue(try XCTUnwrap(lines().first).hasSuffix("REPLY a reply over two lines"))
-        #else
-        XCTAssertFalse(FileManager.default.fileExists(atPath: folder.appendingPathComponent("candidates.log").path))
-        #endif
-    }
 }

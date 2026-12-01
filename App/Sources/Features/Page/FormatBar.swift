@@ -7,8 +7,8 @@ import WriterCore
 /// Bold, Italic, bulleted and numbered list, plus Open while the caret is in a link, and
 /// nothing else, as Notes' bar over its keyboard; like Notes', one capsule across the whole
 /// width, its buttons spread evenly along it (Kevin's screenshot of Notes, 2026-12-01: "Notes
-/// format bar"; ours had been a short capsule at the left). Focus and Done are in iOS's bar with the
-/// page's other buttons (Kevin, 2026-12-01, asked how he'd reorganize them there: "Yes"). iOS's
+/// format bar"; ours had been a short capsule at the left). Focus and Done are in iOS's bar
+/// (`PageScreen`; Kevin, 2026-12-01, asked how he'd reorganize them there: "Yes"). iOS's
 /// own toolbar, in its Liquid Glass (Kevin, 2026-11-30: "should go back to stock Liquid Glass as
 /// should everything else that's custom"); it was a capsule of the app's own drawing.
 final class FormatBar: UIView {

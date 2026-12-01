@@ -10,12 +10,12 @@ import WriterCore
 
 /// The companion's model: NVIDIA's Nemotron 3.5 Bolt E4B (OpenMDW-1.1, post-trained from
 /// Google's Gemma 4 E4B, Apache-2.0), in bartowski's 4-bit file, on llama.cpp (MIT) with
-/// Metal. Kevin's choice, 2026-11-25: it thinks before each reply, its thought capped at 128 tokens as llama.cpp's server caps it
-/// (`ThinkingBudget`), and looks things up in the author's pages with `search_pages`, in the
-/// model file's own chat format (`GemmaChat`). Its largest table, the per-layer embeddings
-/// (1.9 GB), stays in storage and is read a row at a time (llama.cpp's lazy reading), so it
-/// runs in about 4 GB. Not on the simulator, which llama.cpp's framework has no build for:
-/// the companion uses Apple's model there.
+/// Metal. Kevin's choice, 2026-11-25: it thinks before each reply, its thought capped at 128
+/// tokens as llama.cpp's server caps it (`ThinkingBudget`), and looks things up in the author's
+/// pages with `search_pages`, in the model file's own chat format (`GemmaChat`). Its largest
+/// table, the per-layer embeddings (1.9 GB), stays in storage and is read a row at a time
+/// (llama.cpp's lazy reading), so it runs in about 4 GB. Not on the simulator, which
+/// llama.cpp's framework has no build for: the companion uses Apple's model there.
 final class LlamaModel: CompanionModel, @unchecked Sendable {
     static let name = "Nemotron 3.5 Bolt"
 
@@ -186,11 +186,9 @@ final class LlamaModel: CompanionModel, @unchecked Sendable {
                 if case .token(let token, let piece) = $0 { pass.add(token, piece) }
             }
         }
-        let output = pass.output(false)
-        let filings = Filings.parse(output.said)
+        let filings = Filings.parse(pass.output(false).said)
         DiagnosticLog.shared.note("FILING PASS", [.seconds("took", ContinuousClock.now - began)] + run.parts
                                   + [.count("facts", filings.facts.count), .count("pages", filings.pages.count)])
-        DiagnosticLog.shared.words("FILING OUTPUT", output.said)   // his words: a debug build's only
         return filings
     }
 
@@ -211,11 +209,12 @@ final class LlamaModel: CompanionModel, @unchecked Sendable {
 
     // MARK: - Installing
 
-    /// Downloads `item` from Hugging Face (the model, 5.2 GB, or its eyes, 990 MB; one checked
-    /// revision), then checks it. That much is for Wi-Fi: on cellular, a hotspot or Wi-Fi in
-    /// Low Data Mode it waits, saying why, and goes on from where it was once it's back on Wi-Fi. It stops only when the
-    /// connection keeps failing (Download Paused, to resume from where it got to), or when
-    /// there isn't room for it (the download offered again, with how much is needed).
+    /// Downloads `item` from Hugging Face (the model, 5.2 GB, its eyes, 990 MB, or its helper,
+    /// 737 MB; one checked revision), then checks it. That much is for Wi-Fi: on cellular, a
+    /// hotspot or Wi-Fi in Low Data Mode it waits, saying why, and goes on from where it was once
+    /// it's back on Wi-Fi. It stops only when the connection keeps failing (Download Paused, to
+    /// resume from where it got to), or when there isn't room for it (the download offered
+    /// again, with how much is needed).
     private func install(_ item: ModelFile, report: @escaping @Sendable (Download?) -> Void) async throws {
         defer { report(nil) }
         var folder = Self.folder
@@ -346,8 +345,8 @@ final class LlamaModel: CompanionModel, @unchecked Sendable {
 
     /// Frees what the models before it left on the phone, once it runs or before a download:
     /// everything in Models but its own files, the model, its eyes and its helper (Gemma 4 26B's
-    /// 14.3 GB, TurboFieldfare's folder, NVIDIA's file briefly downloaded), and Gemma 4 E4B and E2B in Hugging Face's
-    /// cache. One model on the phone (Kevin, 2026-11-24).
+    /// 14.3 GB, TurboFieldfare's folder, NVIDIA's file briefly downloaded), and Gemma 4 E4B and
+    /// E2B in Hugging Face's cache. One model on the phone (Kevin, 2026-11-24).
     fileprivate static func removeRetired() {
         let fm = FileManager.default
         let kept = Set([model, eyes, helper].flatMap { [$0.file.lastPathComponent, $0.partial.lastPathComponent] })
@@ -889,7 +888,7 @@ private final class Engine: @unchecked Sendable {
 
     /// Loads the installed model on the GPU, its per-layer embeddings left in storage and read
     /// as needed, with room for a whole conversation, its tools' answers and its reply, and the
-    /// same again for filing where the phone has the memory. Logs what the phone offers it (TRIAL).
+    /// same again for filing where the phone has the memory. Logs what the phone offers it.
     private static func load() throws -> Loaded {
         let clock = ContinuousClock()
         let began = clock.now
@@ -901,7 +900,7 @@ private final class Engine: @unchecked Sendable {
         params.lazy_mode = LLAMA_LAZY_MODE_ON
         guard let model = llama_model_load_from_file(LlamaModel.model.file.path, params) else {
             // A file that won't load is damaged: removed, so the download is offered again.
-            DiagnosticLog.shared.note("LOAD FAILED")   // removed, to download again
+            DiagnosticLog.shared.note("LOAD FAILED")
             try? FileManager.default.removeItem(at: LlamaModel.model.file)
             throw LlamaFailed(what: "the model didn't load")
         }
@@ -924,15 +923,14 @@ private final class Engine: @unchecked Sendable {
         context.n_seq_max = 2
         context.n_outputs_max = UInt32(Self.checkedRows)
         var made = llama_init_from_model(model, context)
-        // Not made, or too little memory left with it: the conversation's sequence alone, as
-        // before there were two.
-        var alone = made == nil
         if let two = made, llama_n_ctx_seq(two) < sequenceRoom || os_proc_available_memory() < roomForFiling {
-            alone = true
             llama_free(two)
             made = nil
         }
-        if made == nil {
+        // Not made, or too little memory left with it: the conversation's sequence alone, as
+        // before there were two.
+        let alone = made == nil
+        if alone {
             context.n_ctx = sequenceRoom
             context.n_seq_max = 1
             made = llama_init_from_model(model, context)

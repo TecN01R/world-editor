@@ -201,9 +201,8 @@ final class FocusViewController: UIViewController, UITextViewDelegate {
     private var pageStarts: [Int] { FocusPages.starts(empty: library.document.paragraphs.map { $0.text.isEmpty }) }
 
     private func updateRail() {
-        let paragraphs = library.document.paragraphs, starts = pageStarts
-        rail.update(count: starts.count, current: FocusPages.page(of: index, starts: starts),
-                    empty: starts.map { paragraphs[$0].text.isEmpty })
+        let starts = pageStarts
+        rail.update(count: starts.count, current: FocusPages.page(of: index, starts: starts))
     }
 
     private func mergeWithPrevious() {

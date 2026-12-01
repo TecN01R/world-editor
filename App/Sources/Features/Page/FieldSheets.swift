@@ -1,5 +1,4 @@
 import SwiftUI
-import DesignTokens
 import WriterCore
 
 /// A type's fields, from the type line's menu: stock list editing. Swipe or Edit

@@ -70,23 +70,24 @@ public struct CompanionPrompt: Equatable, Sendable {
     /// and a chat model's conversation has to begin with the other side.
     public static let opened = "(I've just opened this page.)"
 
-    /// The model on its own (Kevin's trial, 2026-11-24: "remove all your rules and context and
-    /// prompts so I can see how this actually works as a model"): none of the full prompt's
-    /// instructions or examples, only the conversation, and since 2026-11-25 one line on
-    /// which page is open (`page`), or, about the whole world, which world (`world`) and since
-    /// 2026-11-29 the page open beside the conversation, if any; then the writer's standing `instructions`, if they have any (`Instructions`; none at first).
-    /// Since 2026-11-26 the open page itself, as it is now (Kevin: "obviously the companion should
+    /// The model on its own (Kevin, 2026-11-24: "remove all your rules and context and prompts
+    /// so I can see how this actually works as a model"): none of the full prompt's
+    /// instructions or examples, only the conversation; one line on which page is open
+    /// (`page`), or, about the whole world, which world (`world`) and the page open beside the
+    /// conversation, if any; then the writer's standing `instructions`, if they have any
+    /// (`Instructions`; none at first).
+    /// The open page itself, as it is now (Kevin, 2026-11-26: "obviously the companion should
     /// get the open page's text"), goes with the writer's latest message, as a document they
     /// attached does (`shown`): the turns before it stay as the model last read them, so a page
     /// changed between messages costs reading only the page and the last exchange again, not
     /// the whole conversation.
-    /// The whole conversation, unless `maxTurns` or `maxTurnCharacters` (in all) say less: only
-    /// when it outgrows the model's context (Kevin, 2026-11-25: "you WILL lift the limits").
+    /// The whole conversation, unless `maxTurnCharacters` (in all) says less: only when it
+    /// outgrows the model's context (Kevin, 2026-11-25: "you WILL lift the limits").
     /// The opening line stays only before its first reply, which has to answer something.
     /// `pictures`: the folder the conversation's pictures are in (`ConversationStore.pictures`).
     public static func plain(_ conversation: Conversation, page: Page? = nil, world: String? = nil, instructions: String? = nil,
-                             pictures: URL? = nil, maxTurns: Int = .max, maxTurnCharacters: Int = .max) -> CompanionPrompt {
-        var turns = recent(conversation, pictures: pictures, maxTurns: maxTurns, maxTurnCharacters: maxTurnCharacters)
+                             pictures: URL? = nil, maxTurnCharacters: Int = .max) -> CompanionPrompt {
+        var turns = recent(conversation, pictures: pictures, maxTurnCharacters: maxTurnCharacters)
         if turns.isEmpty { turns = [Turn(speaker: .author, text: opened)] }
         if let page, let last = turns.lastIndex(where: { $0.speaker == .author }) {
             turns[last].text += "\n\n" + shown(page, maxCharacters: min(pageCharacters, maxTurnCharacters / 2))
@@ -129,12 +130,11 @@ public struct CompanionPrompt: Equatable, Sendable {
     }
 
     /// The newest exchanges that fit; the last one always, cut down if it alone is too long.
-    private static func recent(_ conversation: Conversation, pictures folder: URL? = nil, maxTurns: Int,
-                               maxTurnCharacters: Int) -> [Turn] {
+    private static func recent(_ conversation: Conversation, pictures folder: URL?, maxTurnCharacters: Int) -> [Turn] {
         var recent: [Conversation.Turn] = [], length = 0
         // The author's turn as the model reads it: their words and what they attached.
         func said(_ turn: Conversation.Turn) -> String? { turn.answer.map { Documents.turn($0, turn.attached ?? []) } }
-        for turn in conversation.turns.suffix(maxTurns).reversed() {
+        for turn in conversation.turns.reversed() {
             length += turn.question.count + (said(turn)?.count ?? 0)
             guard recent.isEmpty || length <= maxTurnCharacters else { break }
             recent.insert(turn, at: 0)

@@ -2,7 +2,7 @@ import SwiftUI
 
 /// The author's standing instructions for the companion (`Instructions`; Kevin, 2026-11-25:
 /// "keep the prompting but keep it blank and the user can fill in instructions over time"), from
-/// the companion's menu or the note under a reply that added one: iOS's own form and text
+/// a conversation's More menu or the note under a reply that added one: iOS's own form and text
 /// editor. Blank at first, so the model runs stock; the companion adds to them when the author
 /// tells it how to reply. What's shown is what it reads now; Done keeps it, from the next reply
 /// on; Clear empties it.

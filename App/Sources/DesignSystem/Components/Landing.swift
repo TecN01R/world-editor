@@ -3,14 +3,13 @@ import DesignTokens
 
 /// What his words did, for one page they went to (docs/design.md, Talk): the page's name, then
 /// each thing they did there, with a rule down the left edge and no fill. It stands straight
-/// under what he said, before the reply: the world answering first. The name turns World to the
-/// page.
+/// under what he said, before the reply: the world answering first. The name opens the page.
 struct Landing<Lines: View>: View {
     /// The page's name, in his words.
     let name: String
     /// What the app says of it beside the name: "New page", and its kind.
     let note: String?
-    /// Turns World to the page; nil when the page is gone.
+    /// Opens the page; nil when the page is gone.
     let open: (() -> Void)?
     @ViewBuilder let lines: () -> Lines
 
@@ -74,7 +73,7 @@ struct LandingLine: View {
 
     private var struck: Text {
         guard let was, !was.isEmpty else { return Text(verbatim: "") }
-        return Text(verbatim: was).font(Font(Role.value.font)).foregroundStyle(.ink2).strikethrough(true, color: .ink2)
-            + Text(verbatim: " ")
+        let old = Text(verbatim: was).font(Font(Role.value.font)).foregroundStyle(.ink2).strikethrough(true, color: .ink2)
+        return Text("\(old) ")
     }
 }

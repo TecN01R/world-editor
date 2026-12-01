@@ -6,13 +6,11 @@
 #   scripts/run-on-phone.sh --no-launch  build and install only: the phone stays
 #                                        locked and asleep (Kevin, 2026-11-24: the
 #                                        launch asked him to unlock it)
-#   CONFIGURATION=debug scripts/run-on-phone.sh …  a debug build, with the companion's filing
-#                                        self-check (docs/companion.md); else a release build
+#   CONFIGURATION=debug scripts/run-on-phone.sh …  a debug build; else a release build
 #
 # The phone gets a release build: a debug build's Swift is unoptimised, and every frame of the
 # app's own animations, worked out in its code, ran several times slower (Kevin, 2026-11-29,
-# of the drawers: "Still looks stuttering and sloppy"); its filing self-check also kept the GPU
-# busy for up to forty seconds after each install, just as he tried the new build.
+# of the drawers: "Still looks stuttering and sloppy").
 # What goes on the phone has passed the design lint. It no longer waits for CI's renders to be
 # reviewed (Kevin, 2026-11-29: "faster iterations with fewer needed renders"; CLAUDE.md): the
 # renders are looked at when they come, and screenshots asked of him.

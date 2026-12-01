@@ -25,22 +25,18 @@ public struct Navigation: Equatable, Sendable {
         case talk(about: UUID)
     }
 
-    /// The page open beside a conversation. One at a time, as Claude's artifact panel shows one;
-    /// a trail of several is still read from what an earlier version kept.
-    public enum Beside: Hashable, Sendable {
-        case pages([UUID])
-    }
-
     public var space: Space?
     public var path: [Route]
-    public var beside: Beside?
+    /// The page open beside the conversation, the one that goes with what he says: one at a
+    /// time, as Claude's artifact panel shows one.
+    public var pageBeside: UUID?
     /// The kind Pages shows; nil for All.
     public var kind: UUID?
 
-    public init(space: Space? = nil, path: [Route] = [], beside: Beside? = nil, kind: UUID? = nil) {
+    public init(space: Space? = nil, path: [Route] = [], pageBeside: UUID? = nil, kind: UUID? = nil) {
         self.space = space
         self.path = path
-        self.beside = beside
+        self.pageBeside = pageBeside
         self.kind = kind
     }
 
@@ -62,12 +58,6 @@ public struct Navigation: Equatable, Sendable {
         return id
     }
 
-    /// The page open beside the conversation: the one that goes with what he says.
-    public var pageBeside: UUID? {
-        guard case .pages(let trail)? = beside else { return nil }
-        return trail.last
-    }
-
     /// The page whose own conversation is in front.
     public var talkingAbout: UUID? {
         guard case .talk(let page)? = path.last else { return nil }
@@ -81,7 +71,7 @@ public struct Navigation: Equatable, Sendable {
     public mutating func open(_ space: Space) {
         self.space = space
         path = []
-        beside = nil
+        pageBeside = nil
     }
 
     /// Pushes a screen over the space: a card's page, Recently Deleted, or a page a name in a
@@ -102,22 +92,22 @@ public struct Navigation: Equatable, Sendable {
     @discardableResult public mutating func back() -> Bool {
         guard let last = path.popLast() else { return false }
         // Back from a page's conversation to the page itself: the page beside it goes too.
-        if case .talk(let page) = last, pageInFront == page { beside = nil }
+        if case .talk(let page) = last, pageInFront == page { pageBeside = nil }
         return true
     }
 
     /// A page named in the conversation (under his message, in a reply, in the page beside it)
     /// opened beside it, in place of the one there.
     public mutating func openBeside(page: UUID) {
-        beside = .pages([page])
+        pageBeside = page
     }
 
-    /// The page beside the conversation moved into the conversation's place, full, with the
-    /// pages followed there; Back returns to the conversation.
+    /// The page beside the conversation moved into the conversation's place, full; Back returns
+    /// to the conversation.
     public mutating func expand() {
-        guard case .pages(let trail)? = beside else { return }
-        beside = nil
-        for page in trail { push(.page(page)) }
+        guard let page = pageBeside else { return }
+        pageBeside = nil
+        push(.page(page))
     }
 
     /// A name followed: on in the same place, so Back retraces it. From the page beside the
@@ -125,7 +115,7 @@ public struct Navigation: Equatable, Sendable {
     /// isn't a step to go back through (Kevin, 2026-12-01: "it should go back to the conversation
     /// when I hit back not the entry from the preview I never maximized / edited").
     public mutating func follow(to page: UUID) {
-        beside = nil
+        pageBeside = nil
         push(.page(page))
     }
 
@@ -133,18 +123,18 @@ public struct Navigation: Equatable, Sendable {
     /// conversation has a page beside it.
     public mutating func talk(about page: UUID) {
         if talkingAbout != page { push(.talk(about: page)) }
-        beside = .pages([page])
+        pageBeside = page
     }
 
     /// Folded, what's beside a conversation covers it: the page beside a page's own conversation
     /// goes, leaving the conversation he asked for; a page opened from a conversation stays, over
     /// it, as Claude's artifact does.
     public mutating func fold() {
-        if let page = pageBeside, talkingAbout == page { beside = nil }
+        if let page = pageBeside, talkingAbout == page { pageBeside = nil }
     }
 
     public mutating func closeBeside() {
-        beside = nil
+        pageBeside = nil
     }
 
     // MARK: Keeping it true
@@ -153,15 +143,11 @@ public struct Navigation: Equatable, Sendable {
     /// conversation leaves the space empty, for the app to open another; a trail closes up over
     /// a deleted page, and where that leaves the same screen twice running, once.
     public mutating func prune(hasPage: (UUID) -> Bool, hasConversation: (UUID) -> Bool) {
-        if let conversation, !hasConversation(conversation) { (space, path, beside) = (nil, [], nil) }
+        if let conversation, !hasConversation(conversation) { (space, path, pageBeside) = (nil, [], nil) }
         var kept: [Route] = []
         for route in path where Self.page(route).map(hasPage) != false && kept.last != route { kept.append(route) }
         path = kept
-        if case .pages(let trail)? = beside {
-            var pages: [UUID] = []
-            for page in trail where hasPage(page) && pages.last != page { pages.append(page) }
-            beside = pages.isEmpty ? nil : .pages(pages)
-        }
+        if let page = pageBeside, !hasPage(page) { pageBeside = nil }
     }
 
     /// The page a screen is, or is about.

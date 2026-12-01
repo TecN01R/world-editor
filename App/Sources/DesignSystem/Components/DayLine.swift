@@ -14,7 +14,8 @@ struct DayLine: View {
             .accessibilityAddTraits(.isHeader)
     }
 
-    static func name(of day: Date, calendar: Calendar = .current) -> String {
+    private static func name(of day: Date) -> String {
+        let calendar = Calendar.current
         if calendar.isDateInToday(day) { return "Today" }
         if calendar.isDateInYesterday(day) { return "Yesterday" }
         let sameYear = calendar.isDate(day, equalTo: .now, toGranularity: .year)

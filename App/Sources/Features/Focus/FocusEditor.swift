@@ -1,7 +1,6 @@
 import SwiftUI
 import UIKit
 import WriterCore
-import FocusLayout
 
 /// Focus mode: one paragraph per page, set as large as the page allows and
 /// centred on it. The page ends at `keyboardLayoutGuide`, the system's exact

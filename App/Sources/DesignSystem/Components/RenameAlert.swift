@@ -15,11 +15,11 @@ extension View {
         }
     }
 
-    /// The same, while `isPresented`.
+    /// The same, while `isPresented`, its field called Name.
     func renameAlert(_ title: LocalizedStringKey, isPresented: Binding<Bool>, name: Binding<String>,
-                     field: LocalizedStringKey = "Name", rename: @escaping (String) -> Void) -> some View {
+                     rename: @escaping (String) -> Void) -> some View {
         alert(title, isPresented: isPresented) {
-            TextField(field, text: name).accessibilityLabel(Text(field))
+            TextField("Name", text: name).accessibilityLabel(Text("Name"))
             Button("Cancel", role: .cancel) {}
             Button("Rename") { rename(name.wrappedValue) }
         }

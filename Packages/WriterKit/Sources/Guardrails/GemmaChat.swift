@@ -4,7 +4,8 @@ import Foundation
 /// Gemma 4 E4B) renders a conversation with its own chat template, and as it writes back.
 /// llama.cpp's server applies that template on the computer; on the phone there is no
 /// template engine, so this renders the part of it the companion uses: a system turn
-/// (thinking switched on there), its tools declared (`search_pages`, `look_up`), the conversation, and within the reply being written, the calls it has made so far.
+/// (thinking switched on there), its tools declared (`ReplyTools.offered`), the conversation,
+/// and within the reply being written, the calls it has made so far.
 /// The tests compare it with what llama.cpp's server renders from the model file's template.
 ///
 /// Everything put in is plain already: the app's texts through `Reasoned.gemmaPlain`, and
@@ -145,14 +146,11 @@ public enum GemmaChat {
         public var said = ""
         /// The tool it called (`name`), and the `query` it gave (nil when it gave none).
         public var call: (name: String, query: String?)?
-        /// It began a call (`<|tool_call>`) and hasn't finished it.
-        public var calling = false
 
         public init() {}
 
         public static func == (a: Output, b: Output) -> Bool {
-            a.thought == b.thought && a.said == b.said && a.calling == b.calling
-                && a.call?.name == b.call?.name && a.call?.query == b.call?.query
+            a.thought == b.thought && a.said == b.said && a.call?.name == b.call?.name && a.call?.query == b.call?.query
         }
     }
 
@@ -181,10 +179,7 @@ public enum GemmaChat {
             .replacingOccurrences(of: "<|channel>", with: "")
         guard let callStart else { return output }
         let body = rest[callStart.upperBound...]
-        guard let close = body.range(of: "<tool_call|>") else {
-            output.calling = true
-            return output
-        }
+        guard let close = body.range(of: "<tool_call|>") else { return output }   // still being written
         output.call = parseCall(body[..<close.lowerBound])
         return output
     }

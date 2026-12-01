@@ -117,7 +117,6 @@ final class GemmaChatTests: XCTestCase {
         XCTAssertEqual(output.said, "")
         XCTAssertEqual(output.call?.name, "search_pages")
         XCTAssertEqual(output.call?.query, "the Regent")
-        XCTAssertFalse(output.calling)
     }
 
     /// llama.cpp's parser: a call can begin before the thought is closed.
@@ -137,7 +136,6 @@ final class GemmaChatTests: XCTestCase {
         let output = GemmaChat.read("Let me look.<|tool_call>call:search_pa")
         XCTAssertEqual(output.said, "Let me look.")
         XCTAssertNil(output.call)
-        XCTAssertTrue(output.calling)
     }
 
     func testAnUnquotedOrMissingQuery() {

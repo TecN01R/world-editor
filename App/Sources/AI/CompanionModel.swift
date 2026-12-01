@@ -125,11 +125,11 @@ func streaming(_ body: @escaping @Sendable (AsyncThrowingStream<ReplySoFar, Erro
     }
 }
 
+/// Calls in one reply past which it's a runaway loop, not a model at work: it answers without the tools.
+private let maxCalls = 10
+
 /// What one pass of a model wrote: its output, what it did for the log, and how often it went
 /// on after the author came back.
-/// Calls in one reply past which it's a runaway loop, not a model at work: it answers without the tools.
-let maxCalls = 10
-
 struct PassDone {
     var output: GemmaChat.Output
     var run: [DiagnosticLog.Part]
@@ -140,9 +140,10 @@ struct PassDone {
 /// each pass of the model reads the prompt with the calls made so far and writes until it ends
 /// its turn or calls a tool (list_pages, search_pages, look_up, add_instruction), whose answer goes
 /// in the next pass's prompt, as many as it calls (Kevin, 2026-11-25: "you WILL lift the limits"):
-/// only a runaway loop, `maxCalls`, or a reply with nothing said, is asked once more without the tools. `pass` runs a pass of the model on `text` (`inThought`: the prompt opened its
-/// thought), showing what it has written so far and, while it reads, how much of the prompt
-/// it has read (0 to 1). `state`: the memory and heat, for the log.
+/// only a runaway loop, `maxCalls`, or a reply with nothing said, is asked once more without the
+/// tools. `pass` runs a pass of the model on `text` (`inThought`: the prompt opened its thought),
+/// showing what it has written so far and, while it reads, how much of the prompt it has read
+/// (0 to 1). `state`: the memory and heat, for the log.
 func replyWithTools(_ prompt: CompanionPrompt, tools: ReplyTools, thinking: Bool,
                     state: @autoclosure () -> [DiagnosticLog.Part],
                     to continuation: AsyncThrowingStream<ReplySoFar, Error>.Continuation,

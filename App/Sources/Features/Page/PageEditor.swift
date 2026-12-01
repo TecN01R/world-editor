@@ -13,9 +13,9 @@ enum EditStart: Equatable {
     case writing
 }
 
-/// How far down one of World's screens he has scrolled. A page's is handed from the page read to
-/// the page edited and back, so the page stays where it is when the keyboard comes and goes
-/// (docs/design.md, World).
+/// How far down a page he has scrolled, handed from the page read to the page edited and back,
+/// so the page stays where it is when the keyboard comes and goes (docs/design.md, Pages and
+/// a page).
 @MainActor final class PageScroll {
     /// Points down from the screen's top. Not watched: it changes at every frame of a scroll.
     var offset: CGFloat = 0
@@ -30,10 +30,10 @@ extension View {
     }
 }
 
-/// Edit mode: the whole page with the keyboard up (docs/design.md, World), with real paragraph
-/// spacing, lists and a formatting bar above the keyboard. Typing is native UITextView (undo,
-/// autocorrect, dictation, selection all behave as iOS users expect). The keyboard leaving the
-/// page ends it: Done in the bar, a swipe down on the keyboard, or a keyboard's own key.
+/// Edit mode: the whole page with the keyboard up (docs/design.md, Pages and a page), with real
+/// paragraph spacing, lists and a formatting bar above the keyboard. Typing is native UITextView
+/// (undo, autocorrect, dictation, selection all behave as iOS users expect). The keyboard leaving
+/// the page ends it: Done in the bar, a swipe down on the keyboard, or a keyboard's own key.
 struct PageEditor: UIViewRepresentable {
     @Environment(Library.self) private var library
     @Environment(Navigator.self) private var navigator
@@ -401,7 +401,7 @@ struct PageEditor: UIViewRepresentable {
             host?.present(menu, animated: true)
         }
 
-        /// Puts the `@` menu by the caret, in the page's own leaf and clear of the bar over the
+        /// Puts the `@` menu by the caret, in the page's own column and clear of the bar over the
         /// keyboard (docs/design-review.md, 8 and 22): as wide as the page's column, its arrow
         /// at the caret (Kevin, 2026-11-22, chose the arrow), under the caret's line where two
         /// of its rows fit, else on the side with more room; and no taller than that room, its
@@ -499,7 +499,7 @@ struct PageEditor: UIViewRepresentable {
                 .map(item)
             let title = mention.query.trimmingCharacters(in: .whitespaces)
             if !title.isEmpty, !library.pages.contains(where: { $0.heading.localizedCaseInsensitiveCompare(title) == .orderedSame }) {
-                others.append(MentionMenu.Item(title: "Create page “\(title)”", creates: true, creating: title) { [weak self] in
+                others.append(MentionMenu.Item(title: "Create page “\(title)”", creating: title) { [weak self] in
                     guard let self else { return }
                     link(to: library.addPage(titled: title), title: title, replacing: mention.range, in: caret.index)
                 })

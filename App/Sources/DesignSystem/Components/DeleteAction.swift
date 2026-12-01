@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// A row's swipe to delete, as iOS draws it: its red, under the app's white controls (they had
-/// covered it: Kevin, 2026-11-30, "This action should go back to stock Liquid Glass").
+/// A row's swipe to delete, as iOS draws it, in its red (Kevin, 2026-11-30, of it covered by the
+/// app's own controls: "This action should go back to stock Liquid Glass").
 struct DeleteAction: View {
     let title: LocalizedStringKey
     let action: () -> Void

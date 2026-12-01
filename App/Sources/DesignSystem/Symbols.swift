@@ -16,7 +16,7 @@ enum Symbols {
     static let add = "plus"
     /// A new page, made from the `@` menu.
     static let createPage = "plus.circle"
-    /// Something edited: a field, a kind, the page beside a conversation.
+    /// Something edited: a field, the page beside a conversation, writing rewritten in History.
     static let edit = "pencil"
     /// A field taken off a kind.
     static let removeField = "minus.circle"
@@ -80,7 +80,7 @@ enum Symbols {
     static let connections = "point.3.connected.trianglepath.dotted"
     /// Looking things up on Wikipedia.
     static let lookUp = "globe"
-    /// Changes, what his words did, over time.
+    /// Changes, what his words did, over time; a page's History.
     static let changes = "clock.arrow.circlepath"
     /// His instructions for the companion.
     static let instructions = "text.document"

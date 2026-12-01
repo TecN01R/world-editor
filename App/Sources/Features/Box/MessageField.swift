@@ -6,8 +6,8 @@ import WriterCore
 /// growing to eight lines, then scrolling; the names of his pages turning blue as he types them,
 /// as they link once sent, their letters swelling one after another as iMessage's Bloom does
 /// (`Bloom`; Kevin, 2026-11-30: "make it do that little Bloom or Ripple animation when it
-/// detects a page in your outgoing chat and turn it blue. In the chat box itself"). SwiftUI's text field can't colour part of its text. Pastes
-/// come in plain (`PlainPasteTextView`).
+/// detects a page in your outgoing chat and turn it blue. In the chat box itself"). SwiftUI's
+/// text field can't colour part of its text. Pastes come in plain (`PlainPasteTextView`).
 struct MessageField: UIViewRepresentable {
     @Binding var text: String
     /// The app's one instruction, shown while the field is empty.

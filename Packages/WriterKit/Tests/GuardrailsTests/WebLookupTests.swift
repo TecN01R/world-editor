@@ -140,7 +140,6 @@ final class WebLookupTests: XCTestCase {
         XCTAssertEqual(tools.lookups.map(\.query), ["trireme", "galley"])
         let page = await tools.answer("search_pages", query: "Ilsa", lookUp: fetch)
         XCTAssertTrue(page.contains("A rower on the Kestrel"))
-        XCTAssertEqual(tools.queries, ["Ilsa"])
     }
 
     /// The plain model can list their pages: all of them, or one type's.

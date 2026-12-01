@@ -1,5 +1,4 @@
 import SwiftUI
-import DesignTokens
 import WriterCore
 
 /// Which conversation: one of the world's (docs/design.md, Talk), or a page's own, which sees
@@ -89,7 +88,7 @@ struct ConversationScreen: View {
 
     @ToolbarContentBuilder private var bar: some ToolbarContent {
         // Find in the foot's trailing corner, as a page's is (Kevin, 2026-12-01: "Search can't be
-        // at the bottom here?"; docs/design.md, Search).
+        // at the bottom here?"; docs/design.md, The shell).
         ToolbarSpacer(.flexible, placement: .bottomBar)
         ToolbarItem(placement: .bottomBar) {
             Button("Find in Conversation", systemImage: Symbols.find) { finding = true }
@@ -114,8 +113,9 @@ struct ConversationScreen: View {
                     }
             }
         } else {
-            // More as a menu button of its own: iOS's own overflow (`.secondaryAction`) joined
-            // Find's island whatever the space before it (Kevin's screenshot, 2026-12-01).
+            // More as a menu button of its own, not iOS's own overflow (`.secondaryAction`), which
+            // joined the island of the button before it, Find's while Find was in this bar,
+            // whatever the space between (Kevin's screenshot, 2026-12-01).
             ToolbarItem(placement: .primaryAction) {
                 Menu("More", systemImage: Symbols.more) {
                     Toggle(isOn: Binding { companion.looksUp } set: { companion.looksUp = $0 }) {

@@ -17,13 +17,6 @@ struct Sidebar: View {
     /// tap an item in the conversation list and it doesn't open"; "please make sure this
     /// selection is as vanilla as possible".)
     @State private var chosen: Navigation.Space?
-
-    /// Starts on what's open, so the list's choice doesn't change as the app opens: a change
-    /// there makes iOS set the detail afresh, and a page opened at launch was dropped (CI's
-    /// renders of 2026-12-01: a page's scene opened on Pages).
-    init(open: Navigation.Space?) {
-        _chosen = State(initialValue: open)
-    }
     @State private var renaming: Conversation?
     @State private var newName = ""
     @State private var deleting: Conversation?
@@ -31,6 +24,13 @@ struct Sidebar: View {
     @State private var deletingWorld = false
     @State private var worldName = ""
     @State private var worldError: String?
+
+    /// Starts on what's open, so the list's choice doesn't change as the app opens: a change
+    /// there makes iOS set the detail afresh, and a page opened at launch was dropped (CI's
+    /// renders of 2026-12-01: a page's scene opened on Pages).
+    init(open: Navigation.Space?) {
+        _chosen = State(initialValue: open)
+    }
 
     var body: some View {
         List(selection: $chosen) {
@@ -103,13 +103,10 @@ struct Sidebar: View {
     }
 
     /// A conversation: the name he gave it, or else his first words; when it was last added to.
-    /// - Parameter line: what the search found in it, shown in place of when it was last added to.
-    private func row(_ talk: Conversation, line: String? = nil) -> some View {
+    private func row(_ talk: Conversation) -> some View {
         VStack(alignment: .leading, spacing: Spacing.tight) {
             Text(Typeset.printed(talk.title ?? "New Conversation")).lineLimit(1)
-            if let line {
-                Text(Typeset.printed(line)).role(.label).lineLimit(2)
-            } else if let active = talk.lastActive {
+            if let active = talk.lastActive {
                 Text(active.formatted(.relative(presentation: .named))).role(.label)
             }
         }
@@ -194,11 +191,8 @@ struct Sidebar: View {
             navigator.open(conversation: found.talk.page, ofPage: found.page?.id, at: found.message)
             query = ""
         } label: {
-            VStack(alignment: .leading, spacing: Spacing.tight) {
-                Text(Typeset.printed(found.page.map { "Talk about \($0.displayName)" } ?? found.talk.title ?? "New Conversation"))
-                    .lineLimit(1)
-                if let line = found.line { Text(Typeset.printed(line)).role(.label).lineLimit(2) }
-            }
+            foundRow(found.page.map { "Talk about \($0.displayName)" } ?? found.talk.title ?? "New Conversation",
+                     line: found.line)
         }
         .buttonStyle(.plain)
     }
@@ -210,12 +204,17 @@ struct Sidebar: View {
             navigator.push(.page(page.id))
             query = ""
         } label: {
-            VStack(alignment: .leading, spacing: Spacing.tight) {
-                Text(Typeset.printed(page.displayName)).lineLimit(1)
-                if let line { Text(Typeset.printed(line)).role(.label).lineLimit(2) }
-            }
+            foundRow(page.displayName, line: line)
         }
         .buttonStyle(.plain)
+    }
+
+    /// What the search found: its name, and the line it was found in.
+    private func foundRow(_ name: String, line: String?) -> some View {
+        VStack(alignment: .leading, spacing: Spacing.tight) {
+            Text(Typeset.printed(name)).lineLimit(1)
+            if let line { Text(Typeset.printed(line)).role(.label).lineLimit(2) }
+        }
     }
 
     /// The part of `text` around what was searched for: a few words before it and the rest of its line.

@@ -1,7 +1,6 @@
 import BackgroundTasks
 import Foundation
 import os
-import UIKit
 
 /// Keeps a reply going when the author leaves the app (Kevin, 2026-11-26: "absolutely yes"):
 /// iOS's continued processing task with the GPU, which the Duo offers

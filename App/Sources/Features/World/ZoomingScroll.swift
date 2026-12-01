@@ -8,8 +8,8 @@ import DesignTokens
 ///
 /// It opens with all of the content in view: at full size in the middle of the view where it
 /// fits, else zoomed out until it does, with the screen's margin around it at every zoom. The
-/// view is as wide as the leaf it is in, so the content opens inside its own leaf whatever that
-/// leaf's width and place on the display, and still does after the Duo is folded or unfolded.
+/// view is as wide as the screen it is in, so the content opens inside it whatever that screen's
+/// width and place on the display, and still does after the Duo is folded or unfolded.
 ///
 /// Zoomed out past `reach`, what the content holds is too small to touch. It is then made
 /// without its controls (`content(false)`), and a tap brings the place tapped to full size.
@@ -53,7 +53,7 @@ struct ZoomingScroll<Content: View>: UIViewRepresentable {
         coordinator.tap.addTarget(coordinator, action: #selector(Coordinator.tapped(_:)))
         coordinator.tap.require(toFail: double)   // the first of two taps isn't a tap of its own
         scroll.addGestureRecognizer(coordinator.tap)
-        // As it is first laid out, and whenever its leaf changes size.
+        // As it is first laid out, and whenever its screen changes size.
         scroll.onResize = { [weak coordinator] scroll in coordinator?.fit(scroll) }
         return scroll
     }
@@ -82,7 +82,8 @@ struct ZoomingScroll<Content: View>: UIViewRepresentable {
         /// has been laid out, and so zoomed, it isn't.
         private var withinReach = false
 
-        /// The side margin of every screen (docs/design.md, Space), kept around the content.
+        /// The side margin of every screen (docs/design.md, Space, shape and motion), kept around
+        /// the content.
         private var margin: CGFloat { Spacing.margin }
 
         init(content: @escaping (Bool) -> Content) {

@@ -45,14 +45,10 @@ final class CompanionPromptTests: XCTestCase {
         XCTAssertNil(CompanionPrompt.excerpt("short", maxCharacters: 5))
     }
 
-    /// A long conversation keeps its newest exchanges, within a count and a length.
+    /// A long conversation keeps its newest exchanges, within a length.
     func testALongConversationKeepsItsNewestTurns() {
         var long = Conversation(page: UUID())
         for i in 1...20 { long.ask("reply \(i)"); long.answer("message \(i)") }
-        let prompt = CompanionPrompt.plain(long, maxTurns: 12)
-        XCTAssertEqual(prompt.turns.count, 12 * 2)
-        XCTAssertEqual(prompt.turns.first?.text, "reply 9")
-        XCTAssertEqual(prompt.turns.last, .init(speaker: .author, text: "message 20"))
         XCTAssertEqual(CompanionPrompt.plain(long).turns.count, 20 * 2)   // the whole conversation, unless told less
         let tight = CompanionPrompt.plain(long, maxTurnCharacters: 40)
         XCTAssertEqual(tight.turns.map(\.text), ["reply 19", "message 19", "reply 20", "message 20"])
@@ -61,25 +57,6 @@ final class CompanionPromptTests: XCTestCase {
         let cut = CompanionPrompt.plain(pasted, maxTurnCharacters: 200).turns.last!.text
         XCTAssertTrue(cut.hasPrefix("It began.") && cut.hasSuffix("The end.") && cut.contains("\n[\u{2026}]\n"))
         XCTAssertLessThan(cut.count, 220)
-    }
-
-    // MARK: With lookups (the search tools design: retrieval, search_pages, or both)
-
-    /// Pages for the lookup prompts, invented: the Kestrel's builder is only in a field.
-    /// `more` are added after them.
-    private func lookupWorld(more: [CompanionPrompt.Page] = []) -> (pages: [CompanionPrompt.Page], lookup: PageLookup) {
-        let pages: [CompanionPrompt.Page] = [
-            .init(name: "Port Vell", type: "Place", writing: "A harbour town on the salt coast."),
-            .init(name: "Kai", type: "Character", writing: "Mends nets on the quay."),
-            .init(name: "The Kestrel", type: "Ship", writing: "Fast, narrow, always leaking. A rower's ship."),
-            .init(name: "Portraits", writing: "Sketches of the crew."),
-            .init(name: "The Salt Wars", type: "Event", writing: "Three summers of raids along the coast."),
-        ] + more
-        let lookup = PageLookup(pages: pages.map { page in
-            PageLookup.Page(heading: page.name, type: page.type, fields: page.name == "The Kestrel" ? ["Built by: Tomas Reyes"] : [],
-                            paragraphs: [(id: UUID(), text: page.writing)])
-        })
-        return (pages, lookup)
     }
 
     func testKeywordsAreWhatATextIsAbout() {

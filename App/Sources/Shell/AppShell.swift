@@ -83,10 +83,10 @@ struct AppShell: View {
             navigator.enter(world: library.world.id, conversation: conversation,
                             hasPage: library.order.contains, hasConversation: { talks.contains($0) || $0 == conversation })
         }
-        // A page deleted leaves where he is (`Navigation.prune`).
+        // A page deleted leaves where he is (`Navigator.prune`).
         .onChange(of: library.order) { _, order in
             let ids = Set(order)
-            navigator.prune(hasPage: ids.contains, hasConversation: { _ in true })
+            navigator.prune(hasPage: ids.contains)
         }
         // The page he's looking at is the library's open page, which the editors read and whose
         // leaving discards an empty page; a page the library opens itself (a new page) is pushed.

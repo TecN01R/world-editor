@@ -21,18 +21,16 @@ final class NavigationTests: XCTestCase {
         var nav = Navigation(space: .conversation(talk))
         nav.openBeside(page: mara)
         nav.openBeside(page: tamsin)
-        XCTAssertEqual(nav.beside, .pages([tamsin]))
         XCTAssertEqual(nav.pageBeside, tamsin)
         XCTAssertEqual(nav.path, [])
     }
 
-    /// Expand puts the page beside in the conversation's place; a trail an earlier version kept
-    /// comes with it.
+    /// Expand (Edit, in the page beside) puts the page in the conversation's place.
     func testExpandMovesThePageIntoTheDetail() {
-        var nav = Navigation(space: .conversation(talk), beside: .pages([mara, tamsin]))
+        var nav = Navigation(space: .conversation(talk), pageBeside: mara)
         nav.expand()
-        XCTAssertNil(nav.beside)
-        XCTAssertEqual(nav.path, [.page(mara), .page(tamsin)])
+        XCTAssertNil(nav.pageBeside)
+        XCTAssertEqual(nav.path, [.page(mara)])
         XCTAssertEqual(nav.conversation, talk)
     }
 
@@ -42,20 +40,20 @@ final class NavigationTests: XCTestCase {
         var chat = Navigation(space: .conversation(talk))
         chat.openBeside(page: mara)
         chat.fold()
-        XCTAssertEqual(chat.beside, .pages([mara]))
+        XCTAssertEqual(chat.pageBeside, mara)
         XCTAssertEqual(chat.path, [])
 
         var pages = Navigation(space: .pages)
         pages.push(.page(tamsin))
         pages.talk(about: tamsin)
         pages.fold()
-        XCTAssertNil(pages.beside)
+        XCTAssertNil(pages.pageBeside)
         XCTAssertEqual(pages.path, [.page(tamsin), .talk(about: tamsin)])
 
         var talking = pages
         talking.openBeside(page: corwen)   // a name in the page's conversation
         talking.fold()
-        XCTAssertEqual(talking.beside, .pages([corwen]))
+        XCTAssertEqual(talking.pageBeside, corwen)
         XCTAssertEqual(talking.path, [.page(tamsin), .talk(about: tamsin)])
 
         var nothing = Navigation(space: .pages)
@@ -76,7 +74,7 @@ final class NavigationTests: XCTestCase {
         pages.talk(about: tamsin)   // once
         XCTAssertEqual(pages.path.count, 2)
         pages.back()
-        XCTAssertNil(pages.beside)
+        XCTAssertNil(pages.pageBeside)
         XCTAssertEqual(pages.pageInFront, tamsin)
 
         var chat = Navigation(space: .conversation(talk))
@@ -93,7 +91,7 @@ final class NavigationTests: XCTestCase {
         var chat = Navigation(space: .conversation(talk))
         chat.openBeside(page: mara)
         chat.follow(to: tamsin)
-        XCTAssertNil(chat.beside)
+        XCTAssertNil(chat.pageBeside)
         XCTAssertEqual(chat.path, [.page(tamsin)])
         chat.back()
         XCTAssertEqual(chat, Navigation(space: .conversation(talk)))
@@ -102,7 +100,7 @@ final class NavigationTests: XCTestCase {
         own.push(.page(mara))
         own.talk(about: mara)
         own.follow(to: tamsin)
-        XCTAssertNil(own.beside)
+        XCTAssertNil(own.pageBeside)
         XCTAssertEqual(own.path, [.page(mara), .talk(about: mara), .page(tamsin)])
 
         var page = Navigation(space: .pages)
@@ -136,13 +134,13 @@ final class NavigationTests: XCTestCase {
     /// Deleted pages leave the trails, which close up; a deleted conversation empties the space.
     func testPrune() {
         var nav = Navigation(space: .conversation(talk), path: [.page(mara), .page(tamsin), .page(mara), .talk(about: tamsin)],
-                             beside: .pages([tamsin, mara]))
+                             pageBeside: mara)
         nav.prune(hasPage: { $0 != tamsin }, hasConversation: { _ in true })
         XCTAssertEqual(nav.path, [.page(mara)])
-        XCTAssertEqual(nav.beside, .pages([mara]))
+        XCTAssertEqual(nav.pageBeside, mara)
         nav.prune(hasPage: { $0 != mara }, hasConversation: { _ in true })
         XCTAssertEqual(nav.path, [])
-        XCTAssertNil(nav.beside)
+        XCTAssertNil(nav.pageBeside)
         nav.prune(hasPage: { _ in true }, hasConversation: { _ in false })
         XCTAssertNil(nav.space)
     }

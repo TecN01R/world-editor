@@ -90,13 +90,13 @@ struct PageFields: View {
 
     /// The kind's line, a menu: the page's type, and its fields. Adding a field is here and
     /// not a row of its own under the facts, so the page's writing is where it was read when
-    /// the keyboard comes up (docs/design.md, World: "the same page with the keyboard up,
-    /// nothing moved"): the type's empty fields (one picked shows, ready to fill in), then
+    /// the keyboard comes up (docs/design.md, Pages and a page: "the same page with the keyboard
+    /// up, nothing moved"): the type's empty fields (one picked shows, ready to fill in), then
     /// New Field….
     private func typeMenu(_ label: some View, empty: [FieldDefinition]) -> some View {
         Menu {
             // Chooses this page's type, ticked; types are renamed and deleted
-            // on the front page, from their headings.
+            // in Pages, from their tabs.
             Picker("Type", selection: Binding { library.document.type } set: { new in library.update { $0.type = new } }) {
                 ForEach(library.schema.types) { Text($0.name).tag(Optional($0.id)) }   // menus keep the system font
                 Text("No Type").tag(UUID?.none)

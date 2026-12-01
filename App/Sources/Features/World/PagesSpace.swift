@@ -159,7 +159,7 @@ struct PagesSpace: View {
 
     /// When his words from the conversations last went into each page.
     private var grown: [UUID: Date] {
-        FilingRecord.grown(by: ([companion.conversation] + companion.others + companion.worldConversations)
+        FilingRecord.grown(by: companion.allConversations
             .lazy.flatMap(\.turns).compactMap(\.filed))
     }
 
@@ -172,7 +172,7 @@ struct PagesSpace: View {
     }
 
     /// "Characters" for Character: a kind's name as its tab's, its pages in the plural.
-    static func plural(_ name: String) -> String {
+    private static func plural(_ name: String) -> String {
         var morphology = Morphology()
         morphology.number = .plural
         var text = AttributedString(name)

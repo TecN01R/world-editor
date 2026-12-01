@@ -6,9 +6,8 @@ import Foundation
 /// the memory left, and the main thread's stalls.
 ///
 /// Never his words, nor the companion's: a line is a fixed name and its parts (`Part`), each a
-/// fixed name with a number or a fixed word, so nothing he wrote can reach it in the build on
-/// his phone. Free text only in a debug build (`words`). (Before, the log took any text, in
-/// every build: whole replies, the words filing placed, his searches.)
+/// fixed name with a number or a fixed word, so nothing he wrote can reach it. (Before, the log
+/// took any text: whole replies, the words filing placed, his searches.)
 ///
 /// One writer, in order, with the file kept open; past `limit` bytes the log starts again, the
 /// last one kept beside it as `candidates.1.log`.
@@ -85,15 +84,6 @@ public final class DiagnosticLog: @unchecked Sendable {
         let line = ([event.description] + parts.map(\.text)).joined(separator: ", ")
         let now = Date()
         queue.async { self.write(now, line) }
-    }
-
-    /// A line of free text, written only in a debug build: in the build on his phone, nothing.
-    public func words(_ event: StaticString, _ text: @autoclosure () -> String) {
-        #if DEBUG
-        let line = "\(event) " + text().replacingOccurrences(of: "\n", with: " ")
-        let now = Date()
-        queue.async { self.write(now, line) }
-        #endif
     }
 
     /// Returns once every line asked for so far is in the file.

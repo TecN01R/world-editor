@@ -371,14 +371,13 @@ final class PageLookupTests: XCTestCase {
     // MARK: Searches within a reply
 
     func testAReplysSearchesAreEachAnswered() {
-        var searches = PageLookup.Searches(world().lookup)
-        XCTAssertTrue(searches.answer("search_pages", query: "Kestrel").contains("Twenty oars a side"))
-        XCTAssertEqual(searches.answer("search_pages", query: "  "), PageLookup.needsQuery)
-        XCTAssertEqual(searches.answer("search_pages", query: nil), PageLookup.needsQuery)
-        XCTAssertFalse(searches.answer("search_pages", query: "Port Vell").isEmpty)
-        XCTAssertTrue(searches.answer("search_pages", query: "Ilsa").contains("Ilsa"))
-        XCTAssertEqual(searches.answer("look_up", query: "Ilsa"), "Tool not found: look_up")
-        XCTAssertEqual(searches.queries, ["Kestrel", "Port Vell", "Ilsa"])
+        let lookup = world().lookup
+        XCTAssertTrue(lookup.answer("search_pages", query: "Kestrel").contains("Twenty oars a side"))
+        XCTAssertEqual(lookup.answer("search_pages", query: "  "), PageLookup.needsQuery)
+        XCTAssertEqual(lookup.answer("search_pages", query: nil), PageLookup.needsQuery)
+        XCTAssertFalse(lookup.answer("search_pages", query: "Port Vell").isEmpty)
+        XCTAssertTrue(lookup.answer("search_pages", query: "Ilsa").contains("Ilsa"))
+        XCTAssertEqual(lookup.answer("look_up", query: "Ilsa"), "Tool not found: look_up")
     }
 
     /// A type asked for by its plural, or by itself, lists its pages (types weren't searched).

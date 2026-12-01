@@ -42,11 +42,10 @@ public struct FilingRecord: Codable, Hashable, Sendable {
     /// When it was filed: Undo's newest first across conversations goes by this.
     public var date: Date?
 
-    public init(entries: [Entry] = [], undid: Bool = false, seen: [UUID: FieldValue]? = nil, seenTitle: String? = nil) {
+    public init(entries: [Entry] = [], seen: [UUID: FieldValue]? = nil) {
         self.entries = entries
-        self.undid = undid
+        undid = false
         self.seen = seen
-        self.seenTitle = seenTitle
     }
 
     private enum CodingKeys: String, CodingKey { case entries, undid, seen, seenTitle, date }

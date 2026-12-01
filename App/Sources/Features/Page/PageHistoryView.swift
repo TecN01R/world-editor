@@ -1,5 +1,4 @@
 import SwiftUI
-import DesignTokens
 import WriterCore
 
 /// A page's history (docs/design.md, Pages and a page), from the page's History button: every
@@ -27,8 +26,7 @@ struct PageHistoryView: View {
                     .accessibilityElement(children: .combine)
                 }
             }
-            .listStyle(.plain)
-            .environment(\.defaultMinListRowHeight, 0)
+            .timelineList()
             .overlay {
                 if edits.isEmpty {
                     ContentUnavailableView {
@@ -55,7 +53,7 @@ struct PageHistoryView: View {
     private var entries: [PageHistory.Edit] {
         var seen = kept.turns, edits = kept.edits
         var talks: [UUID: Conversation] = [:]
-        for talk in [companion.conversation] + companion.others + companion.worldConversations where talks[talk.page] == nil {
+        for talk in companion.allConversations where talks[talk.page] == nil {
             talks[talk.page] = talk
         }
         for talk in talks.values {

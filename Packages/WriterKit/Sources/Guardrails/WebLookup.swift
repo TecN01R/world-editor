@@ -271,6 +271,7 @@ public enum WebLookup {
                 if http?.statusCode == 200 { return data }
                 if let asked = http?.value(forHTTPHeaderField: "Retry-After").flatMap(Double.init), let wait { pause = min(max(asked, wait), 5) }
             } catch let error as URLError where error.code != .cancelled && wait != nil {
+                // The connection dropped: asked again below.
             }
             guard let pause else { break }
             try await Task.sleep(nanoseconds: UInt64(pause * 1_000_000_000))
@@ -279,13 +280,14 @@ public enum WebLookup {
     }
 }
 
-/// The tools the companion has while writing one reply, and their answers: `search_pages` (with `pages`), `look_up` (when looking up is on) and `add_instruction`
-/// (when instructing), as many as the model calls (`replyWithTools` stops a runaway loop). It never
-/// fails: what goes wrong is told to the model in a sentence.
+/// The tools the companion has while writing one reply, and their answers: `search_pages` (with
+/// `pages`), `list_pages` (with them, when listing), `search_document` (with `documents`),
+/// `look_up` (when looking up is on) and `add_instruction` (when instructing), as many as the
+/// model calls (`replyWithTools` stops a runaway loop). It never fails: what goes wrong is told
+/// to the model in a sentence.
 public struct ReplyTools: Sendable {
     /// What the model is offered, in the order the prompt declares them.
     public let offered: [GemmaChat.Tool]
-    private var searches: PageLookup.Searches?
     private let pages: PageLookup?
     private let documents: Documents.Lookup?
     /// Their names, which a look-up never sends.
@@ -305,25 +307,22 @@ public struct ReplyTools: Sendable {
                 documents: Documents.Lookup? = nil, theirNames: [String]? = nil) {
         self.pages = pages
         self.documents = documents
-        searches = pages.map(PageLookup.Searches.init)
         names = theirNames ?? WebLookup.theirNames(pages: pages)
         offered = (pages == nil ? [] : (listing ? [GemmaChat.listPages] : []) + [GemmaChat.searchPages])
             + (documents == nil ? [] : [GemmaChat.searchDocument])
             + (lookingUp ? [GemmaChat.lookUp] : []) + (instructing ? [GemmaChat.addInstruction] : [])
     }
 
-    /// What it searched their pages for, in order.
-    public var queries: [String] { searches?.queries ?? [] }
-
     /// The answer to the model's call of `tool` with `query`. `lookUp` asks Wikipedia
     /// (`WebLookup.lookUp`).
     public mutating func answer(_ tool: String, query: String?,
                                 lookUp: (String) async throws -> (text: String, found: LookedUp)) async -> String {
-        guard offered.contains(where: { $0.name == tool }) else { return "Tool not found: \(tool)" }
-        if tool == PageLookup.listToolName { return pages?.list(query) ?? "Tool not found: \(tool)" }
+        let notFound = "Tool not found: \(tool)"
+        guard offered.contains(where: { $0.name == tool }) else { return notFound }
+        if tool == PageLookup.listToolName { return pages?.list(query) ?? notFound }
         if tool == Instructions.toolName { return addInstruction(query) }
-        if tool == Documents.toolName { return documents?.results(for: query ?? "") ?? "Tool not found: \(tool)" }
-        guard tool == WebLookup.toolName else { return searches?.answer(tool, query: query) ?? "Tool not found: \(tool)" }
+        if tool == Documents.toolName { return documents?.results(for: query ?? "") ?? notFound }
+        guard tool == WebLookup.toolName else { return pages?.answer(tool, query: query) ?? notFound }
         let query = (query ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         guard !query.isEmpty else { return WebLookup.needsQuery }
         if let name = WebLookup.theirName(in: query, names: names) { return Reasoned.gemmaPlain(WebLookup.theirs(name)) }

@@ -5,9 +5,6 @@ import WriterCore
 /// The world's own conversation (Kevin, 2026-11-24: "converse with it and not operate
 /// solely within a single page"): every page as background, no page open.
 final class WorldConversationTests: XCTestCase {
-    let ilsa = CompanionPrompt.Page(name: "Ilsa", type: "Character", writing: "A maritime adventurer")
-    let verran = CompanionPrompt.Page(name: "Verran", type: "Place", writing: "A seafaring nation of rowers and traders")
-
     /// The author begins: their words are the first turn, with nothing before them.
     func testTheAuthorBegins() {
         var talk = Conversation(page: UUID())

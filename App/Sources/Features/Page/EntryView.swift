@@ -5,12 +5,12 @@ import WriterCore
 
 /// A page read (Kevin, 2026-11-27: "I do love reading a good wiki", but not keeping one: "I want to
 /// feel like my world is growing itself and I'm uncovering it"): the editor's page with typing off
-/// (docs/design.md, World). Its title, its kind and its facts sit where the editor has them, and its
-/// writing is set as the editor sets it, with its punctuation as print sets it (`Typeset`) and the
-/// names of the world's other pages linked, as a wiki links them. Under
-/// it, where else the world mentions it, quoting the sentence. Everything shown is the author's
-/// own words, and tapping them edits them there: the title, a fact, or the writing where there's
-/// no name to follow (`edit`); the keyboard comes up and nothing else moves.
+/// (docs/design.md, Pages and a page). Its title, its kind and its facts sit where the editor has
+/// them, and its writing is set as the editor sets it, with its punctuation as print sets it
+/// (`Typeset`) and the names of the world's other pages linked, as a wiki links them. Under it,
+/// where else the world mentions it, quoting the sentence. Everything shown is the author's own
+/// words, and tapping them edits them there: the title, a fact, or the writing where there's no
+/// name to follow (`edit`); the keyboard comes up and nothing else moves.
 struct EntryView: View {
     @Environment(Library.self) private var library
     @Environment(Navigator.self) private var navigator
@@ -81,7 +81,7 @@ struct EntryView: View {
                         .contentShape(.rect)
                         .onTapGesture(perform: editAtEnd)
                 }
-                // The rest of the leaf under what's written: a tap there goes on writing.
+                // The rest of the page under what's written: a tap there goes on writing.
                 Color.clear
                     .frame(maxWidth: .infinity, minHeight: mentions.isEmpty ? PageMetrics.bottom : PageMetrics.beforeHeading,
                            maxHeight: .infinity)
@@ -95,7 +95,7 @@ struct EntryView: View {
                         .padding(.bottom, PageMetrics.bottom)
                 }
             }
-            // As tall as what shows of the page, so it takes a tap all the way down the leaf.
+            // As tall as what shows of the page, so it takes a tap all the way down it.
             .frame(maxWidth: .infinity, minHeight: viewport, alignment: .topLeading)
             .readingColumn()
             // Tapping his words edits them; VoiceOver has it as an action of the page.
@@ -231,8 +231,8 @@ struct EntryView: View {
         }
     }
 
-    /// Where else the world mentions it: each page as the front page lists it, with the sentence
-    /// there that does, in the author's words.
+    /// Where else the world mentions it: each page as a list of pages shows it (`EntityRow`), with
+    /// the sentence there that does, in the author's words.
     private func mentionedIn(_ mentions: [WikiEntry.Mention]) -> some View {
         VStack(alignment: .leading, spacing: PageMetrics.afterHeading) {
             Text("Mentioned In")
@@ -278,7 +278,7 @@ private struct PageScroller<Content: View>: View {
     var body: some View {
         ScrollView { content(viewport) }
             .scrollPosition($position)
-            .scrollEdgeEffectStyle(.soft, for: .bottom)   // softened under the box, as the conversation is
+            .scrollEdgeEffectStyle(.soft, for: .bottom)   // softened under the bar at its foot, as the conversation is
             .tracking(scroll)
             .onScrollGeometryChange(for: CGFloat.self) {
                 $0.containerSize.height - $0.contentInsets.top - $0.contentInsets.bottom
@@ -372,11 +372,6 @@ private struct PageWriting: UIViewRepresentable {
             true
         }
 
-        /// Words selected: a sideways swipe leaves the page where it is (`Leaves`).
-        func textViewDidChangeSelection(_ tv: UITextView) {
-            if tv.selectedRange.length > 0 { ReadingTextView.selecting = tv as? ReadingTextView }
-        }
-
         /// Tapping a link opens its page.
         func textView(_ tv: UITextView, primaryActionFor textItem: UITextItem, defaultAction: UIAction) -> UIAction? {
             guard case .link(let url) = textItem.content, let page = RichText.page(url) else { return defaultAction }
@@ -405,18 +400,6 @@ private struct PageWriting: UIViewRepresentable {
 /// column it's given (`ReadingType`), setting it again in place when that changes, as the
 /// editor's does (`PageTextView`).
 final class ReadingTextView: UITextView {
-    /// The one he last selected words in.
-    static weak var selecting: ReadingTextView?
-
-    /// Words of a page are selected where it's read, on the screen: a sideways swipe then moves
-    /// nothing, so dragging over them to select more never moves the page (`Leaves`).
-    static var wordsSelected: Bool {
-        guard let tv = selecting else { return false }
-        // Only while it's the one being used: a text view put down keeps its selection unseen,
-        // and kept every swipe on the page from turning it.
-        return tv.isFirstResponder && tv.window != nil && tv.selectedRange.length > 0
-    }
-
     /// The writing as it was handed over, before it was set for a column: what the next is
     /// compared with.
     private var source: NSAttributedString?
@@ -436,8 +419,8 @@ final class ReadingTextView: UITextView {
     }
 
     /// The scroll view the page is read in is scrolled so the first of the marked words stands
-    /// a third of the way down what shows of it, clear of the fades at the head and over the
-    /// box; left alone where they are in view already. `tries` more turns of the run loop are
+    /// a third of the way down what shows of it, clear of the fades under the bars at its head
+    /// and foot; left alone where they are in view already. `tries` more turns of the run loop are
     /// waited while the page around the writing isn't laid out yet.
     private func bringMarkedIntoView(animated: Bool, tries: Int = 3) {
         var view = superview

@@ -6,16 +6,18 @@ import DesignTokens
 /// has one, and "Create page" when nothing matches by name. The keyboard stays
 /// up and typing carries on; the text view keeps the caret. The page says where
 /// the popover goes, how big it is and which way its arrow points (`PageEditor`),
-/// so it stays in the page's own leaf and clear of the bar over the keyboard.
+/// so it stays in the page's own column and clear of the bar over the keyboard.
 final class MentionMenu: UITableViewController, UIPopoverPresentationControllerDelegate {
     struct Item {
         let title: String
         /// The page's kind ("Character"), beside its name.
         var kind: String? = nil
-        var creates = false
         /// For "Create page", the name typed after @, shown in New York.
         var creating: String? = nil
         let action: () -> Void
+
+        /// It's "Create page", not a page.
+        var creates: Bool { creating != nil }
     }
 
     /// The current page, then the others.
@@ -71,7 +73,7 @@ final class MentionMenu: UITableViewController, UIPopoverPresentationControllerD
         modalPresentationStyle = .popover
         popoverPresentationController?.delegate = self
         // Its arrow at the caret (Kevin, 2026-11-22). The page says which side of the caret's
-        // line it lies on, and keeps it in its own leaf (`PageEditor`'s `placeMentionMenu`).
+        // line it lies on, and keeps it in its own column (`PageEditor`'s `placeMentionMenu`).
         popoverPresentationController?.permittedArrowDirections = [.up, .down]
     }
     required init?(coder: NSCoder) { fatalError() }

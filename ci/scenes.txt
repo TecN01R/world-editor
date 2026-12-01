@@ -9,10 +9,10 @@
 #   launch arguments  `-scene <name>`: the app opens that scene (App/Sources/Debug/Scenes/Scene.swift,
 #             debug builds in the simulator only), from the sample world, Breakwater
 #             (SampleWorld), with the companion playing a script; `-fixture empty` for a world
-#             with nothing in it, `-keyboard YES` for the keyboard up as well. A scene presents
-#             its own sheet, alert or keyboard after launch, and makes Documents/scene-ready in
-#             the app's container when its screen is final, which is when the shot is taken,
-#             with Documents/scene-metrics.json beside it: the page's type, measured.
+#             with nothing in it. A scene presents its own sheet, alert or keyboard after
+#             launch, and makes Documents/scene-ready in the app's container when its screen
+#             is final, which is when the shot is taken, with Documents/scene-metrics.json
+#             beside it: the page's type, measured.
 #   tap       a control's label to tap before the shot, for an open menu or a screen opened
 #             (a bar's button, a page's name in what his words did) (optional);
 #             or `fold:<n>`: the device folded and unfolded n times under the screen first, and
@@ -33,7 +33,7 @@ talk-long            | full | closed open | default                | -scene talk
 talk-to-page         | core | closed open | default                | -scene talk-failed | Map of the Coast
 page-beside          | core | closed open | default large          | -scene page-beside
 page-talk            | core | closed open | default                | -scene page-talk
-world-more           | core | closed open | default                | -scene world | More
+world-more           | core | closed open | default                | -scene world-kind | More
 talk-conversations   | core | closed open | default large          | -scene talk-conversations
 sidebar-to-pages     | core | closed      | default                | -scene talk-conversations | Pages
 sidebar-again        | core | closed      | default                | -scene sidebar-again | Pages

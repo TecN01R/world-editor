@@ -415,26 +415,14 @@ the companion is filed, never the page's writing.
   then "bireme (was trireme)" brought the trireme back. What one message did
   to a page it made goes with that page.
 
-**Checking it on the phone.** Debug builds (`CONFIGURATION=debug
-scripts/run-on-phone.sh`; the phone otherwise gets a release build, which has
-no check) check filing against the phone's own model (`FilingSelfCheck`, in WriterKit): once for each build installed,
-and whenever a file named `selfcheck` is put in the app's Documents, with the
-conversation open, the model loaded and nothing left to file. Five made-up
-exchanges are read by the model and filed as real ones are, into a small world
-of their own in memory, never the author's pages: Old Tamsin, a Character aged
-61, and The Clockmakers' Guild, a Group. They're written as messages to the
-companion often are, a sentence at a time with no capital or full stop: a
-plain statement naming its pages; "she was expelled from the guild for mending
-clocks for free", which has to land on Old Tamsin's page as written; "the
-guild meets in the old customs house", on the guild's; a question, from which
-nothing is filed; and "Actually Old Tamsin is 71 not 61. Does that change
-anything?", after which her Age is 71. A reply stops the check as it stops
-filing, and it starts over. The log (`candidates.log`, `DiagnosticLog`: one
+**Checking it on the phone.** The log (`candidates.log`, `DiagnosticLog`: one
 writer, each line a fixed name with numbers and its time, never his words nor
-the companion's; free text only in a debug build; it starts again past a
-megabyte, keeping the last as `candidates.1.log`) gets `SELF-CHECK a pass` or
-`SELF-CHECK b FAIL:` and why (a debug build's), then `SELF-CHECK, passed 5, of
-5`. For each message filed it gets a `FILING` line: which turn by its position
+the companion's; it starts again past a megabyte, keeping the last as
+`candidates.1.log`) is how filing is checked on the phone; its rules are tested
+in WriterKit (`WorldConversationTests`). (A debug build's self-check, five
+made-up exchanges filed against the phone's model, was removed on 2026-12-01:
+the phone only ever gets release builds.) For each message filed it gets a
+`FILING` line: which turn by its position
 (`sweep yes` for a message of another conversation), how long it took and what
 was filed in counts; `FILING BACKLOG` and a number when a launch finds messages
 waiting. Each pass of the model gets a line of tokens read and written and how

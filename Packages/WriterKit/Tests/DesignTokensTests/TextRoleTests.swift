@@ -5,7 +5,7 @@ final class TextRoleTests: XCTestCase {
     private let authorsRoles: [TextRole] = [
         .words.title, .words.body, .words.name, .words.value, .words.line, .words.chip,
     ]
-    private let appsRoles: [TextRole] = [.ui.title, .ui.body, .ui.reply, .ui.heading, .ui.label, .ui.note]
+    private let appsRoles: [TextRole] = [.ui.body, .ui.reply, .ui.heading, .ui.label, .ui.note]
 
     func testTheRolesAreTheSpecificationsNumbers() {
         XCTAssertEqual(TextRole.words.title, TextRole(.newYork, .bold, 30, line: 36, as: .title1))
@@ -14,7 +14,6 @@ final class TextRoleTests: XCTestCase {
         XCTAssertEqual(TextRole.words.value, TextRole(.newYork, .regular, 17, line: 22, as: .subheadline))
         XCTAssertEqual(TextRole.words.line, TextRole(.newYork, .regular, 17, line: 22, as: .subheadline))
         XCTAssertEqual(TextRole.words.chip, TextRole(.newYork, .regular, 15, line: 20, as: .footnote))
-        XCTAssertEqual(TextRole.ui.title, TextRole(.sanFrancisco, .bold, 28, line: 34, as: .title1))
         XCTAssertEqual(TextRole.ui.body, TextRole(.sanFrancisco, .regular, 17, line: 22, as: .body))
         XCTAssertEqual(TextRole.ui.reply, TextRole(.sanFrancisco, .regular, 17, line: 24, as: .body))
         XCTAssertEqual(TextRole.ui.heading, TextRole(.sanFrancisco, .semibold, 17, line: 22, as: .headline))
@@ -28,7 +27,6 @@ final class TextRoleTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(TextRole.words.name.size, TextRole.words.line.size)
         XCTAssertGreaterThan(TextRole.words.line.size, TextRole.ui.label.size)
         XCTAssertGreaterThan(TextRole.ui.label.size, TextRole.ui.note.size)
-        XCTAssertGreaterThan(TextRole.ui.title.size, TextRole.ui.body.size)
         XCTAssertGreaterThanOrEqual(TextRole.ui.body.size, TextRole.ui.label.size)
     }
 
@@ -41,7 +39,7 @@ final class TextRoleTests: XCTestCase {
         // New York's letters are smaller for their point size: about 1.12 times makes the two
         // look one size. Each pair grows together too, so they still do at every text size.
         let beside: [(TextRole, TextRole)] = [
-            (.words.title, .ui.title), (.words.body, .ui.body), (.words.name, .ui.heading),
+            (.words.body, .ui.body), (.words.name, .ui.heading),
             (.words.value, .ui.label), (.words.line, .ui.label), (.words.chip, .ui.note),
         ]
         for (words, ui) in beside {
@@ -54,18 +52,6 @@ final class TextRoleTests: XCTestCase {
         for role in authorsRoles + appsRoles {
             XCTAssertEqual(role.lineHeight == nil, role == .words.body, "\(role)")
         }
-    }
-
-    func testAScreensTitleSitsWithAPagesTitle() throws {
-        // Connections and Recently Deleted are titled where a page is: as heavy, growing with
-        // the text size as a page's title does, and its lines as open for their size.
-        let page = TextRole.words.title, screen = TextRole.ui.title
-        XCTAssertEqual(screen.weight, page.weight)
-        XCTAssertEqual(screen.scalesAs, page.scalesAs)
-        XCTAssertLessThanOrEqual(screen.size, page.size)   // never the larger of the two
-        let pageLeading = try XCTUnwrap(page.lineHeight) / page.size
-        let screenLeading = try XCTUnwrap(screen.lineHeight) / screen.size
-        XCTAssertEqual(screenLeading, pageLeading, accuracy: 0.02)
     }
 
     func testAReplyIsBodyTextWithMoreRoomBetweenLines() throws {

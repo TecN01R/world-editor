@@ -21,14 +21,11 @@ enum Role {
     case value
     /// A preview line or a quote under a name.
     case line
-    /// A page's name among the app's small text: in a note under a reply, under a change in
-    /// Changes, at a screen's head, a page the box found.
+    /// A page's name among the app's small text: the page going with a message, over the field.
     case chip
 
     // The app's own, in San Francisco.
 
-    /// The title of one of World's own screens, Connections and Recently Deleted (`ScreenTitle`).
-    case screenTitle
     /// The app's own sentences: an empty screen's, a waiting state's, the line where a reply
     /// failed. In `ink2`, so they are never taken for his words or the companion's.
     case body
@@ -50,7 +47,6 @@ enum Role {
         case .value: .words.value
         case .line: .words.line
         case .chip: .words.chip
-        case .screenTitle: .ui.title
         case .body: .ui.body
         case .reply: .ui.reply
         case .heading: .ui.heading
@@ -59,11 +55,11 @@ enum Role {
         }
     }
 
-    /// `ink` for his words, the companion's replies and a screen's title; `ink2` for what the
-    /// app itself says (its sentences, headings, labels, notes) and a preview line.
+    /// `ink` for his words and the companion's replies; `ink2` for what the app itself says (its
+    /// sentences, headings, labels, notes) and a preview line.
     var color: UIColor {
         switch self {
-        case .title, .writing, .name, .value, .chip, .screenTitle, .reply: Ink.ink
+        case .title, .writing, .name, .value, .chip, .reply: Ink.ink
         case .line, .body, .heading, .label, .note: Ink.ink2
         }
     }
@@ -130,10 +126,9 @@ extension UIFont {
         return system.fontDescriptor.withDesign(.serif).map { UIFont(descriptor: $0, size: size) } ?? system
     }
 
-    /// The user's own words at a text style, in New York: at the phone's text size, or at
-    /// that of `traits` where something is held to a size of its own (a bar's words).
-    static func authored(_ style: UIFont.TextStyle, compatibleWith traits: UITraitCollection? = nil) -> UIFont {
-        let base = UIFont.preferredFont(forTextStyle: style, compatibleWith: traits)
+    /// The user's own words at a text style, in New York, at the phone's text size.
+    static func authored(_ style: UIFont.TextStyle) -> UIFont {
+        let base = UIFont.preferredFont(forTextStyle: style)
         return UIFont(descriptor: base.fontDescriptor.withDesign(.serif) ?? base.fontDescriptor, size: 0)
     }
 }

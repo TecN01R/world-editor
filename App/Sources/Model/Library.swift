@@ -38,9 +38,8 @@ final class Library {
         resting?.cancel()
         resting = Task { [weak self] in
             try? await Task.sleep(for: Self.restsAfter)
-            guard !Task.isCancelled, let self else { return }
-            let pages = self.pages
-            if pages != self.pagesAtRest { self.pagesAtRest = pages }
+            guard !Task.isCancelled else { return }
+            self?.restNow()
         }
     }
 

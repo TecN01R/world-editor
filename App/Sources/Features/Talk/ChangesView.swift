@@ -46,8 +46,7 @@ struct ChangesView: View {
                     .accessibilityElement(children: .combine)
                 }
             }
-            .listStyle(.plain)
-            .environment(\.defaultMinListRowHeight, 0)
+            .timelineList()
             .overlay {
                 if moments.isEmpty {   // all undone while it's open
                     ContentUnavailableView {
@@ -152,8 +151,7 @@ struct FieldTimeline: View {
                 .accessibilityElement(children: .combine)
             }
         }
-        .listStyle(.plain)
-        .environment(\.defaultMinListRowHeight, 0)
+        .timelineList()
         .sheetScaffold(verbatim: library.schema.fields.first { $0.id == key.field }?.name ?? "Field")   // as the Changes it's pushed from
         .navigationSubtitle(library.pageName(key.page).inline)
         .overlay {
@@ -179,7 +177,6 @@ struct FieldKey: Hashable {
     var page: UUID
     var field: UUID
 }
-
 
 /// A filed page's name as Changes shows it, and whose words it is: its title is his, set as
 /// print sets it; "Untitled" while it has none (as everywhere) and "Deleted page" are the

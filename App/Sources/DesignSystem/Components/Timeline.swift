@@ -1,5 +1,4 @@
 import SwiftUI
-import DesignTokens
 
 // A timeline drawn as one (Kevin, 2026-11-24: "it should be a timeline"; 2026-11-30: "timelines
 // are nice"): a rail with a point for each moment. It shows his world, it isn't navigation, so
@@ -49,6 +48,12 @@ struct TimelineRow<Content: View>: View {
 }
 
 extension View {
+    /// A list of timeline rows: plain, and no taller a row than what it holds, so the rows touch.
+    func timelineList() -> some View {
+        listStyle(.plain)
+            .environment(\.defaultMinListRowHeight, 0)
+    }
+
     /// A timeline's rows touch, so the rail runs unbroken from point to point, on the sheet's
     /// own background: a row of its own colour was a lighter band on it (Kevin's screenshot of a
     /// page's History, 2026-12-01: "Background color ... inconsistency").

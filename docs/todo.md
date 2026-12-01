@@ -48,6 +48,13 @@ off until a paid team; ChatGPTExport stays (Install 3 reads his export).
       Repo: autodeploy gone (it installed every commit CI passed), the review gate gone (the phone
       script runs the design lint itself), the unused `swipe:` of the renders, `docs/handoff.md`
       (from 2026-11-21, contradicting CLAUDE.md); CI now builds eval's parity check
+      2026-12-01, the first stable UI (Kevin: "tree-shake any unused logic ... I don't want any
+      leftover logging, logic, cruft, from earlier experiment"): the debug-only filing self-check
+      and the log's debug free text gone; the leftovers of the drawers, leaves, Expand, the page
+      beside's trail, saved navigation and the white accent; unused parameters, imports and
+      roles; stale comments. Kept by Kevin's 2026-11-30 decision though unused: the AI charter's
+      code (FactExtractor, Provenance, ModelCatalog, CreativeRequest, IllustrationPlan),
+      BackgroundReply (switched off) and ChatGPTExport
 - [ ] M2, files in their places and one design system; the lint over all the app's code. Done: the
       folders (App, Model, Navigation, DesignSystem, Shell, Features, Debug); the biggest files
       split along their types; Look and Typography folded into Ink, Layout and Type, fonts made

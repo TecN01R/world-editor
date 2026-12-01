@@ -1,9 +1,9 @@
 import SwiftUI
 import WriterCore
 
-/// One page in Edit mode (docs/design.md, World): the page with the keyboard up (`PageEditor`),
-/// and the sheets and alerts its fields ask for. Focus and Done are in the page's bar
-/// (`PageScreen`), and the keyboard leaving ends Edit.
+/// One page in Edit mode (docs/design.md, Pages and a page): the page with the keyboard up
+/// (`PageEditor`), and the sheets and alerts its fields ask for. Focus and Done are in the page's
+/// bar (`PageScreen`), and the keyboard leaving ends Edit.
 struct EditorView: View {
     @Environment(Library.self) private var library
     /// Where the keyboard starts: what he tapped where the page was read.

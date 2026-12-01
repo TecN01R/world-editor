@@ -113,7 +113,12 @@ import WriterCore
         }
         let whole = name.trimmingCharacters(in: .whitespaces)
         if same(whole) { return whole }
-        return name.split(whereSeparator: { !$0.isLetter && $0 != "'" && $0 != "\u{2019}" }).first(where: same).map(String.init)
+        return words(of: name).first(where: same).map(String.init)
+    }
+
+    /// The words of a name: its runs of letters, an apostrophe within them kept.
+    private static func words(of name: String) -> [Substring] {
+        name.split(whereSeparator: { !$0.isLetter && $0 != "'" && $0 != "\u{2019}" })
     }
 
     /// His pages' names, taught to iOS's spelling dictionary, so its own autocorrect and spell
@@ -122,7 +127,7 @@ import WriterCore
     private static var learnt: Set<String> = []
     static func learn(_ pages: [WriterCore.Document]) {
         for page in pages {
-            for word in page.heading.split(whereSeparator: { !$0.isLetter && $0 != "'" && $0 != "\u{2019}" }).map(String.init)
+            for word in words(of: page.heading).map(String.init)
             where word.count >= 3 && word.first?.isUppercase == true && !learnt.contains(word) {
                 learnt.insert(word)
                 if !UITextChecker.hasLearnedWord(word) { UITextChecker.learnWord(word) }
