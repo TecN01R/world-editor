@@ -102,7 +102,7 @@ def name(e):
 
 # What the tree knows three of the app's screens by (rule 10, a screen under another): the
 # hint of the front page's menu of worlds (`FrontPage`), the start of the label of the line at
-# a screen's head (`RunningHead`), and Focus mode's way out (`FocusScreen`'s bar).
+# a screen's head (`RunningHead`), and Focus mode's way out (`FocusControls`).
 WORLD_MENU_HINT = "Switches, creates and manages worlds"
 BACK_TO = "Back to "
 EXIT_FOCUS = "Exit Focus"

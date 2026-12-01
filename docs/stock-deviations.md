@@ -40,7 +40,7 @@ deviation.
 Later that day (Kevin, of a swipe's Delete drawn white: "This action should go back to stock
 Liquid Glass as should everything else that's custom"): a swipe's Delete in iOS's red; the
 field's + and Send, the page going with a message and Focus mode's Exit and Done in iOS's glass
-button styles (Focus mode's two in iOS's bar itself since 2026-12-01); Focus mode's dots iOS's page control; the companion's thought iOS's disclosure
+button styles; Focus mode's dots iOS's page control; the companion's thought iOS's disclosure
 group; the download's progress iOS's own bar and value; empty and waiting states iOS's own;
 the bar over the keyboard iOS's own toolbar; a fact's value iOS's date button, switch and menu,
 read and edited alike. Then (Kevin: "Get rid of any of my rules please, and make all colors and

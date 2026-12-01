@@ -104,8 +104,27 @@ final class FocusViewController: UIViewController, UITextViewDelegate {
 
     private var fittedPage = CGRect.null
 
+    /// How much of the view lies outside the window's safe area at each edge changed.
+    var onOutsideChange: ((EdgeInsets) -> Void)?
+    private var outside = EdgeInsets()
+
+    /// Says how much of the view lies outside the window's safe area, when that has changed:
+    /// by where the view is in the window, whatever the view is told of safe areas itself.
+    private func noteOutside() {
+        guard let window = view.window else { return }
+        let frame = view.convert(view.bounds, to: window), safe = window.safeAreaLayoutGuide.layoutFrame
+        let left = max(0, safe.minX - frame.minX), right = max(0, frame.maxX - safe.maxX)
+        let leftToRight = view.effectiveUserInterfaceLayoutDirection == .leftToRight
+        let now = EdgeInsets(top: max(0, safe.minY - frame.minY), leading: leftToRight ? left : right,
+                             bottom: max(0, frame.maxY - safe.maxY), trailing: leftToRight ? right : left)
+        guard now != outside else { return }
+        outside = now
+        DispatchQueue.main.async { [weak self] in self?.onOutsideChange?(now) }   // not while SwiftUI is laying it out
+    }
+
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
+        noteOutside()
         // Keyboard, rotation, fold: refit. Only when the page changed; typing
         // refits on its own (and mustn't be undone mid-zoom).
         guard area.layoutFrame != fittedPage else { return }

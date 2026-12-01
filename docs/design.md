@@ -141,7 +141,7 @@ One row at the foot of a conversation. It never moves, and it is never covered: 
 | A page | Back; History; its conversation; More: Find in Page, Delete Page; beside a conversation, Expand and Close, no conversation; his words themselves (tap to edit; names to follow) |
 | A page's conversation | More: New Conversation |
 | Editing a page | Bold, Italic, lists; Focus (while the writing has the keyboard); Done, in one bar over the keyboard, at its trailing end. The kind's line is a menu: the page's type, Add Field, the type's fields |
-| Focus mode | Exit Focus and Done, in iOS's bar (on the Duo, its side column under the clock, as every screen's buttons are), shown on entering and on a tap, then going (docs/focus-mode.md) |
+| Focus mode | Exit Focus and Done, two circles at the top trailing corner of the writing, shown on entering and on a tap, then fading (docs/focus-mode.md) |
 | What his words did | Undo |
 | A reply | held: Copy, Try Again; tried again: ‹ 2 of 3 › under it. Its thought, what it looked up and what it added to his instructions open from their lines |
 | Sheets (Changes, Instructions, pickers) | iOS's own bar: Close, or Cancel and Done |
@@ -225,6 +225,7 @@ The page, read or edited, and the conversation share one column.
 | `PageTitle`, `ReadingType` | a page's title; his writing set by the reading rules |
 | `inFactRow`, `FactBlock` | a fact's name and value side by side in a row, or stacked as one block where they don't fit |
 | `Landing`, `DayLine` | what his words did (a page's name, his sentence or the fact, Undo, a rule at its left); the line where a day begins in the conversation |
+| `FocusControls` | Exit Focus and Done over the writing in Focus mode |
 | `.covered` | a screen of World with another over it: out of VoiceOver's way until it's uncovered |
 | `EmptyState` | what's missing and how it fills: by talking |
 | `UndoButton` | Undo |

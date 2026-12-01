@@ -5,12 +5,9 @@ import DesignTokens
 
 /// Focus mode over everything (docs/design.md; docs/focus-mode.md), shown by `AppShell` across
 /// the whole display while `Navigator.focus` is on: the writing, one paragraph to a page, and its
-/// two buttons, Exit Focus and Done, in iOS's bar (on the Duo, its side column under the clock,
-/// where every screen's are; Kevin, 2026-12-01, of two circles the app set at the writing's top:
-/// "Is iOS putting these buttons at the top or are we (and if so, should they be there?)"). The
-/// bar shows on entering and then goes; a tap outside the text brings it back
-/// (`Navigator.focusControls`, kept by `FocusEditor`). VoiceOver users always have it: hidden,
-/// the buttons couldn't be reached.
+/// two controls drawn over it at the top trailing corner, Exit Focus and Done. They show on
+/// entering and then fade; a tap outside the text brings them back (`Navigator.focusControls`,
+/// kept by `FocusEditor`). VoiceOver users always have them: hidden, they couldn't be reached.
 ///
 /// Focus is for writing: the keyboard is up throughout. Exit Focus goes back to the page being
 /// edited, which takes the keyboard over (`PageEditor`); Done, or the keyboard going away by
@@ -18,31 +15,30 @@ import DesignTokens
 struct FocusScreen: View {
     @Environment(Navigator.self) private var navigator
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+    /// How much of the writing's page lies outside the display's safe area at each edge (the
+    /// Duo's column for the clock, the home indicator): the page fills the display, and the
+    /// controls keep clear of what iOS keeps.
+    @State private var outside = EdgeInsets()
 
     var body: some View {
         @Bindable var navigator = navigator
         let showsControls = navigator.focusControls || voiceOver
-        NavigationStack {
-            FocusEditor(showsControls: $navigator.focusControls)
-                .ignoresSafeArea()   // the whole display: the bar comes and goes over the writing, which never reflows
-                .toolbar {
-                    ToolbarItem(placement: .cancellationAction) {
-                        Button("Exit Focus", systemImage: Symbols.exitFocus, action: exitFocus)
-                            .keyboardShortcut(.cancelAction)
-                    }
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button("Done", systemImage: Symbols.done, action: done)
-                    }
-                }
-                .toolbarVisibility(showsControls ? .visible : .hidden, for: .navigationBar)
-        }
-        .accessibilityAddTraits(.isModal)   // nothing under it is VoiceOver's while it's up
-        // Focus is for writing, so the keyboard going down (Done, or swiped away) leaves it (Kevin).
-        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in leave() }
-        // And Edit ending by any other way takes Focus with it.
-        .onChange(of: navigator.editing) { _, editing in
-            if editing == nil { navigator.focus = false }
-        }
+        FocusEditor(showsControls: $navigator.focusControls, outside: $outside)
+            .overlay(alignment: .topTrailing) {
+                FocusControls(exitFocus: exitFocus, done: done)
+                    .padding(Spacing.inset)
+                    .padding(outside)
+                    .opacity(showsControls ? 1 : 0)
+                    .allowsHitTesting(showsControls)
+            }
+            .ignoresSafeArea()   // the whole display: the controls draw over the writing, which never reflows
+            .accessibilityAddTraits(.isModal)   // nothing under it is VoiceOver's while it's up
+            // Focus is for writing, so the keyboard going down (Done, or swiped away) leaves it (Kevin).
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in leave() }
+            // And Edit ending by any other way takes Focus with it.
+            .onChange(of: navigator.editing) { _, editing in
+                if editing == nil { navigator.focus = false }
+            }
     }
 
     /// Back to the page being edited, the keyboard still up.

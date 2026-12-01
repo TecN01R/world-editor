@@ -65,10 +65,8 @@ TextKit measures; `FocusLayout` (shared, tested) holds the size search
 - Focus mode is over both leaves and the box: the writing has the whole display.
   Everything else (the status and the home indicator, and its own two controls)
   hides while writing. Entering Focus shows them for a few seconds, Exit Focus
-  and Done in iOS's own bar (on the Duo, its side column under the clock, where
-  every screen's buttons are; Kevin, 2026-12-01: "Is iOS putting these buttons at
-  the top or are we (and if so, should they be there?)"; they were two circles the
-  app set at the writing's top), and so does a tap anywhere (a tap on the writing still places the
+  and Done as two circles at the top trailing corner of the writing, clear of
+  the clock, and so does a tap anywhere (a tap on the writing still places the
   caret); typing hides them. VoiceOver users always keep them.
 - Exit Focus goes back to the page being edited, the keyboard still up. Done, or
   the keyboard going away, leaves Focus and Edit together: the page is read again.
