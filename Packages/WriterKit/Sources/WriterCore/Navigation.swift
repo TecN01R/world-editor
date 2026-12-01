@@ -120,6 +120,17 @@ public struct Navigation: Equatable, Sendable {
         for page in trail { push(.page(page)) }
     }
 
+    /// A name followed in the page beside the conversation: that page full, with the one beside
+    /// behind it and the conversation behind that, so Back retraces them (Kevin, 2026-12-01, of
+    /// a link followed inside the page beside: "There's no back navigation here"). Beside a
+    /// page's own conversation, the page is behind the conversation already.
+    public mutating func follow(fromBeside page: UUID) {
+        guard let shown = pageBeside else { push(.page(page)); return }
+        beside = nil
+        if talkingAbout != shown { push(.page(shown)) }
+        push(.page(page))
+    }
+
     /// Opens `page`'s own conversation, pushed, with the page beside it, as a world
     /// conversation has a page beside it.
     public mutating func talk(about page: UUID) {

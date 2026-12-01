@@ -87,6 +87,22 @@ final class NavigationTests: XCTestCase {
         XCTAssertEqual(chat.pageBeside, mara)
     }
 
+    /// A name followed in the page beside opens its page full, the page beside behind it.
+    func testFollowingANameBesideOpensItFull() {
+        var chat = Navigation(space: .conversation(talk))
+        chat.openBeside(page: mara)
+        chat.follow(fromBeside: tamsin)
+        XCTAssertNil(chat.beside)
+        XCTAssertEqual(chat.path, [.page(mara), .page(tamsin)])
+
+        var own = Navigation(space: .pages)
+        own.push(.page(mara))
+        own.talk(about: mara)
+        own.follow(fromBeside: tamsin)
+        XCTAssertNil(own.beside)
+        XCTAssertEqual(own.path, [.page(mara), .talk(about: mara), .page(tamsin)])
+    }
+
     /// A page already behind him is gone back to, not stacked again.
     func testAPageIsNeverStackedTwice() {
         var nav = Navigation(space: .conversation(talk))

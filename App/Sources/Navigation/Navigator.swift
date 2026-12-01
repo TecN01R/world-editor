@@ -140,7 +140,7 @@ final class Navigator {
     /// A name followed in a page: on in the same place, so Back retraces it.
     func follow(to page: UUID) {
         if page != self.page { editing = nil }
-        if navigation.pageBeside != nil { navigation.openBeside(page: page) } else { navigation.push(.page(page)) }
+        navigation.follow(fromBeside: page)   // from the page beside: full, the page beside behind it
     }
 
     func back() {

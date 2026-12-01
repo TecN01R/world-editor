@@ -81,16 +81,19 @@ struct EntryView: View {
                         .contentShape(.rect)
                         .onTapGesture(perform: editAtEnd)
                 }
-                if !mentions.isEmpty {
-                    mentionedIn(mentions)
-                        .padding(.top, PageMetrics.beforeHeading)
-                }
                 // The rest of the leaf under what's written: a tap there goes on writing.
                 Color.clear
-                    .frame(maxWidth: .infinity, minHeight: PageMetrics.bottom, maxHeight: .infinity)
+                    .frame(maxWidth: .infinity, minHeight: mentions.isEmpty ? PageMetrics.bottom : PageMetrics.beforeHeading,
+                           maxHeight: .infinity)
                     .contentShape(.rect)
                     .onTapGesture(perform: editAtEnd)
                     .accessibilityHidden(true)
+                // At the foot of the page, wherever the writing ends (Kevin, 2026-12-01: "can
+                // mentions always be bottom aligned?").
+                if !mentions.isEmpty {
+                    mentionedIn(mentions)
+                        .padding(.bottom, PageMetrics.bottom)
+                }
             }
             // As tall as what shows of the page, so it takes a tap all the way down the leaf.
             .frame(maxWidth: .infinity, minHeight: viewport, alignment: .topLeading)
