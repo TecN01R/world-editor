@@ -17,6 +17,13 @@ struct Sidebar: View {
     /// tap an item in the conversation list and it doesn't open"; "please make sure this
     /// selection is as vanilla as possible".)
     @State private var chosen: Navigation.Space?
+
+    /// Starts on what's open, so the list's choice doesn't change as the app opens: a change
+    /// there makes iOS set the detail afresh, and a page opened at launch was dropped (CI's
+    /// renders of 2026-12-01: a page's scene opened on Pages).
+    init(open: Navigation.Space?) {
+        _chosen = State(initialValue: open)
+    }
     @State private var renaming: Conversation?
     @State private var newName = ""
     @State private var deleting: Conversation?
@@ -53,7 +60,7 @@ struct Sidebar: View {
             if let space, space != navigator.space { navigator.open(space) }
         }
         // Opened some other way (New Conversation, a search's result, launch): its row.
-        .onChange(of: navigator.space, initial: true) { _, space in chosen = space }
+        .onChange(of: navigator.space) { _, space in chosen = space }
         .navigationTitle(library.world.name)
         .menuTitle()
         .toolbarTitleMenu {

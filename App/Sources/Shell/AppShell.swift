@@ -33,7 +33,7 @@ struct AppShell: View {
     var body: some View {
         @Bindable var navigator = navigator
         NavigationSplitView(columnVisibility: $columns, preferredCompactColumn: $compactColumn) {
-            Sidebar()
+            Sidebar(open: navigator.space)
         } detail: {
             NavigationStack(path: $navigator.path) {
                 // The page beside belongs to the conversation in front: the world's, at the
