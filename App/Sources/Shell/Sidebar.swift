@@ -24,6 +24,14 @@ struct Sidebar: View {
                 Section {
                     Label("Pages", systemImage: Symbols.pages).tag(Navigation.Space.pages)
                     Label("Connections", systemImage: Symbols.connections).tag(Navigation.Space.connections)
+                    // While something's in it, as Notes and Photos list theirs (Kevin, 2026-11-30,
+                    // having deleted a page by mistake: "shouldn't this screen have a recently
+                    // deleted section or side bar button").
+                    if !library.recentlyDeleted.isEmpty {
+                        Button { navigator.openRecentlyDeleted() } label: {
+                            Label("Recently Deleted", systemImage: Symbols.delete)
+                        }
+                    }
                 }
                 Section("Conversations") {
                     ForEach(companion.worldConversations, id: \.page) { row($0) }

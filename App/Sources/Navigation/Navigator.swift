@@ -116,6 +116,15 @@ final class Navigator {
         navigation.push(route)
     }
 
+    /// Recently Deleted, from the sidebar: over Pages, where its pages came from.
+    func openRecentlyDeleted() {
+        let already = navigation.space == .pages
+        open(.pages)
+        push(.recentlyDeleted)
+        // Folded, choosing it moves the split view only when what's open changes.
+        if already { sidebarInFront = false }
+    }
+
     /// A page named in the conversation, opened beside it; at the words a message put there.
     func show(page: UUID, atWords: Bool = false) {
         if page != self.page { editing = nil }

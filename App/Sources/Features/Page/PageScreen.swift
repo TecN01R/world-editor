@@ -19,6 +19,8 @@ struct PageScreen: View {
     @State private var start: EditStart?
     /// The page's history is showing.
     @State private var showingHistory = false
+    /// Delete Page is asking first.
+    @State private var deleting = false
 
     var body: some View {
         ZStack {
@@ -45,6 +47,14 @@ struct PageScreen: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .toolbar { bar }
         .sheet(isPresented: $showingHistory) { PageHistoryView(page: page) }
+        // Asked first (Kevin, 2026-11-30: "Deleting a page should require a confirmation I just
+        // accidentally deleted wren"), in iOS's centred alert: it's asked from a menu, gone once tapped.
+        .alert("Delete \u{201C}\(library.page(page)?.document.displayName ?? "")\u{201D}?", isPresented: $deleting) {
+            Button("Delete", role: .destructive) { library.delete(page) }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("It stays in Recently Deleted for 30 days.")
+        }
         // Back from Focus mode the keyboard is in the writing, wherever Edit began.
         .onChange(of: navigator.focus, initial: true) { _, focus in
             if focus { start = .writing }
@@ -82,7 +92,7 @@ struct PageScreen: View {
             Button("Edit", systemImage: Symbols.edit) { navigator.editing = page }
                 .disabled(navigator.editing == page)
             Button("Find in Page", systemImage: Symbols.find) { PageFind.open(in: page) }
-            Button("Delete Page", systemImage: Symbols.delete, role: .destructive) { library.delete(page) }
+            Button("Delete Page", systemImage: Symbols.delete, role: .destructive) { deleting = true }
         }
     }
 }

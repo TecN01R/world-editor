@@ -16,6 +16,7 @@ struct PagesSpace: View {
     @State private var editingFields: PageType?
     @State private var renamingPage: WriterCore.Document?
     @State private var pageName = ""
+    @State private var deletingPage: WriterCore.Document?
 
     var body: some View {
         let contents = WorldContents(pages: library.pagesAtRest, schema: library.schema, grown: grown)
@@ -63,6 +64,14 @@ struct PagesSpace: View {
             Button("Cancel", role: .cancel) {}
         } message: { kind in
             Text(Self.deletingTypeMessage(pages: library.pageCount(ofType: kind.id)))
+        }
+        // A page, asked first, as on the page itself.
+        .alert("Delete \u{201C}\(deletingPage?.displayName ?? "")\u{201D}?",
+               isPresented: Binding { deletingPage != nil } set: { if !$0 { deletingPage = nil } }, presenting: deletingPage) { page in
+            Button("Delete", role: .destructive) { library.delete(page.id) }
+            Button("Cancel", role: .cancel) {}
+        } message: { _ in
+            Text("It stays in Recently Deleted for 30 days.")
         }
         .sheet(item: $editingFields) { TypeFieldsSheet(type: $0.id) }
         .renameAlert("Rename Page", presenting: $renamingPage, name: $pageName, field: "Title") { page, title in
@@ -113,10 +122,7 @@ struct PagesSpace: View {
             Button("New Page", systemImage: Symbols.newPage, action: newPage)
         }
         ToolbarItemGroup(placement: .secondaryAction) {
-            if !library.recentlyDeleted.isEmpty {
-                Button("Recently Deleted", systemImage: Symbols.delete) { navigator.push(.recentlyDeleted) }
-            }
-            // The kind shown, its own options.
+            // The kind shown, its own options. (Recently Deleted is the sidebar's.)
             if let kind {
                 Section(Self.plural(kind.name)) { kindOptions(kind) }
             }
@@ -143,7 +149,7 @@ struct PagesSpace: View {
                 pageName = page.title
                 renamingPage = page
             }
-            Button("Delete", systemImage: Symbols.delete, role: .destructive) { library.delete(page.id) }
+            Button("Delete\u{2026}", systemImage: Symbols.delete, role: .destructive) { deletingPage = page }
         }
     }
 
