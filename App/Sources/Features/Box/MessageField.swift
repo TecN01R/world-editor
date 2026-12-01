@@ -4,9 +4,9 @@ import WriterCore
 
 /// What he's typing, in iOS's own text view, as his pages are written in: his words in New York,
 /// growing to eight lines, then scrolling; the names of his pages turning blue as he types them,
-/// as they link once sent, each with a moment's bloom (`Bloom`; Kevin, 2026-11-30: "make it do
-/// that little Bloom or Ripple animation when it detects a page in your outgoing chat and turn it
-/// blue. In the chat box itself"). SwiftUI's text field can't colour part of its text. Pastes
+/// as they link once sent, their letters swelling one after another as iMessage's Bloom does
+/// (`Bloom`; Kevin, 2026-11-30: "make it do that little Bloom or Ripple animation when it
+/// detects a page in your outgoing chat and turn it blue. In the chat box itself"). SwiftUI's text field can't colour part of its text. Pastes
 /// come in plain (`PlainPasteTextView`).
 struct MessageField: UIViewRepresentable {
     @Binding var text: String
@@ -72,6 +72,7 @@ struct MessageField: UIViewRepresentable {
             view.placeholder.isHidden = !view.text.isEmpty
             // Not while a word is still being put together (a keyboard's marked text).
             guard view.markedTextRange == nil else { return }
+            Bloom.stop(in: view)   // typed on: a bloom under way stops, its words shown
             let text = view.text ?? ""
             var found: [UUID: NSRange] = [:]
             var at = 0
@@ -89,7 +90,7 @@ struct MessageField: UIViewRepresentable {
             view.selectedRange = selected
             view.typingAttributes = [.font: Role.writing.font, .foregroundColor: Ink.ink]   // what he types next isn't blue
             if blooming {
-                for (page, range) in found where !named.contains(page) { Bloom.show(in: view, range: range) }
+                for (page, range) in found where !named.contains(page) { Bloom.show(in: view, range: range, color: view.tintColor) }
             }
             named = Set(found.keys)
         }
