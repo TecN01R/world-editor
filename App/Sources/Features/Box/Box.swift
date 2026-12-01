@@ -81,11 +81,13 @@ struct Box: View {
         MessageField(text: $message,
                      placeholder: textSize.isAccessibilitySize ? "Say anything" : "Say or ask anything",
                      pages: library.pagesAtRest,
-                     except: { if case .page(let id) = about { id } else { Self.noPage } }())
+                     except: pageItself)
             .frame(minHeight: height)
     }
 
-    /// No page: in a world conversation every page's name is found.
+    /// The page whose own conversation this is, whose name isn't looked for; in a world
+    /// conversation, none (every page's name is found).
+    private var pageItself: UUID { if case .page(let id) = about { id } else { Self.noPage } }
     private static let noPage = UUID()
 
     /// Send, at the field's end: a circle in the accent once there's something to send, dimmed
@@ -120,7 +122,8 @@ struct Box: View {
     /// of it show.
     private func send() {
         guard canSend, let subject else { return }
-        companion.answer(message, attached: attached, page: subject, in: library)
+        let words = MessageField.capitalised(message, pages: library.pagesAtRest, except: pageItself)   // its names as the pages write them
+        companion.answer(words, attached: attached, page: subject, in: library)
         message = ""
         attached = []
         navigator.sent += 1
