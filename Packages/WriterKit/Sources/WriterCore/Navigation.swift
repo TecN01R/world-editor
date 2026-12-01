@@ -3,13 +3,13 @@ import Foundation
 /// Where the author is in the app (docs/design.md, The shell): what's open beside the sidebar
 /// (a conversation, Pages or Connections), the screens pushed over it, and the page open beside
 /// a conversation, as Claude opens an artifact beside its chat: one of the world's conversations,
-/// or a page's own, pushed, with that page beside it. Kept per
-/// world and restored before the first frame, so the app opens where he left off. Every change
-/// goes through the intent methods below, whose rules are tested here rather than in the app.
+/// or a page's own, pushed, with that page beside it. Never kept: the app opens in a new
+/// conversation each time (Kevin, 2026-12-01). Every change goes through the intent methods
+/// below, whose rules are tested here rather than in the app.
 ///
 /// What is shown over a page for a time (Edit, Focus mode) isn't a place to come back to and
 /// isn't here.
-public struct Navigation: Codable, Equatable, Sendable {
+public struct Navigation: Equatable, Sendable {
     /// What's open beside the sidebar.
     public enum Space: Hashable, Sendable {
         case conversation(UUID)
@@ -154,142 +154,6 @@ public struct Navigation: Codable, Equatable, Sendable {
         switch route {
         case .page(let id), .talk(let id): id
         case .recentlyDeleted: nil
-        }
-    }
-
-    // MARK: Saving it
-
-    public func saved() -> Data? { try? JSONEncoder().encode(self) }
-
-    /// Where to open: what was saved, if it reads; else where the app before this shell was
-    /// (`Place`, saved as `legacy`): its conversation, and the page it showed over it if World
-    /// was in front; else `lastConversation`. What it names may have been deleted since: `prune`
-    /// it against the world it opens in.
-    public static func restored(from saved: Data?, legacy: Data? = nil, lastConversation: UUID?) -> Navigation {
-        if let saved, let navigation = try? JSONDecoder().decode(Navigation.self, from: saved) { return navigation }
-        let place = legacy.flatMap { try? JSONDecoder().decode(Place.self, from: $0) }
-        var navigation = Navigation(space: (place?.talk.last.map { route -> UUID in
-            switch route { case .conversation(let id): id }
-        } ?? lastConversation).map(Space.conversation))
-        if let place, place.tab == .world, let page = place.pageShown { navigation.push(.page(page)) }
-        return navigation
-    }
-}
-
-// MARK: Saved form
-
-// Saved by one version of the app and read by the next, so the form is written out here
-// rather than left to follow the Swift names:
-//
-//     {"space": {"conversation": "<id>"} | "pages" | "connections",
-//      "path": [{"page": "<id>"}, "recentlyDeleted", {"talkAbout": "<id>"}],
-//      "beside": {"pages": ["<id>"]},
-//      "kind": "<id>"}
-//
-// and read forgivingly: what this version doesn't know (a later version's) is left out and the
-// rest kept.
-
-extension Navigation {
-    private enum Key: String, CodingKey { case space, path, beside, kind }
-
-    public init(from decoder: any Decoder) throws {
-        let saved = try decoder.container(keyedBy: Key.self)
-        space = try? saved.decodeIfPresent(Space.self, forKey: .space)
-        path = (try? saved.decode([Readable<Route>].self, forKey: .path))?.compactMap(\.value) ?? []
-        beside = try? saved.decodeIfPresent(Beside.self, forKey: .beside)
-        kind = try? saved.decodeIfPresent(UUID.self, forKey: .kind)
-    }
-
-    public func encode(to encoder: any Encoder) throws {
-        var saved = encoder.container(keyedBy: Key.self)
-        try saved.encodeIfPresent(space, forKey: .space)
-        try saved.encode(path, forKey: .path)
-        try saved.encodeIfPresent(beside, forKey: .beside)
-        try saved.encodeIfPresent(kind, forKey: .kind)
-    }
-
-    /// One screen of a saved trail, or nothing where it can't be read.
-    private struct Readable<Value: Decodable>: Decodable {
-        let value: Value?
-        init(from decoder: any Decoder) throws { value = try? Value(from: decoder) }
-    }
-}
-
-/// What is only itself is saved as a word; what carries an id, as an object naming it.
-private enum Part: String, CodingKey { case conversation, page, pages, talkAbout }
-
-private func word(_ decoder: any Decoder) -> String? { try? decoder.singleValueContainer().decode(String.self) }
-
-private func unknown(_ decoder: any Decoder) -> DecodingError {
-    .dataCorrupted(.init(codingPath: decoder.codingPath, debugDescription: "Not a place this version knows"))
-}
-
-extension Navigation.Space: Codable {
-    public init(from decoder: any Decoder) throws {
-        switch word(decoder) {
-        case "pages": self = .pages
-        case "connections": self = .connections
-        case nil: self = .conversation(try decoder.container(keyedBy: Part.self).decode(UUID.self, forKey: .conversation))
-        default: throw unknown(decoder)
-        }
-    }
-
-    public func encode(to encoder: any Encoder) throws {
-        switch self {
-        case .conversation(let id):
-            var saved = encoder.container(keyedBy: Part.self)
-            try saved.encode(id, forKey: .conversation)
-        case .pages:
-            var saved = encoder.singleValueContainer()
-            try saved.encode("pages")
-        case .connections:
-            var saved = encoder.singleValueContainer()
-            try saved.encode("connections")
-        }
-    }
-}
-
-extension Navigation.Route: Codable {
-    public init(from decoder: any Decoder) throws {
-        switch word(decoder) {
-        case "recentlyDeleted": self = .recentlyDeleted
-        case nil:
-            let saved = try decoder.container(keyedBy: Part.self)
-            if let page = try saved.decodeIfPresent(UUID.self, forKey: .talkAbout) {
-                self = .talk(about: page)
-            } else {
-                self = .page(try saved.decode(UUID.self, forKey: .page))
-            }
-        default: throw unknown(decoder)
-        }
-    }
-
-    public func encode(to encoder: any Encoder) throws {
-        switch self {
-        case .page(let id):
-            var saved = encoder.container(keyedBy: Part.self)
-            try saved.encode(id, forKey: .page)
-        case .recentlyDeleted:
-            var saved = encoder.singleValueContainer()
-            try saved.encode("recentlyDeleted")
-        case .talk(let page):
-            var saved = encoder.container(keyedBy: Part.self)
-            try saved.encode(page, forKey: .talkAbout)
-        }
-    }
-}
-
-extension Navigation.Beside: Codable {
-    public init(from decoder: any Decoder) throws {
-        let saved = try decoder.container(keyedBy: Part.self)
-        guard let trail = try saved.decodeIfPresent([UUID].self, forKey: .pages), !trail.isEmpty else { throw unknown(decoder) }
-        self = .pages(trail)
-    }
-
-    public func encode(to encoder: any Encoder) throws {
-        var saved = encoder.container(keyedBy: Part.self)
-        switch self {
-        case .pages(let trail): try saved.encode(trail, forKey: .pages)
         }
     }
 }

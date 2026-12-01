@@ -408,12 +408,6 @@ final class Library {
         WriterCore.Document(id: conversation, title: world.name)
     }
 
-    /// The world conversation last open, to open again (nil: none yet).
-    var lastWorldConversation: UUID? {
-        get { UserDefaults.standard.string(forKey: perWorld("worldConversation")).flatMap(UUID.init) }
-        set { UserDefaults.standard.set(newValue?.uuidString, forKey: perWorld("worldConversation")) }
-    }
-
     /// The open page (an empty one if none is open).
     var document: WriterCore.Document {
         selection.flatMap { page($0)?.document } ?? WriterCore.Document()

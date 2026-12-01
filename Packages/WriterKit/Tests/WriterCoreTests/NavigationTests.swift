@@ -106,42 +106,4 @@ final class NavigationTests: XCTestCase {
         nav.prune(hasPage: { _ in true }, hasConversation: { _ in false })
         XCTAssertNil(nav.space)
     }
-
-    func testSavedFormRoundTripsAndIsWrittenOut() throws {
-        let kind = UUID()
-        let nav = Navigation(space: .conversation(talk), path: [.page(mara), .recentlyDeleted],
-                             beside: .pages([tamsin]), kind: kind)
-        XCTAssertEqual(Navigation.restored(from: nav.saved(), lastConversation: nil), nav)
-        let json = try XCTUnwrap(String(data: XCTUnwrap(nav.saved()), encoding: .utf8))
-        XCTAssertTrue(json.contains("\"recentlyDeleted\""))
-        XCTAssertTrue(json.contains("{\"conversation\":\"\(talk.uuidString)\"}"))
-        for space in [Navigation.Space.pages, .connections] {
-            XCTAssertEqual(Navigation.restored(from: Navigation(space: space).saved(), lastConversation: nil).space, space)
-        }
-        let about = Navigation(space: .pages, path: [.page(mara), .talk(about: mara)], beside: .pages([mara]))
-        XCTAssertEqual(Navigation.restored(from: about.saved(), lastConversation: nil), about)
-    }
-
-    /// A later version's screens are left out and the rest kept.
-    func testUnknownPartsAreLeftOut() {
-        let saved = Data("""
-        {"space": "somethingNew", "path": [{"page": "\(mara.uuidString)"}, "somethingNew"], "beside": {"later": 1}}
-        """.utf8)
-        let nav = Navigation.restored(from: saved, lastConversation: talk)
-        XCTAssertNil(nav.space)
-        XCTAssertEqual(nav.path, [.page(mara)])
-        XCTAssertNil(nav.beside)
-    }
-
-    /// The two leaves' saved place becomes its conversation, with the page World showed pushed over it.
-    func testReadsTheTwoLeavesPlace() {
-        let world = Place(tab: .world, talk: [.conversation(talk)], world: [.connections, .page(mara)]).saved()
-        XCTAssertEqual(Navigation.restored(from: nil, legacy: world, lastConversation: nil),
-                       Navigation(space: .conversation(talk), path: [.page(mara)]))
-        let talking = Place(tab: .talk, talk: [.conversation(talk)], world: [.page(mara)]).saved()
-        XCTAssertEqual(Navigation.restored(from: nil, legacy: talking, lastConversation: nil),
-                       Navigation(space: .conversation(talk)))
-        XCTAssertEqual(Navigation.restored(from: nil, legacy: nil, lastConversation: corwen),
-                       Navigation(space: .conversation(corwen)))
-    }
 }

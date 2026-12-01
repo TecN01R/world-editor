@@ -112,7 +112,7 @@ private struct SceneDirector: ViewModifier {
             SceneStage.shared.reached(.shown)
         }
         // The download's Download button.
-        if scene.script == .downloading, let conversation = library.lastWorldConversation {
+        if scene.script == .downloading, let conversation = LaunchStart.sceneConversation(in: library.world.id) {
             companion.startDownload(page: library.worldSubject(conversation), in: library)
         }
         if scene.keyboard { raiseKeyboard(typing: scene.typed) }

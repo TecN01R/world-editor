@@ -442,7 +442,6 @@ final class Companion {
     func deleteWorldConversation(_ id: UUID, in library: Library) {
         if let store = library.conversationStore { writer.write { store.delete(id) } }
         if conversation.page == id { conversation = Conversation(page: UUID(), aboutWorld: true) }
-        if library.lastWorldConversation == id { library.lastWorldConversation = nil }
         others.removeAll { $0.page == id }   // so it no longer holds Undo back
         loadWorldConversations(in: library)
     }

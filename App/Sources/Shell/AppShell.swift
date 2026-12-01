@@ -74,11 +74,11 @@ struct AppShell: View {
         // Open while the app is, so it has the model ready before he sends, and files what he
         // said (`Companion.isOpen`).
         .onAppear { companion.isOpen = true }
-        // Each world has its own conversations, and its own place kept (`Navigator.enter`): it
-        // opens in the conversation he was last in.
+        // Each world has its own conversations, and opens in a new one, at launch and when it's
+        // switched to (`Navigator.enter`): where he was isn't kept.
         .task(id: library.world.id) {
             companion.loadWorldConversations(in: library)
-            let conversation = library.lastWorldConversation ?? companion.worldConversations.first?.page ?? UUID()
+            let conversation = LaunchStart.sceneConversation(in: library.world.id) ?? UUID()
             let talks = Set(companion.worldConversations.map(\.page))
             navigator.enter(world: library.world.id, conversation: conversation,
                             hasPage: library.order.contains, hasConversation: { talks.contains($0) || $0 == conversation })
@@ -159,7 +159,6 @@ struct AppShell: View {
         switch talk {
         case .world(let id)?:
             companion.open(library.worldSubject(id), in: library, aboutWorld: true)
-            library.lastWorldConversation = id
         case .page(let id)?:
             guard let page = library.page(id)?.document else { return }
             companion.inView = nil
