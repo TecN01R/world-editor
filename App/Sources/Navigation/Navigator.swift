@@ -33,8 +33,11 @@ final class Navigator {
     var revealing: UUID?
     /// Folded, the sidebar is in front (the split view's own compact column).
     var sidebarInFront = false
-    /// The Duo is folded: what's beside a conversation takes the whole display (set by `AppShell`).
-    var folded = false
+    /// The Duo is folded, where nothing is beside a conversation (`Navigation.fold`; set by
+    /// `AppShell`).
+    var folded = false {
+        didSet { if folded { navigation.fold() } }
+    }
     /// A message the search found, to be brought into view and marked once its conversation
     /// opens (Kevin, 2026-11-30: "Jump to message?").
     var revealingMessage: UUID?
@@ -72,24 +75,8 @@ final class Navigator {
         }
     }
 
-    /// The pages followed beside the conversation after its first, for the inspector's stack.
-    var besideTrail: [UUID] {
-        get {
-            guard case .pages(let trail)? = navigation.beside else { return [] }
-            return Array(trail.dropFirst())
-        }
-        set {
-            editing = nil
-            while besideTrail.count > newValue.count, navigation.backBeside() {}
-            for page in newValue.dropFirst(besideTrail.count) { navigation.followBeside(to: page) }
-        }
-    }
-
     /// Whether a page is beside the conversation.
-    var besideShown: Bool {
-        get { navigation.beside != nil }
-        set { if !newValue { closeBeside() } }
-    }
+    var besideShown: Bool { navigation.beside != nil }
 
     /// The kind Pages shows, nil for All.
     var kind: UUID? {
@@ -133,6 +120,7 @@ final class Navigator {
     func show(page: UUID, atWords: Bool = false) {
         if page != self.page { editing = nil }
         navigation.openBeside(page: page)
+        if folded { navigation.fold() }
         if atWords { revealing = page }
     }
 
@@ -147,7 +135,7 @@ final class Navigator {
     /// A name followed in a page: on in the same place, so Back retraces it.
     func follow(to page: UUID) {
         if page != self.page { editing = nil }
-        if navigation.pageBeside != nil { navigation.followBeside(to: page) } else { navigation.push(.page(page)) }
+        if navigation.pageBeside != nil { navigation.openBeside(page: page) } else { navigation.push(.page(page)) }
     }
 
     func back() {
@@ -158,12 +146,12 @@ final class Navigator {
     /// The page beside the conversation, in the conversation's place.
     func expand() { navigation.expand() }
 
-    /// The page's own conversation, pushed, with the page beside it. Folded, where the page
-    /// would cover the conversation he asked for, the conversation alone; Back is the page.
+    /// The page's own conversation, pushed, with the page beside it; folded, alone, Back
+    /// returning to the page.
     func talk(about page: UUID) {
         editing = nil
         navigation.talk(about: page)
-        if folded { navigation.closeBeside() }
+        if folded { navigation.fold() }
     }
 
     func closeBeside() {
@@ -192,6 +180,7 @@ final class Navigator {
         }
         now.prune(hasPage: hasPage, hasConversation: hasConversation)
         if now.space == nil { now.space = .conversation(conversation) }   // what's beside it kept (a scene's)
+        if folded { now.fold() }
         navigation = now
         if let editing, editing != page { self.editing = nil }
     }

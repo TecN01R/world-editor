@@ -25,8 +25,8 @@ public struct Navigation: Codable, Equatable, Sendable {
         case talk(about: UUID)
     }
 
-    /// The page open beside a conversation, with the pages followed from it, so Back retraces
-    /// them there too.
+    /// The page open beside a conversation. One at a time, as Claude's artifact panel shows one;
+    /// a trail of several is still read from what an earlier version kept.
     public enum Beside: Hashable, Sendable {
         case pages([UUID])
     }
@@ -100,25 +100,10 @@ public struct Navigation: Codable, Equatable, Sendable {
         return true
     }
 
-    /// A page named in the conversation (under his message, in a reply) opened beside it.
+    /// A page named in the conversation (under his message, in a reply, in the page beside it)
+    /// opened beside it, in place of the one there.
     public mutating func openBeside(page: UUID) {
         beside = .pages([page])
-    }
-
-    /// Follows a name in the page beside the conversation: pushed there, so its Back retraces it.
-    public mutating func followBeside(to page: UUID) {
-        guard case .pages(var trail)? = beside, trail.last != page else { return }
-        trail.append(page)
-        if trail.count > Self.longestTrail { trail.removeFirst(trail.count - Self.longestTrail) }
-        beside = .pages(trail)
-    }
-
-    /// Back in the page beside the conversation. False at its first page.
-    @discardableResult public mutating func backBeside() -> Bool {
-        guard case .pages(var trail)? = beside, trail.count > 1 else { return false }
-        trail.removeLast()
-        beside = .pages(trail)
-        return true
     }
 
     /// The page beside the conversation moved into the conversation's place, full, with the
@@ -134,6 +119,14 @@ public struct Navigation: Codable, Equatable, Sendable {
     public mutating func talk(about page: UUID) {
         if talkingAbout != page { push(.talk(about: page)) }
         beside = .pages([page])
+    }
+
+    /// Folded, there's no room beside a conversation: the page beside a page's own conversation
+    /// goes, leaving the conversation he asked for; any other takes the conversation's place, as
+    /// Expand puts it, Back returning to the conversation.
+    public mutating func fold() {
+        guard let page = pageBeside else { return }
+        if talkingAbout == page { beside = nil } else { expand() }
     }
 
     public mutating func closeBeside() {

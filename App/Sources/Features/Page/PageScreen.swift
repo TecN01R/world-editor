@@ -85,29 +85,23 @@ struct PageScreen: View {
     }
 }
 
-/// The page, or the pages followed from it, beside a conversation: a stack of its own, so a
-/// name followed there is pushed there and its Back retraces it.
+/// The page beside a conversation, in the inspector: one page, as Claude's artifact panel shows
+/// one, a name followed there taking its place; its buttons in the conversation's bar, over it.
+/// No navigation stack of its own: a second stack in the split view's column, of another type,
+/// crashed SwiftUI whenever a page or its conversation opened (`AnyNavigationPath.Error
+/// .comparisonTypeMismatch`, the phone's log, 2026-11-30 20:06).
 struct PageBeside: View {
     @Environment(Navigator.self) private var navigator
-    /// The page it opened with, kept while it goes: closed, it leaves showing the page, not empty
+    /// The page shown, kept while it goes: closed, it leaves showing the page, not empty
     /// (Kevin's screenshot, 2026-11-30: a blank sheet as he pulled it down).
-    @State private var first: UUID?
+    @State private var shown: UUID?
 
     var body: some View {
-        @Bindable var navigator = navigator
-        NavigationStack(path: $navigator.besideTrail) {
-            if let first {
-                PageScreen(page: first, beside: true)
-                    .navigationDestination(for: UUID.self) { PageScreen(page: $0, beside: true) }
-            }
+        Group {
+            if let shown { PageScreen(page: shown, beside: true).id(shown) }
         }
-        .onChange(of: opened, initial: true) { _, page in
-            if let page { first = page }
+        .onChange(of: navigator.navigation.pageBeside, initial: true) { _, page in
+            if let page { shown = page }
         }
-    }
-
-    private var opened: UUID? {
-        guard case .pages(let trail)? = navigator.navigation.beside else { return nil }
-        return trail.first
     }
 }

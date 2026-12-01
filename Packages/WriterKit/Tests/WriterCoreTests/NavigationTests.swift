@@ -15,29 +15,51 @@ final class NavigationTests: XCTestCase {
         XCTAssertEqual(nav, Navigation(space: .conversation(talk)))
     }
 
-    /// A page named in the conversation opens beside it; names followed there are its own trail.
-    func testThePageBesideKeepsItsOwnTrail() {
+    /// A page named in the conversation opens beside it, one at a time: a name followed there
+    /// takes its place, as Claude's artifact panel shows one artifact.
+    func testThePageBesideIsOneAtATime() {
         var nav = Navigation(space: .conversation(talk))
         nav.openBeside(page: mara)
-        nav.followBeside(to: tamsin)
-        nav.followBeside(to: tamsin)   // a page's link to itself goes nowhere
-        XCTAssertEqual(nav.beside, .pages([mara, tamsin]))
+        nav.openBeside(page: tamsin)
+        XCTAssertEqual(nav.beside, .pages([tamsin]))
         XCTAssertEqual(nav.pageBeside, tamsin)
-        XCTAssertTrue(nav.backBeside())
-        XCTAssertFalse(nav.backBeside())
-        XCTAssertEqual(nav.pageBeside, mara)
         XCTAssertEqual(nav.path, [])
     }
 
-    /// Expand puts the page beside in the conversation's place, its trail with it.
+    /// Expand puts the page beside in the conversation's place; a trail an earlier version kept
+    /// comes with it.
     func testExpandMovesThePageIntoTheDetail() {
-        var nav = Navigation(space: .conversation(talk))
-        nav.openBeside(page: mara)
-        nav.followBeside(to: tamsin)
+        var nav = Navigation(space: .conversation(talk), beside: .pages([mara, tamsin]))
         nav.expand()
         XCTAssertNil(nav.beside)
         XCTAssertEqual(nav.path, [.page(mara), .page(tamsin)])
         XCTAssertEqual(nav.conversation, talk)
+    }
+
+    /// Folded, nothing stays beside: a page opened from a conversation takes its place, and a
+    /// page's own conversation is left alone, Back returning to the page.
+    func testFoldingLeavesNothingBeside() {
+        var chat = Navigation(space: .conversation(talk))
+        chat.openBeside(page: mara)
+        chat.fold()
+        XCTAssertNil(chat.beside)
+        XCTAssertEqual(chat.path, [.page(mara)])
+
+        var pages = Navigation(space: .pages)
+        pages.push(.page(tamsin))
+        pages.talk(about: tamsin)
+        pages.fold()
+        XCTAssertNil(pages.beside)
+        XCTAssertEqual(pages.path, [.page(tamsin), .talk(about: tamsin)])
+
+        var talking = pages
+        talking.openBeside(page: corwen)   // a name in the page's conversation
+        talking.fold()
+        XCTAssertEqual(talking.path, [.page(tamsin), .talk(about: tamsin), .page(corwen)])
+
+        var nothing = Navigation(space: .pages)
+        nothing.fold()
+        XCTAssertEqual(nothing, Navigation(space: .pages))
     }
 
     /// A page's own conversation is pushed, with the page beside it, as Claude has an artifact
