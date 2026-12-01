@@ -19,6 +19,10 @@ struct EntryView: View {
     let page: WriterCore.Document
     /// How far down the page he is, kept for the page edited, which opens there (`PageScroll`).
     let scroll: PageScroll
+    /// Only read: no fact's control changes it, and a tap edits nothing (the page opened from a
+    /// conversation; Kevin, 2026-12-01: "no editing should be available in this view, it should
+    /// be read only").
+    var readOnly = false
     /// Starts editing where he tapped.
     let edit: (EditStart) -> Void
     /// The editor's controls ask for the field with the keyboard; none here has it.
@@ -166,7 +170,10 @@ struct EntryView: View {
                  verticalSpacing: PageMetrics.factRowSpacing) {
                 ForEach(facts, id: \.field.id) { fact in
                     GridRow {
-                        if fact.field.kind.isTyped {
+                        if readOnly {
+                            name(fact.field).inFactRow()
+                            read(fact.value).inFactRow()
+                        } else if fact.field.kind.isTyped {
                             name(fact.field).inFactRow().onTapGesture { edit(.field(fact.field.id)) }
                             value(fact.value).inFactRow().onTapGesture { edit(.field(fact.field.id)) }
                         } else {
@@ -178,7 +185,9 @@ struct EntryView: View {
             }
             VStack(alignment: .leading, spacing: PageMetrics.factRowSpacing) {
                 ForEach(facts, id: \.field.id) { fact in
-                    if fact.field.kind.isTyped {
+                    if readOnly {
+                        FactBlock { name(fact.field) } value: { read(fact.value) }
+                    } else if fact.field.kind.isTyped {
                         FactBlock { name(fact.field) } value: { value(fact.value) }
                             .onTapGesture { edit(.field(fact.field.id)) }
                     } else {
@@ -205,6 +214,16 @@ struct EntryView: View {
     /// A typed value as print sets it.
     private func value(_ value: FieldValue) -> some View {
         Text(Typeset.printed(value.display { pageName($0) } ?? "")).role(.value)
+    }
+
+    /// A value where the page is only read: as print sets it, a page's name leading to that page.
+    @ViewBuilder private func read(_ value: FieldValue) -> some View {
+        if case .page(let id) = value, library.page(id) != nil {
+            Button { navigator.follow(to: id) } label: { self.value(value).foregroundStyle(.emphasis) }
+                .buttonStyle(.plain)
+        } else {
+            self.value(value)
+        }
     }
 
     /// Where else the world mentions it: each page as the front page lists it, with the sentence

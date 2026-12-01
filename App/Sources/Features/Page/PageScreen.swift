@@ -38,7 +38,9 @@ struct PageScreen: View {
                 }
             } else if let document = library.page(page)?.document {
                 // By its id, so a page under another is never shown with that one's contents.
-                EntryView(page: document, scroll: scroll) { tapped in
+                // Beside a conversation it's only read: Expand opens the page itself, to edit.
+                EntryView(page: document, scroll: scroll, readOnly: beside) { tapped in
+                    guard !beside else { return }
                     start = tapped
                     navigator.editing = page
                 }
@@ -72,22 +74,30 @@ struct PageScreen: View {
     }
 
     @ToolbarContentBuilder private var bar: some ToolbarContent {
-        if beside {
-            ToolbarItem(placement: .cancellationAction) {
-                Button("Close", systemImage: Symbols.close) { navigator.closeBeside() }
-            }
-            ToolbarItem(placement: .primaryAction) {
-                Button("Expand", systemImage: Symbols.expand) {
-                    withAnimation(.smooth(duration: Motion.standard)) { navigator.expand() }
-                }
-            }
+        if beside { besideBar } else { ownBar }
+    }
+
+    /// Beside a conversation the page is only read, as Claude's artifact: Close, Expand, which
+    /// opens the page itself (to edit it, its history, its conversation), and Find (Kevin,
+    /// 2026-12-01: "No history. Just expand which actually brings you to the page to edit, and
+    /// search (for now)"; 2026-11-30: "I don't need a chat page that pops up to have its own chat").
+    @ToolbarContentBuilder private var besideBar: some ToolbarContent {
+        ToolbarItem(placement: .cancellationAction) {
+            Button("Close", systemImage: Symbols.close) { navigator.closeBeside() }
         }
+        ToolbarItemGroup(placement: .primaryAction) {
+            Button("Expand", systemImage: Symbols.expand) {
+                withAnimation(.smooth(duration: Motion.standard)) { navigator.expand() }
+            }
+            Button("Find in Page", systemImage: Symbols.find) { PageFind.open(in: page) }
+        }
+    }
+
+    @ToolbarContentBuilder private var ownBar: some ToolbarContent {
         ToolbarItem(placement: .primaryAction) {
             Button("History", systemImage: Symbols.changes) { showingHistory = true }
         }
-        // Not beside a conversation: Expand opens the page itself, and its conversation from
-        // there (Kevin, 2026-11-30: "I don't need a chat page that pops up to have its own chat").
-        if !beside, navigator.navigation.talkingAbout != page {
+        if navigator.navigation.talkingAbout != page {
             ToolbarItem(placement: .primaryAction) {
                 Button("Talk About This Page", systemImage: Symbols.talk) { navigator.talk(about: page) }
             }
