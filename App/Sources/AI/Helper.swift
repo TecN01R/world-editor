@@ -1,3 +1,4 @@
+#if canImport(llama)   // llama.cpp has no simulator build: the scenes run Apple's model
 import Accelerate
 import Foundation
 import WriterCore
@@ -190,3 +191,4 @@ final class Helper {
         return String(decoding: buffer.prefix { $0 != 0 }.map { UInt8(bitPattern: $0) }, as: UTF8.self)
     }
 }
+#endif
