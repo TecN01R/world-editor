@@ -81,12 +81,17 @@ struct Sidebar: View {
         // sidebar is the whole screen, the automatic placement: iOS's button at the foot.
         .searchable(text: $query, placement: navigator.folded ? .automatic : .sidebar, prompt: "Pages and Conversations")
         .toolbar {
-            // New Conversation at the top, under the clock (Kevin, 2026-11-30: "Keep the search all
-            // the way at the bottom with the new page button at the top below the system icons").
-            ToolbarItem(placement: .primaryAction) {
-                Button("New Conversation", systemImage: Symbols.newConversation) {
-                    navigator.open(.conversation(UUID()))
-                }
+            // New Conversation: folded, at the top, under the clock (Kevin, 2026-11-30: "Keep the
+            // search all the way at the bottom with the new page button at the top below the
+            // system icons"); unfolded, beside the search at the sidebar's foot, as Messages has
+            // its compose button (2026-12-01: "I'll take the new conversation button next to the
+            // search when unfolded rather than in the 3 dot menu"). iOS's own search item names
+            // the field's place among the bar's buttons: a button there alone took its place.
+            if navigator.folded {
+                ToolbarItem(placement: .primaryAction) { newConversation }
+            } else {
+                DefaultToolbarItem(kind: .search, placement: .bottomBar)   // beside New Conversation
+                ToolbarItem(placement: .bottomBar) { newConversation }
             }
         }
         .modifier(WorldDialogs(renamingWorld: $renamingWorld, deletingWorld: $deletingWorld,
@@ -167,6 +172,12 @@ struct Sidebar: View {
 
     /// Every conversation, the world's (the newest first) then each page's own, that the
     /// search finds.
+    private var newConversation: some View {
+        Button("New Conversation", systemImage: Symbols.newConversation) {
+            navigator.open(.conversation(UUID()))
+        }
+    }
+
     private var foundConversations: [FoundConversation] {
         var all: [UUID: Conversation] = [:]
         for talk in companion.worldConversations + [companion.conversation] + companion.others

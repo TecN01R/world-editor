@@ -123,7 +123,8 @@ while IFS= read -r file; do
   while IFS= read -r hit; do
     [ -n "$hit" ] && { echo "error: $hit: search placed or shaped by the app, not by iOS"; failed=1; }
   done < <(grep -nE '\.searchable\([^)]*placement:|DefaultToolbarItem\(kind: \.search|\.searchToolbarBehavior\(' "$file" \
-           | grep -vF 'placement: navigator.folded ? .automatic : .sidebar' | sed "s|^|$file:|" || true)
+           | grep -vF 'placement: navigator.folded ? .automatic : .sidebar' \
+           | grep -vF 'DefaultToolbarItem(kind: .search, placement: .bottomBar)   // beside New Conversation' | sed "s|^|$file:|" || true)
 done < <(find "$SOURCES" -name '*.swift' -not -path "$SOURCES/DesignSystem/*" -not -path "$SOURCES/Debug/*" | sort)
 
 # No file over LONGEST lines, but those listed in LENGTH_BASELINE, a list that only shrinks: a long
