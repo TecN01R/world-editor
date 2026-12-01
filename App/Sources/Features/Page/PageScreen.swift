@@ -101,11 +101,11 @@ struct PageScreen: View {
 }
 
 /// The page beside a conversation: one page, as Claude's artifact panel shows one, a name
-/// followed there taking its place. In the inspector, its buttons are in the conversation's bar,
-/// over it; it has no navigation stack of its own there: a second stack in the split view's
-/// column, of another type, crashed SwiftUI whenever a page or its conversation opened
-/// (`AnyNavigationPath.Error.comparisonTypeMismatch`, the phone's log, 2026-11-30 20:06).
-/// Folded, it's in a full-screen cover, in a stack of the cover's own (`AppShell`).
+/// followed there taking its place. Unfolded it's in the split view's inspector, folded in a
+/// full-screen cover, each in a plain stack of its own for its bar (`AppShell`). Never a stack
+/// with a path of its own: one of page ids, in the split view's column, crashed SwiftUI whenever
+/// a page or its conversation opened (`AnyNavigationPath.Error.comparisonTypeMismatch`, the
+/// phone's log, 2026-11-30 20:06).
 struct PageBeside: View {
     @Environment(Navigator.self) private var navigator
     /// The page last shown, kept while it goes: closed, it leaves showing the page, not empty

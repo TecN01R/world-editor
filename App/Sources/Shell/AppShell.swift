@@ -48,8 +48,12 @@ struct AppShell: View {
             .id(navigator.space)
         }
         .navigationSplitViewStyle(.balanced)
-        // (Trial, 2026-11-30: the inspector on the split view itself, not on a screen in it.)
-        .inspector(isPresented: beside(when: Self.tries("outside") && width == .regular)) {
+        // Unfolded, the page beside a conversation: iOS's inspector, on the split view itself and
+        // not on a screen in it, where even closed it took that screen's bar buttons (Kevin,
+        // 2026-11-30: "Where are any of the buttons for this chat??? Unfolded???"; CI's renders
+        // of the two ways tried). The page has a bar of its own across its top, in a stack of its
+        // own, as Claude's artifact panel has.
+        .inspector(isPresented: beside(when: width == .regular && conversationInFront)) {
             NavigationStack { PageBeside() }.besideWidth()
         }
         .onChange(of: navigator.sidebarInFront, initial: true) { _, inFront in compactColumn = inFront ? .sidebar : .detail }
@@ -185,52 +189,25 @@ struct AppShell: View {
         }
     }
 
-    /// `conversation` with the page beside it while it's the screen in front: unfolded in the
-    /// inspector, a column beside it; folded over the whole display, its buttons in the Duo's side
-    /// column, as Claude's artifact (Kevin, 2026-11-30: "Here's how an artifact opens in Claude,
-    /// consuming the screen with buttons like close on the side"; "Tapping on links in the
-    /// conversation no longer opens the page like Artifacts in Claude"). Only the cover has a
-    /// navigation stack of its own, for its bar: iOS keeps the inspector's content alive while it's
-    /// hidden, so a stack in it sat in the split view's column all along and crashed SwiftUI
-    /// whenever a page or conversation opened; a cover is made only while it shows, in a
-    /// presentation of its own.
-    /// Folded, the conversation has no inspector at all: one attached, even closed, took every
-    /// bar button but Back from the screen (CI's renders of 2026-11-30, the shell's parts left
-    /// out one by one; Kevin: "The buttons are all fucked up throughout the app"). So folding
-    /// makes the conversation's screen again.
+    /// A conversation is the screen in front: one of the world's, or a page's own.
+    private var conversationInFront: Bool {
+        navigator.path.isEmpty ? navigator.conversation != nil : navigator.navigation.talkingAbout != nil
+    }
+
+    /// `conversation` with the page opened from it: folded, over the whole display, its buttons
+    /// in the Duo's side column, as Claude's artifact (Kevin, 2026-11-30: "Here's how an artifact
+    /// opens in Claude, consuming the screen with buttons like close on the side"); unfolded,
+    /// nothing here, the split view's inspector holding it. (An inspector on the screen itself,
+    /// even closed, took every bar button but Back from it, folded and unfolded: CI's renders of
+    /// 2026-11-30, the shell's parts left out one by one.) Folding makes the screen again.
     @ViewBuilder private func withBeside(_ conversation: some View, when inFront: Bool) -> some View {
         if width == .compact {
             conversation.fullScreenCover(isPresented: beside(when: inFront)) {
                 NavigationStack { PageBeside() }
             }
-        } else if Self.tries("outside") {
-            conversation
-        } else if Self.tries("row") {
-            // (Trial: the page in a row with the conversation, no inspector.)
-            HStack(spacing: 0) {
-                conversation
-                if inFront, navigator.besideShown {
-                    Divider()
-                    PageBeside().frame(minWidth: Layout.besideNarrowest, idealWidth: Layout.besideIdeal, maxWidth: Layout.besideWidest)
-                }
-            }
         } else {
-            conversation.inspector(isPresented: beside(when: inFront)) {
-                PageBeside().besideWidth()
-            }
+            conversation
         }
-    }
-
-    /// A temporary experiment (2026-11-30): unfolded, the inspector on a stack's first screen takes
-    /// that screen's bar buttons too (Kevin: "Where are any of the buttons for this chat???
-    /// Unfolded???"). Debug scenes launched with `-shell <way>` try other ways to put the page
-    /// beside. Release builds try none. Goes once it's found.
-    private static func tries(_ way: String) -> Bool {
-        #if DEBUG
-        UserDefaults.standard.string(forKey: "shell") == way
-        #else
-        false
-        #endif
     }
 
     /// Whether the page beside shows, where `here` holds; put away, it closes.
