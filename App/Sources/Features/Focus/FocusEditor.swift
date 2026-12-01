@@ -13,15 +13,11 @@ import FocusLayout
 struct FocusEditor: UIViewControllerRepresentable {
     @Environment(Library.self) private var library
     @Binding var showsControls: Bool
-    /// How much of the page lies outside the display's safe area at each edge: the page takes
-    /// the whole display, and what's drawn over it (`FocusScreen`'s controls) keeps clear.
-    @Binding var outside: EdgeInsets
 
     func makeUIViewController(context: Context) -> FocusViewController {
         let vc = FocusViewController(library: library)
         // Animated here so only the controls fade, not the whole page's layout.
         vc.onControlsChange = { shown in withAnimation(.easeInOut(duration: 0.25)) { showsControls = shown } }
-        vc.onOutsideChange = { outside = $0 }
         return vc
     }
     func updateUIViewController(_ vc: FocusViewController, context: Context) {
