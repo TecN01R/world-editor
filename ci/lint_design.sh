@@ -115,12 +115,15 @@ done < <(grep -rnE --include='*.swift' '\b(Library|Router|Companion|Swipe|AppMod
 # stock for the search", "I thought it was define 1 configuration and iOS handled everything"):
 # a plain `.searchable`, with no placement or behaviour of the app's own: not the field's place,
 # not a search button in a bar, not button-or-field. (Held to the bottom bar by the app, the
-# sidebar's search was nowhere unfolded.) Find in Page and Find in Conversation open iOS's find
-# bar and aren't searches of this kind.
+# sidebar's search was nowhere unfolded.) The one placement allowed says whose search it is, not
+# where it goes: the sidebar's, unfolded, is the sidebar's (`.sidebar`), or iOS lays it across the
+# window's foot, out from under the sidebar. Find in Page and Find in Conversation open iOS's
+# find bar and aren't searches of this kind.
 while IFS= read -r file; do
   while IFS= read -r hit; do
     [ -n "$hit" ] && { echo "error: $hit: search placed or shaped by the app, not by iOS"; failed=1; }
-  done < <(grep -nE '\.searchable\([^)]*placement:|DefaultToolbarItem\(kind: \.search|\.searchToolbarBehavior\(' "$file" | sed "s|^|$file:|" || true)
+  done < <(grep -nE '\.searchable\([^)]*placement:|DefaultToolbarItem\(kind: \.search|\.searchToolbarBehavior\(' "$file" \
+           | grep -vF 'placement: navigator.folded ? .automatic : .sidebar' | sed "s|^|$file:|" || true)
 done < <(find "$SOURCES" -name '*.swift' -not -path "$SOURCES/DesignSystem/*" -not -path "$SOURCES/Debug/*" | sort)
 
 # No file over LONGEST lines, but those listed in LENGTH_BASELINE, a list that only shrinks: a long

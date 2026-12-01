@@ -65,9 +65,10 @@ only once it's on Kevin's phone and checked, or he has answered it.
   is listed in `docs/stock-deviations.md` with why; a new one gets a line there and is
   named to Kevin when it ships.
 - Search is stock: a plain iOS search, which iOS places and shapes (button or field) for each
-  width (Kevin, 2026-12-01: "As always follow stock for the search", "I thought it was define 1
-  configuration and iOS handled everything"; before, 2026-11-30, the app held it to the bottom
-  bar, and unfolded it was nowhere). Find in Page is at a page's foot, in its trailing corner
+  width; the sidebar's, unfolded, is said to be the sidebar's (iOS's `.sidebar` placement), so its
+  field stays in the sidebar (Kevin, 2026-12-01: "As always follow stock for the search", "I
+  thought it was define 1 configuration and iOS handled everything"; before, 2026-11-30, the app
+  held it to the bottom bar, and unfolded it was nowhere). Find in Page is at a page's foot, in its trailing corner
   (Kevin, 2026-12-01: "Can we put search back in the bottom corner"); Find in Conversation is a
   button in its bar, beside Back ("Make it search as the other action"), since the conversation's
   foot is its message field. Both open iOS's find bar. `docs/design.md` (The shell), enforced by the

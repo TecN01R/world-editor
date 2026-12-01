@@ -68,12 +68,14 @@ struct Sidebar: View {
                       worldName: $worldName, worldError: $worldError)
         }
         // iOS's own search, the sidebar's, finding pages and conversations both (Kevin,
-        // 2026-11-30: "Shouldn't the search be in the sidebar"): iOS places it and chooses
-        // between its button and its field for each width. Held to the foot by the app, it was
-        // nowhere unfolded (Kevin, 2026-12-01: "Shouldn't search be here or always visible?",
-        // "As always follow stock for the search", "I thought it was define 1 configuration and
-        // iOS handled everything").
-        .searchable(text: $query, prompt: "Pages and Conversations")
+        // 2026-11-30: "Shouldn't the search be in the sidebar"). Unfolded it's said to be the
+        // sidebar's (iOS's `.sidebar` placement), so iOS keeps its field in the sidebar. Left to
+        // the automatic placement it was the window's search: laid across the foot of everything
+        // left of the page beside, it ran out from under the sidebar slid over it (Kevin's
+        // screenshots, 2026-12-01: "Is the search extending off the sidebar normal?", "You're
+        // kidding me that this is stock iOS 27 search behavior on the Duo"). Folded, where the
+        // sidebar is the whole screen, the automatic placement: iOS's button at the foot.
+        .searchable(text: $query, placement: navigator.folded ? .automatic : .sidebar, prompt: "Pages and Conversations")
         .toolbar {
             // New Conversation at the top, under the clock (Kevin, 2026-11-30: "Keep the search all
             // the way at the bottom with the new page button at the top below the system icons").
