@@ -24,6 +24,7 @@ extension View {
     /// What's beside, folded: the inspector's sheet, at full height (docs/design.md, The shell).
     func besideSheet() -> some View {
         presentationDetents([.large])
+            .presentationDragIndicator(.visible)   // iOS's grab handle, to pull it down (Kevin, 2026-11-30: "missing some chrome like drag and close")
     }
 
     /// How wide the page beside a conversation is, unfolded: half the display, as Claude's
@@ -36,8 +37,12 @@ extension View {
     /// The bar of what's beside: folded, where it's a sheet, across the sheet's top, as a sheet's
     /// is (in the Duo's column, the sheet covered it: render of 2026-11-30); unfolded, in the
     /// column beside it, as every bar is.
-    func besideBar(folded: Bool) -> some View {
-        toolbarVerticalBehavior(folded ? .disabled : .automatic)
+    @ViewBuilder func besideBar(folded: Bool) -> some View {
+        if folded {
+            sheetBar()   // a sheet's own bar, across its top, with Close and Expand
+        } else {
+            self
+        }
     }
 
     private func sheetBar() -> some View {
