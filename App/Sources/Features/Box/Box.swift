@@ -61,7 +61,7 @@ struct Box: View {
             Text(unreadable ?? "")
         }
         .readingColumn()   // under the conversation's column
-        .padding(.vertical, Spacing.inset)
+        .atBarFoot(height: height + 2 * Spacing.tight)   // level with iOS's search button beside it
     }
 
     /// The model is on the phone.
