@@ -1,7 +1,6 @@
 import CoreSpotlight
 import SwiftUI
 import WidgetKit   // NSUserActivityTypeLiveActivity
-import DesignTokens
 import WriterCore
 
 /// The whole app (docs/design.md, The shell), as the Claude and ChatGPT apps are on the Duo, in
@@ -69,12 +68,10 @@ struct AppShell: View {
         .onChange(of: navigator.sidebarInFront, initial: true) { _, inFront in compactColumn = inFront ? .sidebar : .detail }
         .onChange(of: compactColumn) { _, column in navigator.sidebarInFront = column == .sidebar }
         .onChange(of: width, initial: true) { _, width in navigator.folded = width == .compact }
-        // Unfolded, the sidebar steps out of the way while something is beside, as Claude's
-        // does for an artifact, and comes back when it goes.
-        .onChange(of: navigator.besideShown) { _, shown in
-            guard width == .regular else { return }
-            withAnimation(.smooth(duration: Motion.standard)) { columns = shown ? .detailOnly : .automatic }
-        }
+        // The columns are iOS's to lay out around the page beside: the app hid the sidebar as
+        // the inspector opened and brought it back as it closed, in the same moment, and the
+        // split view then showed the inspector again of its own accord, empty (Kevin's
+        // screenshots, 2026-12-01, both with the sidebar hidden or slid over).
         // Focus mode takes the whole display, over everything.
         .fullScreenCover(isPresented: $navigator.focus) {
             FocusScreen()
