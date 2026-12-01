@@ -141,7 +141,7 @@ struct PageScreen: View {
             Button("History", systemImage: Symbols.changes) { showingHistory = true }
         }
         ToolbarItemGroup(placement: .secondaryAction) {
-            Button("Delete Page", systemImage: Symbols.delete, role: .destructive) { deleting = true }
+            Button("Delete Page\u{2026}", systemImage: Symbols.delete, role: .destructive) { deleting = true }   // asks first (its alert), as every Delete… here does
         }
         findAtFoot
     }
