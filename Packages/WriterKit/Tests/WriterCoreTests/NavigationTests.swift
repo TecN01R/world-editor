@@ -36,14 +36,14 @@ final class NavigationTests: XCTestCase {
         XCTAssertEqual(nav.conversation, talk)
     }
 
-    /// Folded, nothing stays beside: a page opened from a conversation takes its place, and a
-    /// page's own conversation is left alone, Back returning to the page.
-    func testFoldingLeavesNothingBeside() {
+    /// Folded, a page opened from a conversation stays, to cover it as Claude's artifact does,
+    /// and a page's own conversation is left alone, Back returning to the page.
+    func testFolding() {
         var chat = Navigation(space: .conversation(talk))
         chat.openBeside(page: mara)
         chat.fold()
-        XCTAssertNil(chat.beside)
-        XCTAssertEqual(chat.path, [.page(mara)])
+        XCTAssertEqual(chat.beside, .pages([mara]))
+        XCTAssertEqual(chat.path, [])
 
         var pages = Navigation(space: .pages)
         pages.push(.page(tamsin))
@@ -55,7 +55,8 @@ final class NavigationTests: XCTestCase {
         var talking = pages
         talking.openBeside(page: corwen)   // a name in the page's conversation
         talking.fold()
-        XCTAssertEqual(talking.path, [.page(tamsin), .talk(about: tamsin), .page(corwen)])
+        XCTAssertEqual(talking.beside, .pages([corwen]))
+        XCTAssertEqual(talking.path, [.page(tamsin), .talk(about: tamsin)])
 
         var nothing = Navigation(space: .pages)
         nothing.fold()

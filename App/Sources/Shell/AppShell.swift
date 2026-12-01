@@ -9,8 +9,8 @@ import WriterCore
 /// sidebar beside what's open (a conversation, Pages or Connections, with the screens pushed over
 /// it: a page, a page's own conversation); beside a conversation, in the inspector, the page it
 /// opened, as Claude opens an artifact beside its chat. Folded, iOS makes the split view one stack,
-/// the sidebar a screen of its own, and a page opened from a conversation is pushed over it, as
-/// Claude's artifact takes the display folded (`Navigation.fold`). iOS owns the split view's layout: the app writes only its two
+/// the sidebar a screen of its own, and a page opened from a conversation covers it, as Claude's
+/// artifact takes the display folded. iOS owns the split view's layout: the app writes only its two
 /// bindings, never a column's width (the 2026-11-24 rotation crash came from writing both).
 struct AppShell: View {
     @Environment(Library.self) private var library
@@ -181,14 +181,27 @@ struct AppShell: View {
         }
     }
 
-    /// `conversation` with the page beside it, in the inspector, while it's the screen in front.
-    /// Unfolded only: folded, the page is pushed instead (`Navigation.fold`; Kevin, 2026-11-30, of
-    /// the inspector's sheet: "sheet chrome still not visible and lacking margins. Here's how an
-    /// artifact opens in Claude, consuming the screen with buttons like close on the side").
+    /// `conversation` with the page beside it while it's the screen in front: unfolded in the
+    /// inspector, a column beside it; folded over the whole display, its buttons in the Duo's side
+    /// column, as Claude's artifact (Kevin, 2026-11-30: "Here's how an artifact opens in Claude,
+    /// consuming the screen with buttons like close on the side"; "Tapping on links in the
+    /// conversation no longer opens the page like Artifacts in Claude"). Only the cover has a
+    /// navigation stack of its own, for its bar: iOS keeps the inspector's content alive while it's
+    /// hidden, so a stack in it sat in the split view's column all along and crashed SwiftUI
+    /// whenever a page or conversation opened; a cover is made only while it shows, in a
+    /// presentation of its own.
     private func withBeside(_ conversation: some View, when inFront: Bool) -> some View {
-        conversation.inspector(isPresented: Binding { inFront && width == .regular && navigator.besideShown }
-                               set: { if !$0 { navigator.closeBeside() } }) {
-            PageBeside().besideWidth()
-        }
+        conversation
+            .inspector(isPresented: beside(when: inFront && width == .regular)) {
+                PageBeside().besideWidth()
+            }
+            .fullScreenCover(isPresented: beside(when: inFront && width == .compact)) {
+                NavigationStack { PageBeside() }
+            }
+    }
+
+    /// Whether the page beside shows, where `here` holds; put away, it closes.
+    private func beside(when here: Bool) -> Binding<Bool> {
+        Binding { here && navigator.besideShown } set: { if !$0 { navigator.closeBeside() } }
     }
 }

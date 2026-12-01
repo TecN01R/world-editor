@@ -121,12 +121,11 @@ public struct Navigation: Codable, Equatable, Sendable {
         beside = .pages([page])
     }
 
-    /// Folded, there's no room beside a conversation: the page beside a page's own conversation
-    /// goes, leaving the conversation he asked for; any other takes the conversation's place, as
-    /// Expand puts it, Back returning to the conversation.
+    /// Folded, what's beside a conversation covers it: the page beside a page's own conversation
+    /// goes, leaving the conversation he asked for; a page opened from a conversation stays, over
+    /// it, as Claude's artifact does.
     public mutating func fold() {
-        guard let page = pageBeside else { return }
-        if talkingAbout == page { beside = nil } else { expand() }
+        if let page = pageBeside, talkingAbout == page { beside = nil }
     }
 
     public mutating func closeBeside() {
