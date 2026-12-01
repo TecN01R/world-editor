@@ -61,12 +61,6 @@ struct Sidebar: View {
         .renameAlert("Rename Conversation", presenting: $renaming, name: $newName) { talk, name in
             companion.renameWorldConversation(talk.page, to: name, in: library)
         }
-        .confirmationDialog("Delete this conversation?", isPresented: Binding { deleting != nil } set: { if !$0 { deleting = nil } },
-                            titleVisibility: .visible, presenting: deleting) { talk in
-            Button("Delete Conversation", role: .destructive) { delete(talk) }
-        } message: { _ in
-            Text("What it put into your pages stays in them.")
-        }
     }
 
     /// A conversation: the name he gave it, or else his first words; when it was last added to.
@@ -90,6 +84,13 @@ struct Sidebar: View {
                 renaming = talk
             }
             Button("Delete\u{2026}", systemImage: Symbols.delete, role: .destructive) { deleting = talk }
+        }
+        // On its row, so iOS's dialog comes from the conversation being deleted.
+        .confirmationDialog("Delete this conversation?", isPresented: Binding { deleting?.page == talk.page } set: { if !$0 { deleting = nil } },
+                            titleVisibility: .visible) {
+            Button("Delete Conversation", role: .destructive) { delete(talk) }
+        } message: {
+            Text("What it put into your pages stays in them.")
         }
     }
 

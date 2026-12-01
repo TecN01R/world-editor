@@ -43,8 +43,11 @@ struct WorldDialogs: ViewModifier {
             guard !name.isEmpty else { return }
             do { try library.renameWorld(library.world.id, to: name) } catch { worldError = "It couldn\u{2019}t be renamed: \(error.localizedDescription)" }
         }
-        .confirmationDialog("Delete \u{201C}\(library.world.name)\u{201D}?", isPresented: $deletingWorld, titleVisibility: .visible) {
+        // An alert, centred: it's asked from the title's menu, which has closed, so there's no
+        // control left for a dialog to come from.
+        .alert("Delete \u{201C}\(library.world.name)\u{201D}?", isPresented: $deletingWorld) {
             Button("Delete World", role: .destructive) { library.deleteWorld(library.world.id) }
+            Button("Cancel", role: .cancel) {}
         } message: {
             let count = library.pageCount(inWorld: library.world.id)
             Text(count == 0 ? "It has no pages. This can\u{2019}t be undone."

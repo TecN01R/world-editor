@@ -53,16 +53,6 @@ struct PagesSpace: View {
             let name = typed.trimmingCharacters(in: .whitespaces)
             if !name.isEmpty { library.renameType(kind.id, to: name) }
         }
-        .confirmationDialog("Delete \u{201C}\(deleting?.name ?? "")\u{201D}?",
-                            isPresented: Binding { deleting != nil } set: { if !$0 { deleting = nil } },
-                            titleVisibility: .visible, presenting: deleting) { kind in
-            Button("Delete Type", role: .destructive) {
-                navigator.kind = nil
-                library.deleteType(kind.id)
-            }
-        } message: { kind in
-            Text(Self.deletingTypeMessage(pages: library.pageCount(ofType: kind.id)))
-        }
         .sheet(item: $editingFields) { TypeFieldsSheet(type: $0.id) }
         .renameAlert("Rename Page", presenting: $renamingPage, name: $pageName, field: "Title") { page, title in
             library.rename(page: page.id, to: title)
@@ -86,6 +76,17 @@ struct PagesSpace: View {
                         // "there's no way to manage types anymore?").
                         tab(Self.plural(kind.name), kind: kind.id)
                             .contextMenu { kindOptions(kind) }
+                            // On its tab, so iOS's dialog comes from the kind being deleted.
+                            .confirmationDialog("Delete \u{201C}\(kind.name)\u{201D}?",
+                                                isPresented: Binding { deleting?.id == kind.id } set: { if !$0 { deleting = nil } },
+                                                titleVisibility: .visible) {
+                                Button("Delete Type", role: .destructive) {
+                                    navigator.kind = nil
+                                    library.deleteType(kind.id)
+                                }
+                            } message: {
+                                Text(Self.deletingTypeMessage(pages: library.pageCount(ofType: kind.id)))
+                            }
                     }
                 }
                 .padding(.horizontal, Spacing.margin)

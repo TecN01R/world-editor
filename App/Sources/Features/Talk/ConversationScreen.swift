@@ -54,13 +54,6 @@ struct ConversationScreen: View {
             .onChange(of: navigator.navigation.pageBeside, initial: true) { _, page in
                 if about.isWorld { companion.inView = page }
             }
-            .confirmationDialog("Start this page\u{2019}s conversation again?", isPresented: $clearing, titleVisibility: .visible) {
-                Button("New Conversation", role: .destructive) {
-                    if case .page(let page) = about { companion.resetConversation(about: page, in: library) }
-                }
-            } message: {
-                Text("What it put into the page stays in it.")
-            }
     }
 
     /// The messages where what's looked for is said, his or the companion's, oldest first.
@@ -99,6 +92,15 @@ struct ConversationScreen: View {
             ToolbarItem(placement: .primaryAction) {
                 Button("New Conversation", systemImage: Symbols.newConversation) { clearing = true }
                     .disabled(companion.conversation.turns.isEmpty)
+                    // On the button, so iOS's dialog comes from it (Kevin, 2026-11-30, of it
+                    // pointing at the field: "This placement makes no sense").
+                    .confirmationDialog("Start this page\u{2019}s conversation again?", isPresented: $clearing, titleVisibility: .visible) {
+                        Button("New Conversation", role: .destructive) {
+                            if case .page(let page) = about { companion.resetConversation(about: page, in: library) }
+                        }
+                    } message: {
+                        Text("What it put into the page stays in it.")
+                    }
             }
         } else {
             ToolbarItem(placement: .primaryAction) {
