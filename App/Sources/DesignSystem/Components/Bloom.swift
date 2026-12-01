@@ -14,10 +14,12 @@ import DesignTokens
     private var letters: [UILabel]
 
     /// How long a letter takes to swell; it then settles on iOS's bouncy spring.
-    private static let swell = Motion.standard
-    /// How long after a letter the next begins (a little slower than first tried: Kevin,
-    /// 2026-11-30, "It's a little fast the letter by letter").
-    private static let step = Motion.quick / 2
+    private static let swell = Motion.quick
+    /// How long after a letter the next begins: between the first try and the second (Kevin,
+    /// 2026-11-30: "It's a little fast the letter by letter", then "Slightly faster").
+    private static let step = Motion.quick * 0.4
+    /// How long a letter's settling spring runs.
+    private static let settle = Motion.standard * 1.5
     /// How large a letter swells.
     private static let largest: CGFloat = 1.6
 
@@ -53,12 +55,12 @@ import DesignTokens
             UIView.animate(withDuration: swell, delay: Double(i) * step, options: [.curveEaseOut]) {
                 letter.transform = CGAffineTransform(scaleX: largest, y: largest)
             } completion: { _ in
-                UIView.animate(springDuration: Motion.arrival, bounce: 0.3) {   // iOS's bouncy spring
+                UIView.animate(springDuration: settle, bounce: 0.3) {   // iOS's bouncy spring
                     letter.transform = .identity
                 }
             }
         }
-        DispatchQueue.main.asyncAfter(deadline: .now() + Double(letters.count) * step + swell + Motion.arrival) { [weak bloom] in
+        DispatchQueue.main.asyncAfter(deadline: .now() + Double(letters.count) * step + swell + settle) { [weak bloom] in
             guard let bloom, !bloom.letters.isEmpty else { return }   // stopped meanwhile
             bloom.stop()
             ended()
