@@ -33,6 +33,8 @@ final class Navigator {
     var revealing: UUID?
     /// Folded, the sidebar is in front (the split view's own compact column).
     var sidebarInFront = false
+    /// The Duo is folded: what's beside a conversation takes the whole display (set by `AppShell`).
+    var folded = false
     /// A message the search found, to be brought into view and marked once its conversation
     /// opens (Kevin, 2026-11-30: "Jump to message?").
     var revealingMessage: UUID?
@@ -106,7 +108,7 @@ final class Navigator {
     }
 
     /// Opens a conversation the search found, at the message it was found in: one of the world's,
-    /// or a page's own (`page`), pushed over its page with the page beside it.
+    /// or a page's own (`page`), pushed over its page (`talk(about:)`).
     func open(conversation id: UUID, ofPage page: UUID?, at message: UUID?) {
         let already = page == nil ? navigation.conversation == id : navigation.talkingAbout == page
         revealingMessage = message
@@ -156,10 +158,12 @@ final class Navigator {
     /// The page beside the conversation, in the conversation's place.
     func expand() { navigation.expand() }
 
-    /// The page's own conversation, pushed, with the page beside it.
+    /// The page's own conversation, pushed, with the page beside it. Folded, where the page
+    /// would cover the conversation he asked for, the conversation alone; Back is the page.
     func talk(about page: UUID) {
         editing = nil
         navigation.talk(about: page)
+        if folded { navigation.closeBeside() }
     }
 
     func closeBeside() {

@@ -50,6 +50,7 @@ struct AppShell: View {
         .navigationSplitViewStyle(.balanced)
         .onChange(of: navigator.sidebarInFront, initial: true) { _, inFront in compactColumn = inFront ? .sidebar : .detail }
         .onChange(of: compactColumn) { _, column in navigator.sidebarInFront = column == .sidebar }
+        .onChange(of: width, initial: true) { _, width in navigator.folded = width == .compact }
         // Unfolded, the sidebar steps out of the way while something is beside, as Claude's
         // does for an artifact, and comes back when it goes.
         .onChange(of: navigator.besideShown) { _, shown in
