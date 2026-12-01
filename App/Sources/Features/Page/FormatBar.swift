@@ -5,7 +5,9 @@ import WriterCore
 
 /// The bar above the keyboard while a page's writing is typed in (docs/design.md, The field):
 /// Bold, Italic, bulleted and numbered list, plus Open while the caret is in a link, and
-/// nothing else, as Notes' bar over its keyboard. Focus and Done are in iOS's bar with the
+/// nothing else, as Notes' bar over its keyboard; like Notes', one capsule across the whole
+/// width, its buttons spread evenly along it (Kevin's screenshot of Notes, 2026-12-01: "Notes
+/// format bar"; ours had been a short capsule at the left). Focus and Done are in iOS's bar with the
 /// page's other buttons (Kevin, 2026-12-01, asked how he'd reorganize them there: "Yes"). iOS's
 /// own toolbar, in its Liquid Glass (Kevin, 2026-11-30: "should go back to stock Liquid Glass as
 /// should everything else that's custom"); it was a capsule of the app's own drawing.
@@ -56,9 +58,25 @@ final class FormatBar: UIView {
         return item
     }
 
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        spread()
+    }
+
+    /// The formatting buttons given equal shares of the bar's width, so iOS draws them in one
+    /// capsule across it (items side by side share one glass shape). With Open shown, each
+    /// takes its own width, Open's name being of any length.
+    private func spread() {
+        let margins = toolbar.directionalLayoutMargins
+        let room = bounds.width - margins.leading - margins.trailing - Spacing.inset * 2   // the capsule's own ends
+        let share = extra == nil && room > 0 ? (room / CGFloat(formatting.count)).rounded(.down) : 0
+        for item in formatting where item.width != share { item.width = share }
+    }
+
     /// Shows what the bar offers now: the formatting, with Open after it.
     private func arrange() {
         toolbar.setItems(formatting + (extra.map { [$0] } ?? []) + [.flexibleSpace()], animated: false)
+        setNeedsLayout()
     }
 
     /// The extra button beside formatting, so the bar's only rebuilt when it changes.
