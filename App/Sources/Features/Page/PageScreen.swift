@@ -123,13 +123,14 @@ struct PageScreen: View {
         }
     }
 
-    /// Its own buttons in the column rather than a More menu (Kevin, 2026-11-30: "Unnecessary
-    /// number of buttons collapsed into the ... menu"): its conversation alone under Back, then
-    /// History and More together (Kevin, 2026-12-01: "separate out the conversation to be by
-    /// itself right below the back, and then the other two actions below that joined
-    /// together"), More holding Delete Page, a step away ("it's dangerous to keep it here as a
-    /// main option"); and Find at the foot. No Edit: a tap on the page edits it where he tapped,
-    /// as Notes does, and VoiceOver has Edit as the page's action.
+    /// Its own buttons in the column, no More menu (Kevin, 2026-11-30: "Unnecessary number of
+    /// buttons collapsed into the ... menu"): its conversation alone under Back, then History and
+    /// Delete Page together (Kevin, 2026-12-01: "separate out the conversation to be by itself
+    /// right below the back, and then the other two actions below that joined together"; then,
+    /// of Delete alone in a More menu: "Delete is still a menu item? Why?"). Delete asks first
+    /// (its alert), which is what keeps it from being "dangerous to keep it here as a main
+    /// option" (2026-11-30). Find is at the foot. No Edit: a tap on the page edits it where he
+    /// tapped, as Notes does, and VoiceOver has Edit as the page's action.
     @ToolbarContentBuilder private var readBar: some ToolbarContent {
         if navigator.navigation.talkingAbout != page {
             ToolbarItem(placement: .primaryAction) {
@@ -140,8 +141,8 @@ struct PageScreen: View {
         ToolbarItem(placement: .primaryAction) {
             Button("History", systemImage: Symbols.changes) { showingHistory = true }
         }
-        ToolbarItemGroup(placement: .secondaryAction) {
-            Button("Delete Page\u{2026}", systemImage: Symbols.delete, role: .destructive) { deleting = true }   // asks first (its alert), as every Delete… here does
+        ToolbarItem(placement: .primaryAction) {
+            Button("Delete Page", systemImage: Symbols.delete, role: .destructive) { deleting = true }
         }
         findAtFoot
     }
