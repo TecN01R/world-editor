@@ -47,9 +47,10 @@ struct Sidebar: View {
         .searchable(text: $query, prompt: "Pages and Conversations")
         .searchToolbarBehavior(.minimize)
         .toolbar {
-            DefaultToolbarItem(kind: .search, placement: .bottomBar)
-            ToolbarSpacer(.flexible, placement: .bottomBar)
-            ToolbarItem(placement: .bottomBar) {
+            DefaultToolbarItem(kind: .search, placement: .bottomBar)   // search alone at the foot
+            // New Conversation at the top, under the clock (Kevin, 2026-11-30: "Keep the search all
+            // the way at the bottom with the new page button at the top below the system icons").
+            ToolbarItem(placement: .primaryAction) {
                 Button("New Conversation", systemImage: Symbols.newConversation) {
                     navigator.open(.conversation(UUID()))
                 }
