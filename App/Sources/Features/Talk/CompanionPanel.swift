@@ -299,6 +299,7 @@ struct CompanionPanel: View {
         case .waiting, .reading:
             Text("Adding to your pages\u{2026}")
                 .role(.note)
+                .shimmering()   // under way, as Claude's "Running"
                 .frame(maxWidth: .infinity, alignment: .leading)
         case .none, .nothing: EmptyView()
         }
@@ -389,7 +390,7 @@ struct CompanionPanel: View {
             if partialReply == nil, partialReasoning == nil {   // then its thoughts and words appear in the conversation
                 ContentUnavailableView {
                     Label {
-                        Text("Thinking")
+                        Text("Thinking").shimmering()
                     } icon: {
                         Image(systemName: Symbols.working).symbolEffect(.variableColor.iterative, options: .repeating)
                     }
@@ -456,6 +457,7 @@ struct CompanionPanel: View {
         } label: {
             note(Text(done ? "Thought" : "Thinking…"), systemImage: Symbols.thought)
                 .symbolEffect(.pulse, options: .repeating, isActive: !done)
+                .shimmering(!done)
         }
     }
 
