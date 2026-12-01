@@ -88,11 +88,11 @@ struct PageScreen: View {
                 Button("Talk About This Page", systemImage: Symbols.talk) { navigator.talk(about: page) }
             }
         }
-        // Each its own button, not folded into a More menu: the column has room for them all
-        // (Kevin, 2026-11-30: "Unnecessary number of buttons collapsed into the ... menu"). No
-        // Edit: a tap on the page edits it where he tapped, as Notes does, and VoiceOver has Edit
-        // as the page's action (Kevin: "Can't we enter edit mode if we tap something").
-        ToolbarItem(placement: .primaryAction) {
+        // Its own buttons in the column rather than a More menu (Kevin, 2026-11-30: "Unnecessary
+        // number of buttons collapsed into the ... menu"), all but Delete Page, which is in More,
+        // a step away ("it's dangerous to keep it here as a main option"). No Edit: a tap on the
+        // page edits it where he tapped, as Notes does, and VoiceOver has Edit as the page's action.
+        ToolbarItemGroup(placement: .secondaryAction) {
             Button("Delete Page", systemImage: Symbols.delete, role: .destructive) { deleting = true }
         }
         // At the foot, as search is on every screen (docs/design.md, Search at the foot).
