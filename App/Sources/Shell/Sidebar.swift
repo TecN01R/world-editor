@@ -39,10 +39,12 @@ struct Sidebar: View {
             WorldMenu(renamingWorld: $renamingWorld, deletingWorld: $deletingWorld,
                       worldName: $worldName, worldError: $worldError)
         }
-        // iOS's own search field, in the sidebar, as Notes and Mail have it (Kevin, 2026-11-30:
-        // "Shouldn't the search be in the sidebar like wtf this is basic iOS stuff"). It finds
-        // pages and conversations both.
+        // iOS's own search, the sidebar's (Kevin, 2026-11-30: "Shouldn't the search be in the
+        // sidebar"), as iOS 26's button that opens the field (later the same day: "I'd still
+        // prefer a search be a native search button that expands to show the search bar"). It
+        // finds pages and conversations both.
         .searchable(text: $query, placement: .sidebar, prompt: "Pages and Conversations")
+        .searchToolbarBehavior(.minimize)
         .toolbar {
             ToolbarItem(placement: .bottomBar) {
                 Button("New Conversation", systemImage: Symbols.newConversation) {
