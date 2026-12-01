@@ -72,3 +72,13 @@ sheet-instructions   | full | closed open | default                | -scene shee
 sheet-type-fields    | full | closed open | default                | -scene sheet-type-fields
 sheet-field          | full | closed open | default                | -scene sheet-field
 sheet-field-timeline | full | closed open | default                | -scene sheet-field-timeline
+# A temporary experiment (2026-11-30, `AppShell.tries`): unfolded, the page beside a conversation
+# put there in other ways than an inspector on the screen. Goes once it's found.
+outside-talk         | core | open        | default                | -scene talk-long -shell outside
+outside-beside       | core | open        | default                | -scene page-beside -shell outside
+outside-pages        | core | open        | default                | -scene world -shell outside
+outside-page-talk    | core | open        | default                | -scene page-talk -shell outside
+row-talk             | core | open        | default                | -scene talk-long -shell row
+row-beside           | core | open        | default                | -scene page-beside -shell row
+row-pages            | core | open        | default                | -scene world -shell row
+row-page-talk        | core | open        | default                | -scene page-talk -shell row

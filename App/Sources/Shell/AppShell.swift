@@ -48,6 +48,10 @@ struct AppShell: View {
             .id(navigator.space)
         }
         .navigationSplitViewStyle(.balanced)
+        // (Trial, 2026-11-30: the inspector on the split view itself, not on a screen in it.)
+        .inspector(isPresented: beside(when: Self.tries("outside") && width == .regular)) {
+            NavigationStack { PageBeside() }.besideWidth()
+        }
         .onChange(of: navigator.sidebarInFront, initial: true) { _, inFront in compactColumn = inFront ? .sidebar : .detail }
         .onChange(of: compactColumn) { _, column in navigator.sidebarInFront = column == .sidebar }
         .onChange(of: width, initial: true) { _, width in navigator.folded = width == .compact }
@@ -199,11 +203,34 @@ struct AppShell: View {
             conversation.fullScreenCover(isPresented: beside(when: inFront)) {
                 NavigationStack { PageBeside() }
             }
+        } else if Self.tries("outside") {
+            conversation
+        } else if Self.tries("row") {
+            // (Trial: the page in a row with the conversation, no inspector.)
+            HStack(spacing: 0) {
+                conversation
+                if inFront, navigator.besideShown {
+                    Divider()
+                    PageBeside().frame(minWidth: Layout.besideNarrowest, idealWidth: Layout.besideIdeal, maxWidth: Layout.besideWidest)
+                }
+            }
         } else {
             conversation.inspector(isPresented: beside(when: inFront)) {
                 PageBeside().besideWidth()
             }
         }
+    }
+
+    /// A temporary experiment (2026-11-30): unfolded, the inspector on a stack's first screen takes
+    /// that screen's bar buttons too (Kevin: "Where are any of the buttons for this chat???
+    /// Unfolded???"). Debug scenes launched with `-shell <way>` try other ways to put the page
+    /// beside. Release builds try none. Goes once it's found.
+    private static func tries(_ way: String) -> Bool {
+        #if DEBUG
+        UserDefaults.standard.string(forKey: "shell") == way
+        #else
+        false
+        #endif
     }
 
     /// Whether the page beside shows, where `here` holds; put away, it closes.
