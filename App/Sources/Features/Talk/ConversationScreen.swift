@@ -88,11 +88,14 @@ struct ConversationScreen: View {
 
     @ToolbarContentBuilder private var bar: some ToolbarContent {
         // Find in the foot's trailing corner, as a page's is (Kevin, 2026-12-01: "Search can't be
-        // at the bottom here?"; docs/design.md, The shell).
-        ToolbarSpacer(.flexible, placement: .bottomBar)
-        ToolbarItem(placement: .bottomBar) {
-            Button("Find in Conversation", systemImage: Symbols.find) { finding = true }
-                .disabled(companion.conversation.turns.isEmpty)
+        // at the bottom here?"; docs/design.md, The shell). Not while a page is beside it unfolded:
+        // the page's own Find is in that corner, and the two were side by side (CI's render).
+        if navigator.folded || !navigator.besideShown {
+            ToolbarSpacer(.flexible, placement: .bottomBar)
+            ToolbarItem(placement: .bottomBar) {
+                Button("Find in Conversation", systemImage: Symbols.find) { finding = true }
+                    .disabled(companion.conversation.turns.isEmpty)
+            }
         }
         // No New Conversation in a conversation (Kevin, 2026-12-01: "I don't want or need a new
         // conversation button from within an existing one"): a new one of the world's is the

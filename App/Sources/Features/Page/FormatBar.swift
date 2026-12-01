@@ -24,17 +24,27 @@ final class FormatBar: UIView {
     }
 
     private let toolbar = UIToolbar()
-    /// Bold, Italic and the two lists, each shown chosen while the caret's text is so.
-    private var formatting: [UIBarButtonItem] = []
+    /// Bold, Italic and the two lists, each shown chosen while the caret's text is so: one row,
+    /// held by one bar item, so iOS draws one capsule around them, as wide as the bar is given
+    /// (`rowWidth`). As four bar items given equal widths, iOS kept them a short capsule at the
+    /// left (CI's render, 2026-12-01).
+    private let row = UIStackView()
+    private var formatting: [UIButton] = []
+    private lazy var rowItem = UIBarButtonItem(customView: row)
+    private lazy var rowWidth = row.widthAnchor.constraint(equalToConstant: natural)
     /// Open, while the caret is in a link.
     private var extra: UIBarButtonItem?
 
     init(onAction: @escaping (Action) -> Void) {
         super.init(frame: CGRect(x: 0, y: 0, width: 320, height: Sizing.minimumTarget))
-        formatting = [Self.item("bold", "Bold") { onAction(.style(.bold)) },
-                      Self.item("italic", "Italic") { onAction(.style(.italic)) },
-                      Self.item("list.bullet", "Bulleted List") { onAction(.list(.bullet)) },
-                      Self.item("list.number", "Numbered List") { onAction(.list(.numbered)) }]
+        formatting = [Self.button("bold", "Bold") { onAction(.style(.bold)) },
+                      Self.button("italic", "Italic") { onAction(.style(.italic)) },
+                      Self.button("list.bullet", "Bulleted List") { onAction(.list(.bullet)) },
+                      Self.button("list.number", "Numbered List") { onAction(.list(.numbered)) }]
+        row.axis = .horizontal
+        row.distribution = .fillEqually
+        formatting.forEach(row.addArrangedSubview)
+        NSLayoutConstraint.activate([rowWidth, row.heightAnchor.constraint(equalToConstant: Sizing.minimumTarget)])
         toolbar.translatesAutoresizingMaskIntoConstraints = false
         addSubview(toolbar)
         NSLayoutConstraint.activate([
@@ -52,30 +62,34 @@ final class FormatBar: UIView {
         CGSize(width: UIView.noIntrinsicMetric, height: toolbar.sizeThatFits(CGSize(width: bounds.width, height: .greatestFiniteMagnitude)).height)
     }
 
-    private static func item(_ symbol: String, _ label: String, action: @escaping () -> Void) -> UIBarButtonItem {
-        let item = UIBarButtonItem(image: UIImage(systemName: symbol), primaryAction: UIAction { _ in action() })
-        item.accessibilityLabel = label
-        return item
+    /// One of the formatting buttons: chosen, its symbol in the accent, as a chosen bar
+    /// button's is.
+    private static func button(_ symbol: String, _ label: String, action: @escaping () -> Void) -> UIButton {
+        let button = UIButton(configuration: .plain(), primaryAction: UIAction { _ in action() })
+        button.configuration?.image = UIImage(systemName: symbol)
+        button.accessibilityLabel = label
+        button.configurationUpdateHandler = { button in
+            button.configuration?.baseForegroundColor = button.isSelected ? Ink.emphasis : Ink.ink
+        }
+        return button
     }
 
+    /// The four at their least: a touch target each.
+    private var natural: CGFloat { CGFloat(formatting.count) * Sizing.minimumTarget }
+
+    /// The row across the whole bar, as Notes' is; with Open beside it, at its least, Open's
+    /// name being of any length.
     override func layoutSubviews() {
         super.layoutSubviews()
-        spread()
-    }
-
-    /// The formatting buttons given equal shares of the bar's width, so iOS draws them in one
-    /// capsule across it (items side by side share one glass shape). With Open shown, each
-    /// takes its own width, Open's name being of any length.
-    private func spread() {
         let margins = toolbar.directionalLayoutMargins
         let room = bounds.width - margins.leading - margins.trailing - Spacing.inset * 2   // the capsule's own ends
-        let share = extra == nil && room > 0 ? (room / CGFloat(formatting.count)).rounded(.down) : 0
-        for item in formatting where item.width != share { item.width = share }
+        let wanted = extra == nil ? max(room, natural) : natural
+        if rowWidth.constant != wanted { rowWidth.constant = wanted }
     }
 
     /// Shows what the bar offers now: the formatting, with Open after it.
     private func arrange() {
-        toolbar.setItems(formatting + (extra.map { [$0] } ?? []) + [.flexibleSpace()], animated: false)
+        toolbar.setItems([rowItem] + (extra.map { [$0] } ?? []) + [.flexibleSpace()], animated: false)
         setNeedsLayout()
     }
 
@@ -84,7 +98,7 @@ final class FormatBar: UIView {
 
     /// Formatting, plus a button to open the link at the caret.
     func update(bold: Bool, italic: Bool, kind: ParagraphKind, open: OpenButton?) {
-        for (item, on) in zip(formatting, [bold, italic, kind == .bullet, kind == .numbered]) { item.isSelected = on }
+        for (button, on) in zip(formatting, [bold, italic, kind == .bullet, kind == .numbered]) { button.isSelected = on }
         let key = open.map { "\($0.name) \($0.page)" }
         guard key != shownExtra else { return }
         shownExtra = key
