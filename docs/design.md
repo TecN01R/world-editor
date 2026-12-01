@@ -139,7 +139,7 @@ One row at the foot of a conversation. It never moves, and it is never covered: 
 | A conversation's bar | Back; Find in Conversation (Kevin, 2026-12-01: "Make it search as the other action"), each button its own island ("Can't they be discrete islands per function"); More: Look Things Up, Changes, Instructions…, Share Conversation. No New Conversation, which is the sidebar's (Kevin, 2026-12-01: "I don't want or need a new conversation button from within an existing one") |
 | Pages | the kinds' tabs (held: the kind's options); +: New Page; More: the chosen kind's options; a card held: Rename…, Delete… |
 | A page | Back; its conversation, alone; History and Delete Page (asking first) together; Find in Page at the foot's trailing corner; beside a conversation, only read: Close, Edit, and Find in Page at the foot; his words themselves (tap to edit; names to follow) |
-| A page's conversation | Back; Find in Conversation; Reset Conversation, asking first ("and reset conversation in a pages"); no More |
+| A page's conversation | Back; Find in Conversation; Reset Conversation, asking first in iOS's dialog grown from the button ("and reset conversation in a pages"; "Can't this be one of those dynamic Liquid Glass button dialogs"); no More |
 | Editing a page | Bold, Italic, lists in the bar over the keyboard (while the writing has it); Back, Focus (while the writing has the keyboard) and Done in the page's bar, and nothing else until he's done. The kind's line is a menu: the page's type, Add Field, the type's fields |
 | Focus mode | Exit Focus and Done, in iOS's bar (on the Duo, its side column under the clock, as every screen's buttons are), shown on entering and on a tap, then going (docs/focus-mode.md) |
 | What his words did | Undo |

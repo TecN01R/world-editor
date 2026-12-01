@@ -44,15 +44,6 @@ struct ConversationScreen: View {
                 if navigator.editing == nil, !navigator.focus, !finding { Box(about: about) }
             }
             .toolbar { bar }
-            // iOS's centred alert: it's asked from a menu, gone once tapped.
-            .alert("Reset this page\u{2019}s conversation?", isPresented: $clearing) {
-                Button("Reset", role: .destructive) {
-                    if case .page(let page) = about { companion.resetConversation(about: page, in: library) }
-                }
-                Button("Cancel", role: .cancel) {}
-            } message: {
-                Text("What it put into the page stays in it.")
-            }
             .nameForBack(name)   // for iOS's list of the screens behind when Back is held
             // Find in Conversation: iOS's find bar, each match jumped to and marked, as the
             // sidebar's search opens a message (`Navigator.revealingMessage`).
@@ -114,6 +105,15 @@ struct ConversationScreen: View {
             ToolbarItem(placement: .primaryAction) {
                 Button("Reset Conversation", systemImage: Symbols.resetConversation, role: .destructive) { clearing = true }
                     .disabled(companion.conversation.turns.isEmpty)
+                    // On the button, so iOS's dialog grows out of it in its glass (Kevin, 2026-12-01:
+                    // "Can't this be one of those dynamic Liquid Glass button dialogs", "The reset").
+                    .confirmationDialog("Reset this page\u{2019}s conversation?", isPresented: $clearing, titleVisibility: .visible) {
+                        Button("Reset", role: .destructive) {
+                            if case .page(let page) = about { companion.resetConversation(about: page, in: library) }
+                        }
+                    } message: {
+                        Text("What it put into the page stays in it.")
+                    }
             }
         } else {
             ToolbarItemGroup(placement: .secondaryAction) {
