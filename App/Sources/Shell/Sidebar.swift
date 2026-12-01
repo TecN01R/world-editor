@@ -93,10 +93,11 @@ struct Sidebar: View {
         }
     }
 
-    /// What the search finds: pages by their names, then by their writing; conversations by
-    /// their names or anything said in them, his words or the companion's (Kevin, 2026-11-30:
-    /// "This should show any conversation that contains the text too"), each with the line it
-    /// was found in.
+    /// What the search finds: pages by their names, then by their writing (which holds what
+    /// Connections draws, a page naming another); conversations, the world's and each page's own,
+    /// by their names or anything said in them, his words or the companion's (Kevin, 2026-11-30:
+    /// "This should show any conversation that contains the text too"; "Search everywhere"),
+    /// each with the line it was found in, opening at that message ("Jump to message?").
     @ViewBuilder private var found: some View {
         let named = library.pagesAtRest.filter { $0.heading.localizedStandardContains(query) }
         let written = library.pagesAtRest.compactMap { page -> (WriterCore.Document, String)? in
@@ -104,11 +105,7 @@ struct Sidebar: View {
                   let text = page.paragraphs.lazy.map(\.text).first(where: { $0.localizedStandardContains(query) }) else { return nil }
             return (page, Self.excerpt(text, around: query))
         }
-        let talks = companion.worldConversations.compactMap { talk -> (Conversation, String?)? in
-            if (talk.title ?? "").localizedStandardContains(query) { return (talk, nil) }
-            let said = talk.turns.lazy.flatMap { [$0.answer, $0.question].compactMap { $0 } }
-            return said.first { $0.localizedStandardContains(query) }.map { (talk, Self.excerpt($0, around: query)) }
-        }
+        let talks = foundConversations
         if !named.isEmpty || !written.isEmpty {
             Section("Pages") {
                 ForEach(named) { page(found: $0, line: nil) }
@@ -117,12 +114,60 @@ struct Sidebar: View {
         }
         if !talks.isEmpty {
             Section("Conversations") {
-                ForEach(talks, id: \.0.page) { row($0.0, line: $0.1) }
+                ForEach(talks, id: \.talk.page) { found in conversation(found) }
             }
         }
         if named.isEmpty, written.isEmpty, talks.isEmpty {
             ContentUnavailableView.search(text: query)
         }
+    }
+
+    /// A conversation the search found, and where: the message it's in, and that message's line.
+    private struct FoundConversation {
+        var talk: Conversation
+        /// Nil for a page's own conversation's, its page; else one of the world's.
+        var page: WriterCore.Document?
+        var message: UUID?
+        var line: String?
+    }
+
+    /// Every conversation, the world's (the newest first) then each page's own, that the
+    /// search finds.
+    private var foundConversations: [FoundConversation] {
+        var all: [UUID: Conversation] = [:]
+        for talk in companion.worldConversations + [companion.conversation] + companion.others
+        where all[talk.page] == nil && !talk.turns.isEmpty {
+            all[talk.page] = talk
+        }
+        let world = companion.worldConversations.map(\.page)
+        let ordered = world.compactMap { all[$0] } + all.values.filter { !world.contains($0.page) && !$0.aboutWorld && $0.page != library.world.id }
+        return ordered.compactMap { talk in
+            let page = world.contains(talk.page) ? nil : library.page(talk.page)?.document
+            if !world.contains(talk.page), page == nil { return nil }   // a page since deleted
+            let name = page.map { "Talk about \($0.displayName)" } ?? talk.title ?? ""
+            if name.localizedStandardContains(query) { return FoundConversation(talk: talk, page: page) }
+            for turn in talk.turns {
+                for said in [turn.answer, turn.question].compactMap({ $0 }) where said.localizedStandardContains(query) {
+                    return FoundConversation(talk: talk, page: page, message: turn.id, line: Self.excerpt(said, around: query))
+                }
+            }
+            return nil
+        }
+    }
+
+    /// A conversation the search found: opened at the message it was found in.
+    private func conversation(_ found: FoundConversation) -> some View {
+        Button {
+            navigator.open(conversation: found.talk.page, ofPage: found.page?.id, at: found.message)
+            query = ""
+        } label: {
+            VStack(alignment: .leading, spacing: Spacing.tight) {
+                Text(Typeset.printed(found.page.map { "Talk about \($0.displayName)" } ?? found.talk.title ?? "New Conversation"))
+                    .lineLimit(1)
+                if let line = found.line { Text(Typeset.printed(line)).role(.label).lineLimit(2) }
+            }
+        }
+        .buttonStyle(.plain)
     }
 
     /// A page the search found, with the line of its writing it was found in.

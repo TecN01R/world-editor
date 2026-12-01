@@ -44,14 +44,18 @@ struct CompanionPanel: View {
                 let turns = waitsForModel ? [] : companion.conversation.turns
                 ForEach(Array(turns.enumerated()), id: \.element.id) { i, turn in
                     if beginsDay(i, in: turns) { DayLine(day: turn.asked) }
-                    if let thought = companion.thoughts[turn.question] { reasoning(thought, done: true) }
-                    if !turn.question.isEmpty { reply(turn) }   // empty: the author began
-                    if let answer = turn.answer {
-                        mine(answer, attached: turn.attached ?? [])
-                        // What his words did, straight under them and before the reply: the
-                        // world answers first (docs/design.md, Talk).
-                        filing(from: turn)
+                    VStack(alignment: .leading, spacing: Spacing.margin) {   // as the turns are apart
+                        if let thought = companion.thoughts[turn.question] { reasoning(thought, done: true) }
+                        if !turn.question.isEmpty { reply(turn) }   // empty: the author began
+                        if let answer = turn.answer {
+                            mine(answer, attached: turn.attached ?? [])
+                            // What his words did, straight under them and before the reply: the
+                            // world answers first (docs/design.md, Talk).
+                            filing(from: turn)
+                        }
                     }
+                    .id(turn.id)
+                    .foundMark(navigator.revealingMessage == turn.id)   // the message the search found
                 }
                 Live { status }   // as the reply is written, only this redraws, not every message
             }
@@ -91,6 +95,16 @@ struct CompanionPanel: View {
         }
         // Sent from the field (`Box`): the conversation comes to its end, and the reply grows below.
         .onChange(of: navigator.sent) { scrollToEnd() }
+        // Opened from the search at a message: scrolled to it, its mark gone after a moment.
+        .task(id: Reveal(message: navigator.revealingMessage, conversation: companion.conversation.page,
+                         loaded: companion.conversation.turns.contains { $0.id == navigator.revealingMessage })) {
+            guard let message = navigator.revealingMessage,
+                  companion.conversation.turns.contains(where: { $0.id == message }) else { return }
+            try? await Task.sleep(for: .milliseconds(100))   // laid out first
+            withAnimation(.smooth(duration: Motion.standard)) { position.scrollTo(id: message, anchor: .center) }
+            try? await Task.sleep(for: .seconds(2))
+            withAnimation(.smooth(duration: Motion.standard)) { navigator.revealingMessage = nil }
+        }
         // The keyboard coming up for the field takes the room the conversation's end was in: the
         // end comes up with it, as in Messages (first render of the two leaves, 2026-11-28: the
         // box rose over the middle of the conversation). Not for a page's own keyboard.
@@ -549,6 +563,13 @@ struct CompanionPanel: View {
 
     private func retry() { companion.retry(page: subject, in: library) }
     private func resume() { companion.startDownload(page: subject, in: library) }
+
+    /// What a jump to a message waits on: the message, and its conversation opened with it in.
+    private struct Reveal: Equatable {
+        var message: UUID?
+        var conversation: UUID
+        var loaded: Bool
+    }
 
     private func scrollToEnd() {
         withAnimation { position.scrollTo(edge: .bottom) }

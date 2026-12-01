@@ -33,6 +33,9 @@ final class Navigator {
     var revealing: UUID?
     /// Folded, the sidebar is in front (the split view's own compact column).
     var sidebarInFront = false
+    /// A message the search found, to be brought into view and marked once its conversation
+    /// opens (Kevin, 2026-11-30: "Jump to message?").
+    var revealingMessage: UUID?
 
     /// The world the place is kept for.
     private var world: String?
@@ -100,6 +103,22 @@ final class Navigator {
         // (Folded, the sidebar's list shows what was chosen itself: moving the split view as
         // well, the two collided, and the screen shown never heard it had appeared.)
         navigation.open(space)
+    }
+
+    /// Opens a conversation the search found, at the message it was found in: one of the world's,
+    /// or a page's own (`page`), pushed over its page with the page beside it.
+    func open(conversation id: UUID, ofPage page: UUID?, at message: UUID?) {
+        let already = page == nil ? navigation.conversation == id : navigation.talkingAbout == page
+        revealingMessage = message
+        if let page {
+            open(.pages)
+            push(.page(page))
+            talk(about: page)
+        } else {
+            open(.conversation(id))
+        }
+        // Folded, choosing it moves the split view only when what's open changes.
+        if already { sidebarInFront = false }
     }
 
     /// Pushes a screen over the space: a card's page, Recently Deleted.
