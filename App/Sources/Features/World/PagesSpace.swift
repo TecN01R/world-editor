@@ -9,6 +9,7 @@ struct PagesSpace: View {
     @Environment(Library.self) private var library
     @Environment(Companion.self) private var companion
     @Environment(Navigator.self) private var navigator
+    @State private var query = ""
     @State private var renaming: PageType?
     @State private var deleting: PageType?
     @State private var newName = ""
@@ -20,7 +21,11 @@ struct PagesSpace: View {
         let contents = WorldContents(pages: library.pagesAtRest, schema: library.schema, grown: grown)
         let kinds = contents.sections.compactMap(\.kind)
         let kind = kinds.first { $0.id == navigator.kind }
-        let pages = kind.flatMap { k in contents.sections.first { $0.kind?.id == k.id }?.pages } ?? contents.latestFirst
+        let pages = (kind.flatMap { k in contents.sections.first { $0.kind?.id == k.id }?.pages } ?? contents.latestFirst)
+            .filter { page in
+                query.isEmpty || page.heading.localizedStandardContains(query)
+                    || page.paragraphs.contains { $0.text.localizedStandardContains(query) }
+            }
         ScrollView {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: PageCard.narrowest), spacing: Spacing.gap)], spacing: Spacing.gap) {
                 ForEach(pages) { card($0) }
@@ -31,12 +36,18 @@ struct PagesSpace: View {
             if contents.latestFirst.isEmpty {
                 EmptyState(missing: "No Pages Yet", fills: "They are made from what you say in the conversation.")
                     .readingColumn()
+            } else if pages.isEmpty, !query.isEmpty {
+                ContentUnavailableView.search(text: query)
             }
         }
         .safeAreaBar(edge: .top) {
             if !kinds.isEmpty { tabs(kinds) }
         }
         .navigationTitle("Pages")
+        // Its own search, by name and writing, as the sidebar's: iOS's button at the foot (Kevin,
+        // 2026-11-30: "Pages is missing its own search").
+        .searchable(text: $query, prompt: "Pages")
+        .searchToolbarBehavior(.minimize)
         .toolbar { bar(kind) }
         .renameAlert("Rename Type", presenting: $renaming, name: $newName) { kind, typed in
             let name = typed.trimmingCharacters(in: .whitespaces)
@@ -96,6 +107,7 @@ struct PagesSpace: View {
     }
 
     @ToolbarContentBuilder private func bar(_ kind: PageType?) -> some ToolbarContent {
+        DefaultToolbarItem(kind: .search, placement: .bottomBar)
         ToolbarItem(placement: .primaryAction) {
             Button("New Page", systemImage: Symbols.newPage, action: newPage)
         }

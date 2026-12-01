@@ -41,6 +41,10 @@ struct AppShell: View {
                 withBeside(space, when: navigator.path.isEmpty)
                     .navigationDestination(for: Navigation.Route.self, destination: screen)
             }
+            // Made afresh for each place chosen in the sidebar: folded, a stack kept from one to the
+            // next lost its screen's bar buttons (Kevin's screenshots, 2026-11-30: Pages with no +
+            // or More, a conversation with no New Conversation).
+            .id(navigator.space)
         }
         .navigationSplitViewStyle(.balanced)
         .onChange(of: navigator.sidebarInFront, initial: true) { _, inFront in compactColumn = inFront ? .sidebar : .detail }
