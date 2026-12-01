@@ -41,9 +41,10 @@ struct ConversationScreen: View {
                 if navigator.editing == nil, !navigator.focus { Box(about: about) }
             }
             .toolbar { bar }
-            // iOS's search, as a button that opens its field: each match jumped to and marked, the
-            // newest first, as the sidebar's search opens a message (`Navigator.revealingMessage`).
-            .searchable(text: $finding, placement: .toolbar, prompt: "Find in Conversation")
+            // iOS's search, as a button at the foot that opens its field (docs/design.md, Search
+            // at the foot): each match jumped to and marked, the newest first, as the sidebar's
+            // search opens a message (`Navigator.revealingMessage`).
+            .searchable(text: $finding, prompt: "Find in Conversation")
             .searchToolbarBehavior(.minimize)
             .onChange(of: finding) {
                 match = max(0, matches.count - 1)
@@ -80,6 +81,7 @@ struct ConversationScreen: View {
     }
 
     @ToolbarContentBuilder private var bar: some ToolbarContent {
+        DefaultToolbarItem(kind: .search, placement: .bottomBar)
         if matches.count > 1 {
             ToolbarItemGroup(placement: .primaryAction) {
                 Button("Previous Match", systemImage: Symbols.previousMatch) { step(-1) }

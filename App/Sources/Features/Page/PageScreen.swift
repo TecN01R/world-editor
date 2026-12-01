@@ -92,9 +92,12 @@ struct PageScreen: View {
         // (Kevin, 2026-11-30: "Unnecessary number of buttons collapsed into the ... menu"). No
         // Edit: a tap on the page edits it where he tapped, as Notes does, and VoiceOver has Edit
         // as the page's action (Kevin: "Can't we enter edit mode if we tap something").
-        ToolbarItemGroup(placement: .primaryAction) {
-            Button("Find in Page", systemImage: Symbols.find) { PageFind.open(in: page) }
+        ToolbarItem(placement: .primaryAction) {
             Button("Delete Page", systemImage: Symbols.delete, role: .destructive) { deleting = true }
+        }
+        // At the foot, as search is on every screen (docs/design.md, Search at the foot).
+        ToolbarItem(placement: .bottomBar) {
+            Button("Find in Page", systemImage: Symbols.find) { PageFind.open(in: page) }
         }
     }
 }
