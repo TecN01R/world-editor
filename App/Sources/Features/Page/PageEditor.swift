@@ -57,6 +57,7 @@ struct PageEditor: UIViewRepresentable {
     func makeUIView(context: Context) -> PageView {
         let tv = PageTextView(usingTextLayoutManager: true)
         tv.delegate = context.coordinator
+        PageFind.register(tv, for: library.document.id)
         tv.backgroundColor = .clear   // the page's screen shows iOS's background behind it
         tv.alwaysBounceVertical = true
         tv.keyboardDismissMode = .interactive

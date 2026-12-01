@@ -81,6 +81,7 @@ struct PageScreen: View {
         ToolbarItemGroup(placement: .secondaryAction) {
             Button("Edit", systemImage: Symbols.edit) { navigator.editing = page }
                 .disabled(navigator.editing == page)
+            Button("Find in Page", systemImage: Symbols.find) { PageFind.open(in: page) }
             Button("Delete Page", systemImage: Symbols.delete, role: .destructive) { library.delete(page) }
         }
     }

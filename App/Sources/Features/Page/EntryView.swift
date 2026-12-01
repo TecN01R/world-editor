@@ -68,7 +68,7 @@ struct EntryView: View {
                     factRows(facts)
                 }
                 if let text {
-                    PageWriting(text: text, reveals: reveals, onTap: editWriting)
+                    PageWriting(page: page.id, text: text, reveals: reveals, onTap: editWriting)
                         .padding(.top, aboveWriting)
                 } else if facts.isEmpty {
                     Text("Nothing more is known of it yet. Talk about it, and what you say gathers here.")
@@ -270,6 +270,8 @@ private struct PageScroller<Content: View>: View {
 private struct PageWriting: UIViewRepresentable {
     @Environment(Library.self) private var library
     @Environment(Navigator.self) private var navigator
+    /// Whose writing it is (for Find in Page, `PageFind`).
+    let page: UUID
     let text: NSAttributedString
     /// The page was turned to for the words marked in it: they are brought into view.
     let reveals: Bool
@@ -287,6 +289,7 @@ private struct PageWriting: UIViewRepresentable {
         tv.textContainer.lineFragmentPadding = 0   // as the editor's, on the column's edge
         tv.accessibilityLabel = "Writing"
         tv.delegate = context.coordinator
+        PageFind.register(tv, for: page)
         tv.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         // Beside the text view's own taps: a link's still opens its page, and holding still selects.
         let tap = UITapGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.tapped(_:)))

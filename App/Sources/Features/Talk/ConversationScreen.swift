@@ -29,6 +29,10 @@ struct ConversationScreen: View {
     @Environment(Navigator.self) private var navigator
     let about: Talk
     @State private var clearing = false
+    /// Finding in the conversation (Kevin, 2026-11-30: "I want the search in the conversation
+    /// itself to do the same jump"): what's looked for, and which of its matches is shown.
+    @State private var finding = ""
+    @State private var match = 0
 
     var body: some View {
         CompanionPanel(about: about)
@@ -37,6 +41,15 @@ struct ConversationScreen: View {
                 if navigator.editing == nil, !navigator.focus { Box(about: about) }
             }
             .toolbar { bar }
+            // iOS's search, as a button that opens its field: each match jumped to and marked, the
+            // newest first, as the sidebar's search opens a message (`Navigator.revealingMessage`).
+            .searchable(text: $finding, placement: .toolbar, prompt: "Find in Conversation")
+            .searchToolbarBehavior(.minimize)
+            .onChange(of: finding) {
+                match = max(0, matches.count - 1)
+                show()
+            }
+            .onSubmit(of: .search) { step(-1) }
             // The page beside a world conversation goes with what he says (docs/design.md, The field).
             .onChange(of: navigator.navigation.pageBeside, initial: true) { _, page in
                 if about.isWorld { companion.inView = page }
@@ -50,7 +63,36 @@ struct ConversationScreen: View {
             }
     }
 
+    /// The messages where what's looked for is said, his or the companion's, oldest first.
+    private var matches: [UUID] {
+        guard !finding.trimmingCharacters(in: .whitespaces).isEmpty else { return [] }
+        return companion.conversation.turns.filter { turn in
+            [turn.answer, turn.question].compactMap { $0 }.contains { $0.localizedStandardContains(finding) }
+        }.map(\.id)
+    }
+
+    /// The match shown, jumped to and marked.
+    private func show() {
+        let found = matches
+        guard found.indices.contains(match) else { return }
+        navigator.revealingMessage = found[match]
+    }
+
+    /// The match `by` away: back to older messages, or on to newer, going round.
+    private func step(_ by: Int) {
+        let count = matches.count
+        guard count > 0 else { return }
+        match = (match + by + count) % count
+        show()
+    }
+
     @ToolbarContentBuilder private var bar: some ToolbarContent {
+        if matches.count > 1 {
+            ToolbarItemGroup(placement: .primaryAction) {
+                Button("Previous Match", systemImage: Symbols.previousMatch) { step(-1) }
+                Button("Next Match", systemImage: Symbols.nextMatch) { step(1) }
+            }
+        }
         // New Conversation in the bar itself, as Claude's and ChatGPT's compose button is (Kevin,
         // 2026-11-30, of it alone in a menu: "Why is this relegated to a menu item?").
         if case .page = about {
