@@ -45,10 +45,10 @@ struct PagesSpace: View {
             if !kinds.isEmpty { tabs(kinds) }
         }
         .navigationTitle("Pages")
-        // Its own search, by name and writing, as the sidebar's: iOS's button at the foot (Kevin,
-        // 2026-11-30: "Pages is missing its own search").
+        // Its own search, by name and writing, as the sidebar's (Kevin, 2026-11-30: "Pages is
+        // missing its own search"): iOS places it, button or field, for each width (2026-12-01:
+        // "As always follow stock for the search").
         .searchable(text: $query, prompt: "Pages")
-        .searchToolbarBehavior(.minimize)
         .toolbar { bar(kind) }
         .renameAlert("Rename Type", presenting: $renaming, name: $newName) { kind, typed in
             let name = typed.trimmingCharacters(in: .whitespaces)
@@ -117,7 +117,6 @@ struct PagesSpace: View {
     }
 
     @ToolbarContentBuilder private func bar(_ kind: PageType?) -> some ToolbarContent {
-        DefaultToolbarItem(kind: .search, placement: .bottomBar)
         ToolbarItem(placement: .primaryAction) {
             Button("New Page", systemImage: Symbols.newPage, action: newPage)
         }

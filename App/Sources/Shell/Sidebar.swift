@@ -67,15 +67,14 @@ struct Sidebar: View {
             WorldMenu(renamingWorld: $renamingWorld, deletingWorld: $deletingWorld,
                       worldName: $worldName, worldError: $worldError)
         }
-        // iOS's own search, the sidebar's (Kevin, 2026-11-30: "Shouldn't the search be in the
-        // sidebar"), as iOS 26's button at the foot beside compose, as Notes and Mail have it,
-        // which opens the field (later the same day: "I'd still prefer a search be a native search
-        // button that expands to show the search bar"; placed in the sidebar itself, iOS always
-        // drew the whole field). It finds pages and conversations both.
+        // iOS's own search, the sidebar's, finding pages and conversations both (Kevin,
+        // 2026-11-30: "Shouldn't the search be in the sidebar"): iOS places it and chooses
+        // between its button and its field for each width. Held to the foot by the app, it was
+        // nowhere unfolded (Kevin, 2026-12-01: "Shouldn't search be here or always visible?",
+        // "As always follow stock for the search", "I thought it was define 1 configuration and
+        // iOS handled everything").
         .searchable(text: $query, prompt: "Pages and Conversations")
-        .searchToolbarBehavior(.minimize)
         .toolbar {
-            DefaultToolbarItem(kind: .search, placement: .bottomBar)   // search alone at the foot
             // New Conversation at the top, under the clock (Kevin, 2026-11-30: "Keep the search all
             // the way at the bottom with the new page button at the top below the system icons").
             ToolbarItem(placement: .primaryAction) {

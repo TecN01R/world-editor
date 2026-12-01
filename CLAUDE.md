@@ -64,12 +64,14 @@ only once it's on Kevin's phone and checked, or he has answered it.
   component. What's still the app's own (the reading type, Focus mode, the format bar)
   is listed in `docs/stock-deviations.md` with why; a new one gets a line there and is
   named to Kevin when it ships.
-- Search is at the foot of every screen that lists things (Kevin, 2026-11-30: "Can we make it a
-  rule search should always be on the bottom on every page it's available on"): iOS's search
-  button in the bottom bar. Find in Page is at a page's foot too, in its trailing corner (Kevin,
-  2026-12-01: "Can we put search back in the bottom corner"); Find in Conversation is in its More
-  menu, as Notes' Find in Note is, since the conversation's foot is its message field ("Ok follow
-  that"). Both open iOS's find bar. `docs/design.md` (The shell), enforced by the design lint.
+- Search is stock: a plain iOS search, which iOS places and shapes (button or field) for each
+  width (Kevin, 2026-12-01: "As always follow stock for the search", "I thought it was define 1
+  configuration and iOS handled everything"; before, 2026-11-30, the app held it to the bottom
+  bar, and unfolded it was nowhere). Find in Page is at a page's foot, in its trailing corner
+  (Kevin, 2026-12-01: "Can we put search back in the bottom corner"); Find in Conversation is in
+  its More menu, as Notes' Find in Note is, since the conversation's foot is its message field
+  ("Ok follow that"). Both open iOS's find bar. `docs/design.md` (The shell), enforced by the
+  design lint.
 - Accessibility is not optional: Dynamic Type for all text (Focus mode
   sizes itself to the page), VoiceOver labels on every control, standard
   controls over custom ones.
