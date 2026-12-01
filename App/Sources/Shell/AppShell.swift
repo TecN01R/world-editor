@@ -23,6 +23,11 @@ struct AppShell: View {
     /// the sidebar. The split view's own state, as Apple's examples keep it (read through a
     /// computed binding, a change to it never reached the split view).
     @State private var compactColumn = NavigationSplitViewColumn.detail
+    /// Unfolded, whether the inspector with the page beside shows: the split view's own state,
+    /// kept in step with where he is both ways (`besideWanted`). Read through a computed binding,
+    /// iOS's own showing of it went unnoticed, and it stood open with nothing in it (Kevin's
+    /// screenshot, 2026-12-01: "what is this blank area here").
+    @State private var inspector = false
     /// The page in Edit as it was when he began, to keep what he changed in its history.
     @State private var editBegan: WriterCore.Document?
 
@@ -53,8 +58,13 @@ struct AppShell: View {
         // 2026-11-30: "Where are any of the buttons for this chat??? Unfolded???"; CI's renders
         // of the two ways tried). The page has a bar of its own across its top, in a stack of its
         // own, as Claude's artifact panel has.
-        .inspector(isPresented: beside(when: width == .regular && conversationInFront)) {
+        .inspector(isPresented: $inspector) {
             NavigationStack { PageBeside() }.besideWidth()
+        }
+        .onChange(of: besideWanted, initial: true) { _, wanted in inspector = wanted }
+        .onChange(of: inspector) { _, shown in
+            if !shown, besideWanted { navigator.closeBeside() }   // put away by iOS's own gesture
+            else if shown, !besideWanted { inspector = false }    // shown by iOS with nothing to show
         }
         .onChange(of: navigator.sidebarInFront, initial: true) { _, inFront in compactColumn = inFront ? .sidebar : .detail }
         .onChange(of: compactColumn) { _, column in navigator.sidebarInFront = column == .sidebar }
@@ -187,6 +197,9 @@ struct AppShell: View {
         case .talk(let page): withBeside(ConversationScreen(about: .page(page)), when: navigator.navigation.talkingAbout == page)
         }
     }
+
+    /// Unfolded, a page is beside the conversation in front.
+    private var besideWanted: Bool { width == .regular && conversationInFront && navigator.besideShown }
 
     /// A conversation is the screen in front: one of the world's, or a page's own.
     private var conversationInFront: Bool {
