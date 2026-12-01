@@ -21,6 +21,15 @@ extension View {
         navigationBarTitleDisplayMode(.inline)
     }
 
+    /// A screen's name, for iOS's list of the screens behind when Back is held, and never drawn:
+    /// the screen shows its own title (a page drew it twice, large, over its own: Kevin,
+    /// 2026-12-01, "Double title is unnecessary"). No name, nothing.
+    func nameForBack(_ name: String) -> some View {
+        navigationTitle(Text(verbatim: name))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar(removing: .title)
+    }
+
     /// How wide the page beside a conversation is, unfolded: half the display, as Claude's
     /// artifact beside its chat (Kevin, 2026-11-30: "This side page isn't big enough"; iOS's
     /// own inspector width was a third). iOS's own setting for the inspector's width.

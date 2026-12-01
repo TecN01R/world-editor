@@ -218,9 +218,12 @@ struct EntryView: View {
 
     /// A value where the page is only read: as print sets it, a page's name leading to that page.
     @ViewBuilder private func read(_ value: FieldValue) -> some View {
-        if case .page(let id) = value, library.page(id) != nil {
-            Button { navigator.follow(to: id) } label: { self.value(value).foregroundStyle(.emphasis) }
-                .buttonStyle(.plain)
+        if case .page(let id) = value, let name = pageName(id) {
+            // In the accent, as a link is: set on the words, which the role's own ink is under.
+            Button { navigator.follow(to: id) } label: {
+                Text(AttributedString(name, attributes: AttributeContainer().foregroundColor(Color.emphasis))).role(.value)
+            }
+            .buttonStyle(.plain)
         } else {
             self.value(value)
         }

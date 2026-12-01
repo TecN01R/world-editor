@@ -44,9 +44,7 @@ struct ConversationScreen: View {
                 if navigator.editing == nil, !navigator.focus, !finding { Box(about: about) }
             }
             .toolbar { bar }
-            // Its name, for iOS's list of the screens behind when Back is held, not drawn in the bar.
-            .navigationTitle(Text(verbatim: name))
-            .toolbar(removing: .title)
+            .nameForBack(name)   // for iOS's list of the screens behind when Back is held
             // Find in Conversation: iOS's find bar, each match jumped to and marked, as the
             // sidebar's search opens a message (`Navigator.revealingMessage`).
             .overlay {
