@@ -2,6 +2,7 @@
 import Combine
 import SwiftUI
 import UIKit
+import WriterCore
 
 /// When a scene's screen is in its final state, CI takes its picture: the app makes an empty
 /// `scene-ready` in its Documents folder (ci/screenshots.sh waits for it), half a second after
