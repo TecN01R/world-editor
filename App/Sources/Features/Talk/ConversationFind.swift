@@ -65,7 +65,10 @@ struct ConversationFind: UIViewRepresentable {
 
         override func willRemoveSubview(_ subview: UIView) {
             super.willRemoveSubview(subview)
-            DispatchQueue.main.async { [weak self] in self?.measure() }
+            // Measured again at the next layout, and only while on screen: iOS also calls this
+            // as the view itself is being freed, when taking a weak hold of it to measure later
+            // crashed the app (the phone's crash report, 2026-12-01 17:04, folding and unfolding).
+            if window != nil { setNeedsLayout() }
         }
 
         override func layoutSubviews() {
