@@ -10,6 +10,12 @@ struct Sidebar: View {
     @Environment(Companion.self) private var companion
     @Environment(Navigator.self) private var navigator
     @State private var query = ""
+    /// The row chosen in the list: what's open, but none while the folded sidebar is in front, as
+    /// an iPhone's list lets go of its row when he comes back to it. iOS's list does nothing
+    /// when its chosen row is tapped again, so the conversation he had just come back from
+    /// wouldn't open (Kevin, 2026-12-01: "Sometimes I tap an item in the conversation list and
+    /// it doesn't open and I have to tap another one and go back for it to open").
+    @State private var chosen: Navigation.Space?
     @State private var renaming: Conversation?
     @State private var newName = ""
     @State private var deleting: Conversation?
@@ -19,7 +25,7 @@ struct Sidebar: View {
     @State private var worldError: String?
 
     var body: some View {
-        List(selection: Binding { navigator.space } set: { if let space = $0 { navigator.open(space) } }) {
+        List(selection: $chosen) {
             if query.isEmpty {
                 Section {
                     Label("Pages", systemImage: Symbols.pages).tag(Navigation.Space.pages)
@@ -41,6 +47,12 @@ struct Sidebar: View {
             }
         }
         .listStyle(.sidebar)
+        .onChange(of: chosen) { _, space in
+            if let space, space != navigator.space { navigator.open(space) }
+        }
+        .onChange(of: navigator.space, initial: true) { _, space in chosen = shownChosen(space) }
+        .onChange(of: navigator.sidebarInFront) { chosen = shownChosen(navigator.space) }
+        .onChange(of: navigator.folded) { chosen = shownChosen(navigator.space) }
         .navigationTitle(library.world.name)
         .menuTitle()
         .toolbarTitleMenu {
@@ -79,6 +91,11 @@ struct Sidebar: View {
         } message: { _ in
             Text("What it put into your pages stays in them.")
         }
+    }
+
+    /// The row to show chosen: what's open, or none while the folded sidebar is in front.
+    private func shownChosen(_ space: Navigation.Space?) -> Navigation.Space? {
+        navigator.folded && navigator.sidebarInFront ? nil : space
     }
 
     /// A conversation: the name he gave it, or else his first words; when it was last added to.

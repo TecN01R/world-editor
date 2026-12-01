@@ -203,6 +203,7 @@ struct LaunchScene: Sendable {
         // Sheets. A page's fields ask for theirs from Edit mode; the sheet takes the keyboard
         // down, so those scenes leave it down.
         case "talk-conversations": scene.shows = .conversations
+        case "sidebar-again": world(); scene.shows = .conversations   // the sidebar over Pages, to tap Pages again
         case "talk-find": scene.shows = .find
         case "sheet-changes": scene.shows = .changes
         case "sheet-instructions": scene.shows = .instructions
