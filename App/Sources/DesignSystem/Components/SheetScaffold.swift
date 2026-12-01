@@ -21,27 +21,11 @@ extension View {
         navigationBarTitleDisplayMode(.inline)
     }
 
-    /// What's beside, folded: the inspector's sheet, at full height (docs/design.md, The shell).
-    func besideSheet() -> some View {
-        presentationDetents([.large])   // no grab handle (Kevin, 2026-11-30: "I don't need the drag handle but the other chrome should be there")
-    }
-
     /// How wide the page beside a conversation is, unfolded: half the display, as Claude's
     /// artifact beside its chat (Kevin, 2026-11-30: "This side page isn't big enough"; iOS's
     /// own inspector width was a third). iOS's own setting for the inspector's width.
     func besideWidth() -> some View {
         inspectorColumnWidth(min: Layout.besideNarrowest, ideal: Layout.besideIdeal, max: Layout.besideWidest)
-    }
-
-    /// The bar of what's beside: folded, where it's a sheet, across the sheet's top, as a sheet's
-    /// is (in the Duo's column, the sheet covered it: render of 2026-11-30); unfolded, in the
-    /// column beside it, as every bar is.
-    @ViewBuilder func besideBar(folded: Bool) -> some View {
-        if folded {
-            sheetBar()   // a sheet's own bar, across its top, with Close and Expand
-        } else {
-            self
-        }
     }
 
     private func sheetBar() -> some View {

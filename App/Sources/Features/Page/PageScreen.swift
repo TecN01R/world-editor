@@ -9,7 +9,6 @@ import WriterCore
 struct PageScreen: View {
     @Environment(Library.self) private var library
     @Environment(Navigator.self) private var navigator
-    @Environment(\.horizontalSizeClass) private var width
     let page: UUID
     /// Beside a conversation (the inspector), not pushed over a space.
     var beside = false
@@ -46,7 +45,6 @@ struct PageScreen: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .toolbar { bar }
         .sheet(isPresented: $showingHistory) { PageHistoryView(page: page) }
-        .besideBar(folded: beside && width == .compact)
         // Back from Focus mode the keyboard is in the writing, wherever Edit began.
         .onChange(of: navigator.focus, initial: true) { _, focus in
             if focus { start = .writing }
@@ -91,13 +89,25 @@ struct PageScreen: View {
 /// name followed there is pushed there and its Back retraces it.
 struct PageBeside: View {
     @Environment(Navigator.self) private var navigator
-    let first: UUID
+    /// The page it opened with, kept while it goes: closed, it leaves showing the page, not empty
+    /// (Kevin's screenshot, 2026-11-30: a blank sheet as he pulled it down).
+    @State private var first: UUID?
 
     var body: some View {
         @Bindable var navigator = navigator
         NavigationStack(path: $navigator.besideTrail) {
-            PageScreen(page: first, beside: true)
-                .navigationDestination(for: UUID.self) { PageScreen(page: $0, beside: true) }
+            if let first {
+                PageScreen(page: first, beside: true)
+                    .navigationDestination(for: UUID.self) { PageScreen(page: $0, beside: true) }
+            }
         }
+        .onChange(of: opened, initial: true) { _, page in
+            if let page { first = page }
+        }
+    }
+
+    private var opened: UUID? {
+        guard case .pages(let trail)? = navigator.navigation.beside else { return nil }
+        return trail.first
     }
 }
