@@ -103,6 +103,9 @@ struct PageEditor: UIViewRepresentable {
         /// from them was changed by something else.
         private var shown: [Paragraph] = []
         private let scroll: PageScroll
+        /// His pages' names in his writing, as he types them: in the accent, blooming, given
+        /// their capitals, no `@` needed (`NameLinking`).
+        private let names = NameLinking()
         var onFocus: () -> Void
         /// The part of the page that has the keyboard: its writing, its title or a fact.
         private weak var typingIn: UIView?
@@ -224,6 +227,7 @@ struct PageEditor: UIViewRepresentable {
             let s = tv.reading.text(of: doc.paragraphs) { RichText.attributed($0, attributes: $1) }
             tv.attributedText = s
             shown = doc.paragraphs
+            colourNames(tv, blooming: false)
             if let selection {   // within the text, which may now be shorter
                 let start = min(selection.location, s.length)
                 tv.selectedRange = NSRange(location: start, length: min(selection.length, s.length - start))
@@ -282,6 +286,8 @@ struct PageEditor: UIViewRepresentable {
         }
 
         func textViewDidChange(_ tv: UITextView) {
+            guard !names.isCapitalising else { return }   // its own edit; taken in below
+            names.capitalise(tv)
             // An empty last line has no character to carry its list: the typing attributes
             // say it while the caret is there; otherwise it stays as it was.
             let atEnd = tv.selectedRange.location == tv.textStorage.length
@@ -293,7 +299,17 @@ struct PageEditor: UIViewRepresentable {
             // A paragraph made, joined or brought back by Undo: the room under each goes by what
             // now follows it. Not mid-word, where an edit would disturb the keyboard.
             if tv.markedTextRange == nil { restyle() }
+            colourNames(tv, blooming: true)
             updateFormatBar()
+        }
+
+        /// The names of his other pages in the writing, in the accent, a newly typed one blooming.
+        private func colourNames(_ tv: UITextView, blooming: Bool) {
+            names.pages = library.pagesAtRest
+            names.except = library.document.id
+            NameLinking.learn(names.pages)
+            names.colour(tv, ink: Ink.ink, blooming: blooming)
+            updateTypingAttributes()   // what he types next is in his words' colour
         }
 
         func textViewDidBeginEditing(_ tv: UITextView) {

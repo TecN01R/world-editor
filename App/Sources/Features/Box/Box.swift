@@ -122,7 +122,7 @@ struct Box: View {
     /// of it show.
     private func send() {
         guard canSend, let subject else { return }
-        let words = MessageField.capitalised(message, pages: library.pagesAtRest, except: pageItself)   // its names as the pages write them
+        let words = NameLinking.capitalised(message, pages: library.pagesAtRest, except: pageItself)   // its names as the pages write them
         companion.answer(words, attached: attached, page: subject, in: library)
         message = ""
         attached = []
