@@ -55,6 +55,10 @@ struct Sidebar: View {
             }
         }
         .listStyle(.sidebar)
+        // No frosted band at its foot under the search field floating over the keyboard, as
+        // Messages' sidebar has none (Kevin's screenshots of both, 2026-12-01: "ours draws a
+        // strange blur behind it in the drawer").
+        .scrollEdgeEffectHidden(true, for: .bottom)
         // A row tapped: what it names opens.
         .onChange(of: chosen) { _, space in
             if let space, space != navigator.space { navigator.open(space) }
