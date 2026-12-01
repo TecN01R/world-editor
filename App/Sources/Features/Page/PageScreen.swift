@@ -51,14 +51,6 @@ struct PageScreen: View {
         .nameForBack(beside ? "" : library.page(page)?.document.displayName ?? "")
         .toolbar { bar }
         .sheet(isPresented: $showingHistory) { PageHistoryView(page: page) }
-        // Asked first (Kevin, 2026-11-30: "Deleting a page should require a confirmation I just
-        // accidentally deleted wren"), in iOS's centred alert: it's asked from a menu, gone once tapped.
-        .alert("Delete \u{201C}\(library.page(page)?.document.displayName ?? "")\u{201D}?", isPresented: $deleting) {
-            Button("Delete", role: .destructive) { library.delete(page) }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("It stays in Recently Deleted for 30 days.")
-        }
         // Back from Focus mode the keyboard is in the writing, wherever Edit began.
         .onChange(of: navigator.focus, initial: true) { _, focus in
             if focus { start = .writing }
@@ -143,6 +135,16 @@ struct PageScreen: View {
         }
         ToolbarItem(placement: .primaryAction) {
             Button("Delete Page", systemImage: Symbols.delete, role: .destructive) { deleting = true }
+                // Asked first (Kevin, 2026-11-30: "Deleting a page should require a confirmation I
+                // just accidentally deleted wren"), in iOS's dialog grown from the button, as every
+                // question asked from a button is (2026-12-01: "Yes obviously we want consistency
+                // everywhere").
+                .confirmationDialog("Delete \u{201C}\(library.page(page)?.document.displayName ?? "")\u{201D}?",
+                                    isPresented: $deleting, titleVisibility: .visible) {
+                    Button("Delete", role: .destructive) { library.delete(page) }
+                } message: {
+                    Text("It stays in Recently Deleted for 30 days.")
+                }
         }
         findAtFoot
     }
