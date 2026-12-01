@@ -21,11 +21,11 @@ final class DiagnosticLogTests: XCTestCase {
     func testALineIsTheTimeTheEventAndItsParts() throws {
         let log = DiagnosticLog(directory: folder)
         log.note("LOAD", .count("context", 16384), .gigabytes("left", 5_630_000_000), .seconds("took", .milliseconds(2116)),
-                 .word("model", "Nemotron"), .flag("thinking", true))
+                 .word("model", "Nemotron"), .flag("thinking", true), .average("tokens a pass", 4.26))
         log.flush()
         let line = try XCTUnwrap(lines().first)
         XCTAssertTrue(line.range(of: #"^\d\d:\d\d:\d\d\.\d\d\d "#, options: .regularExpression) != nil, line)
-        XCTAssertTrue(line.hasSuffix("LOAD, context 16384, left 5.63 GB, took 2.12 s, model Nemotron, thinking yes"), line)
+        XCTAssertTrue(line.hasSuffix("LOAD, context 16384, left 5.63 GB, took 2.12 s, model Nemotron, thinking yes, tokens a pass 4.3"), line)
     }
 
     func testAnErrorIsLoggedByItsKindNeverItsMessage() throws {

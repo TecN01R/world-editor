@@ -75,17 +75,42 @@ projector was trained with Gemma, not with Nemotron's post-training, so how well
 is judged by using it. Pictures are kept as JPEGs (at most 1,536 pixels on the longer
 side) in the world's conversations folder, `Pictures/`.
 
-**NVIDIA's DFlash drafter** (looked at 2026-11-26, not built): a 360M-parameter helper
-(`nvidia/NVIDIA-Nemotron-3.5-Bolt-E4B-4GB-DFlash`, one BF16 GGUF, 737 MB) that guesses
-up to 7 tokens at a time for the model to check. NVIDIA measures 3.4 to 3.9 tokens
-accepted per step, on a desktop GPU only; on a phone's GPU each guess costs a larger
-share of a token, so perhaps 1.3 to 2 times faster writing (an estimate). llama.cpp
-b12633 supports it, but its driver is in llama.cpp's `common` library, which the Apple
-framework leaves out: the app would carry its own port (some 300 to 500 lines). Its
-GGUF names NVIDIA's evaluation licence while the model card says OpenMDW-1.1, to be
-settled before it ships. Google's Gemma 4 E4B helper (99 MB) was trained on Gemma, not
-Bolt. Guessing from earlier text (n-gram lookup) needs no helper but rarely helps
-free-flowing thought.
+**NVIDIA's DFlash helper** (built 2026-11-30; Kevin: "I'd like to try to get it up to like
+45 if possible", from about 27 tokens a second): a 360M-parameter helper
+(`nvidia/NVIDIA-Nemotron-3.5-Bolt-E4B-4GB-DFlash`, one BF16 GGUF, 737 MB, pinned revision
+and SHA-256) that guesses up to 7 tokens at a time for the model to check in one pass.
+NVIDIA measures 3.4 to 3.9 tokens kept a pass on a desktop GPU; on a phone's GPU each
+pass of guesses costs more of a token, so the gain is measured on the Duo (below).
+
+- *Installed* quietly, on Wi-Fi, once the model is here: after the model's own download,
+  or at the next launch for those who have it (`LlamaModel.fetchHelper`, from `warmUp`).
+  Nothing is shown; a failed try is tried again at the next launch.
+- *Loaded* with the model, on the GPU, when its file is here and the app would still have
+  1.5 GB left with it (`Loaded.attachHelper`); otherwise HELPER SKIPPED, and replies run
+  as before. A file that arrives while the model is loaded is used from its next load.
+- *How it runs* (`Helper`, the port of llama.cpp b12633's
+  `common_speculative_impl_draft_dflash`, whose `common` library the Apple framework
+  leaves out): the model hands over its inner state at five of its layers for every token
+  it reads, through host memory (the framework has no device-buffer path), and the
+  helper reads it into its own cache, so its cache follows the model's. From the model's
+  last token the helper guesses a block in one pass, its most likely token at each place.
+  The model reads that token and the guesses in one pass and chooses its own token at each
+  place in turn, sampled exactly as it would one at a time (its thought's budget included),
+  keeping the guesses while its choices agree (`Speculation`, in WriterKit, tested): so it
+  writes what it would have written alone. The guesses it didn't keep are taken back from
+  both caches. Replies and filing both use it. A picture (read by mtmd) is a gap in the
+  helper's cache that it guesses past.
+- *If it fails* (won't load, refuses the model's state): HELPER FAILED in the log, the
+  helper is dropped, and the model writes a token at a time, as before; a file that won't
+  load is removed, to download again.
+- *Measured* in each PASS line: `helper yes`, `passes`, `guessed`, `guesses kept`, `tokens
+  a pass`, beside the pass's `rate … a second`; SPEED's reply rate compares with today's
+  about 27 a second.
+
+Its GGUF names NVIDIA's evaluation licence while the model card says OpenMDW-1.1, to be
+settled before the app is offered to anyone but Kevin. Google's Gemma 4 E4B helper (99 MB)
+was trained on Gemma, not Bolt. Guessing from earlier text (n-gram lookup) needs no helper
+but rarely helps free-flowing thought.
 
 How it runs (`LlamaModel`): llama.cpp's prebuilt Apple framework, release
 b12633 (`scripts/fetch-llama.sh`, checksum checked), on the GPU through Metal.

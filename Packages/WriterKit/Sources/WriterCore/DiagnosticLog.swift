@@ -46,6 +46,10 @@ public final class DiagnosticLog: @unchecked Sendable {
             Part(text: String(format: "\(name) %.1f a second", value))
         }
 
+        public static func average(_ name: StaticString, _ value: Double) -> Part {
+            Part(text: String(format: "\(name) %.1f", value))
+        }
+
         public static func word(_ name: StaticString, _ value: StaticString) -> Part {
             Part(text: "\(name) \(value)")
         }

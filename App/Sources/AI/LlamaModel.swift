@@ -49,6 +49,16 @@ final class LlamaModel: CompanionModel, @unchecked Sendable {
         bytes: 990_373_664, sha256: "64c6e621ee6a791765ad251f808b3981da5a1722c52b0ed473f0e4156617e6e2",
         name: "nemotron-3.5-bolt-e4b-pictures-64c6e621.gguf")
 
+    /// NVIDIA's DFlash helper for the model (`Helper`; docs/models.md): it guesses tokens a block
+    /// at a time for the model to check, so it writes faster. Downloaded quietly on Wi-Fi once
+    /// the model is here (`fetchHelper`); until then, or without it, replies run as before.
+    /// The model card says OpenMDW-1.1; the file's own metadata names NVIDIA's evaluation licence.
+    fileprivate static let helper = ModelFile(
+        url: URL(string: "https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Bolt-E4B-4GB-DFlash/resolve/"
+                 + "0949a2eb7152ec6fda1a91ff9302aecbcd464fbf/Nemotron-3.5-Bolt-E4B-DFlash-BF16.gguf")!,
+        bytes: 736_812_096, sha256: "8103aa42fd31fb661c3fbe8701d04d698ea2c5d09351dc3e8c9da639958de989",
+        name: "nemotron-3.5-bolt-e4b-helper-8103aa42.gguf")
+
     /// Application Support (which iOS never clears), out of iCloud backups.
     private static let folder = URL.applicationSupportDirectory.appending(path: "Models", directoryHint: .isDirectory)
 
@@ -89,9 +99,19 @@ final class LlamaModel: CompanionModel, @unchecked Sendable {
     }
 
     func prepare() async throws {
-        guard !isInstalled else { return }
-        try await install(Self.model, report: onProgress)
+        if !isInstalled { try await install(Self.model, report: onProgress) }
+        fetchHelper()
     }
+
+    /// Downloads the helper quietly, on Wi-Fi, once the model is here: once a launch, with
+    /// nothing shown; a failed try is tried again at the next launch. Replies run without it
+    /// meanwhile.
+    private func fetchHelper() {
+        guard isInstalled, !Self.helper.isInstalled,
+              Self.fetchingHelper.withLock({ started in defer { started = true }; return !started }) else { return }
+        Task.detached(priority: .background) { [self] in try? await install(Self.helper) { _ in } }
+    }
+    private static let fetchingHelper = OSAllocatedUnfairLock(initialState: false)
 
     func preparePictures(progress: @escaping @Sendable (Download?) -> Void) async throws {
         guard !seesPictures else { return }
@@ -108,6 +128,7 @@ final class LlamaModel: CompanionModel, @unchecked Sendable {
     /// Reads the prompt as the reply's first pass will begin it, writing nothing: the reply
     /// then reads only from where they differ, the author's message (`Loaded.start`).
     func warmUp(_ prompt: CompanionPrompt, tools: ReplyTools, thinking: Bool) async {
+        fetchHelper()
         let text = GemmaChat.prompt(system: prompt.system, turns: prompt.turns, searches: [], tools: tools.offered, thinking: thinking)
         let began = ContinuousClock.now
         guard let run = try? await engine.generate(text, pictures: pictures(prompt), written: [], sampling: nil, budget: nil,
@@ -324,12 +345,12 @@ final class LlamaModel: CompanionModel, @unchecked Sendable {
     }
 
     /// Frees what the models before it left on the phone, once it runs or before a download:
-    /// everything in Models but its own two files (Gemma 4 26B's 14.3 GB, TurboFieldfare's
-    /// folder, NVIDIA's file briefly downloaded), and Gemma 4 E4B and E2B in Hugging Face's
+    /// everything in Models but its own files, the model, its eyes and its helper (Gemma 4 26B's
+    /// 14.3 GB, TurboFieldfare's folder, NVIDIA's file briefly downloaded), and Gemma 4 E4B and E2B in Hugging Face's
     /// cache. One model on the phone (Kevin, 2026-11-24).
     fileprivate static func removeRetired() {
         let fm = FileManager.default
-        let kept = Set([model, eyes].flatMap { [$0.file.lastPathComponent, $0.partial.lastPathComponent] })
+        let kept = Set([model, eyes, helper].flatMap { [$0.file.lastPathComponent, $0.partial.lastPathComponent] })
         for item in (try? fm.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
         where !kept.contains(item.lastPathComponent) {
             try? fm.removeItem(at: item)
@@ -399,11 +420,15 @@ private struct Run {
     var writeSeconds = 0.0
     /// It stopped at its length limit, not at a token that ends its turn.
     var hitLimit = false
+    /// How the helper's guesses fared, when it wrote with them (`Helper`).
+    var guesses: GuessTally?
 
     var parts: [DiagnosticLog.Part] {
         [.count("prompt", promptTokens), .count("already read", cachedTokens), .seconds("reading", readSeconds),
          .count("written", written), .seconds("writing", writeSeconds),
-         .perSecond("rate", writeSeconds > 0 ? Double(written) / writeSeconds : 0), .flag("length limit", hitLimit)]
+         .perSecond("rate", writeSeconds > 0 ? Double(written) / writeSeconds : 0), .flag("length limit", hitLimit),
+         .flag("helper", guesses != nil), .count("passes", guesses?.passes ?? 0), .count("guessed", guesses?.guessed ?? 0),
+         .count("guesses kept", guesses?.kept ?? 0), .average("tokens a pass", guesses?.perPass ?? 0)]
     }
 }
 
@@ -438,6 +463,9 @@ private final class Loaded: @unchecked Sendable {
     /// What sees pictures (llama.cpp's mtmd, with `LlamaModel.eyes`), loaded with the first
     /// prompt that has one.
     private var eyes: OpaquePointer?
+    /// NVIDIA's helper, which guesses tokens for the model to check (`Helper`), when its file is
+    /// here as the model loads (`attachHelper`).
+    private(set) var helper: Helper?
 
     init(model: OpaquePointer, context: OpaquePointer, maxContext: Int, batchSize: Int) throws {
         self.model = model
@@ -458,6 +486,7 @@ private final class Loaded: @unchecked Sendable {
     }
 
     deinit {
+        helper = nil   // before the context it reads from
         if let eyes { mtmd_free(eyes) }
         llama_batch_ext_free(batch)
         llama_free(context)
@@ -490,17 +519,47 @@ private final class Loaded: @unchecked Sendable {
         return buffer.prefix(Int(max(n, 0))).map { UInt8(bitPattern: $0) }
     }
 
-    /// Reads `tokens` into `sequence` from position `at`, keeping logits for the last only.
-    func read(_ tokens: ArraySlice<llama_token>, at start: Int, sequence: llama_seq_id) throws {
+    /// Reads `tokens` into `sequence` from position `at`, keeping logits for the last only, or
+    /// for every one (`everyRow`: a pass that checks the helper's guesses).
+    func read(_ tokens: ArraySlice<llama_token>, at start: Int, sequence: llama_seq_id, everyRow: Bool = false) throws {
         llama_batch_ext_clear(batch)
         for (i, token) in tokens.enumerated() {
             let index = llama_batch_ext_add_token(batch, sequence, token)
             var position = llama_pos(start + i)
             guard index >= 0, llama_batch_ext_set_pos(batch, index, &position) else { throw LlamaFailed(what: "batch") }
+            if everyRow { _ = llama_batch_ext_set_output_logits(batch, index, true) }
         }
         _ = llama_batch_ext_set_output_logits(batch, Int32(tokens.count - 1), true)
         let status = llama_process(context, LLAMA_PROCESS_TYPE_DECODE, batch)
         guard status == 0 else { throw LlamaFailed(what: "decode returned \(status)") }
+        // The helper reads what the model just read, so its cache follows the model's.
+        if let helper, !helper.inject(rows: tokens.count, at: start, sequence: sequence) {
+            DiagnosticLog.shared.note("HELPER FAILED", .word("because", "refused the model's state"))
+            self.helper = nil
+        }
+    }
+
+    /// Loads the helper, as the model loads, so its cache follows the model's from the start: if
+    /// its file is here, and the app would still have 1.5 GB with it. A file that arrives later is
+    /// used from the model's next load.
+    func attachHelper() {
+        guard helper == nil, LlamaModel.helper.isInstalled else { return }
+        let left = Int64(os_proc_available_memory()) - LlamaModel.helper.bytes
+        guard left >= 1_500_000_000 else {
+            DiagnosticLog.shared.note("HELPER SKIPPED", .gigabytes("memory left", os_proc_available_memory()))
+            return
+        }
+        helper = Helper.load(path: LlamaModel.helper.file.path, target: context, targetModel: model,
+                             sequences: UInt32(cached.count), room: UInt32(maxContext))
+    }
+
+    /// Takes back what `sequence`'s cache holds from `position` on (the guesses the model didn't
+    /// keep), in the model's cache and the helper's.
+    func takeBack(_ sequence: llama_seq_id, from position: Int) throws {
+        guard llama_memory_seq_rm(llama_get_memory(context), sequence, llama_pos(position), -1) else {
+            throw LlamaFailed(what: "taking back guesses")
+        }
+        helper?.trim(sequence, from: position)
     }
 
     /// Where reading `ids` into `sequence` can start: after the beginning it shares with what its cache holds
@@ -523,6 +582,7 @@ private final class Loaded: @unchecked Sendable {
                 forget(sequence)
                 return 0
             }
+            helper?.trim(sequence, from: common)
         }
         self.cached[Int(sequence)] = Array(cached.prefix(common))
         return common
@@ -607,6 +667,7 @@ private final class Loaded: @unchecked Sendable {
     /// the other's is its own, and stays.
     func forget(_ sequence: llama_seq_id) {
         _ = llama_memory_seq_rm(llama_get_memory(context), sequence, -1, -1)   // all of it, which never fails
+        helper?.trim(sequence, from: 0)
         cached[Int(sequence)] = []
     }
 }
@@ -747,31 +808,53 @@ private final class Engine: @unchecked Sendable {
                 onEvent(.reading(done: at - run.cachedTokens, total: ids.count - run.cachedTokens))
             }
             run.readSeconds = (clock.now - reading).seconds
-            // Writing, a token at a time.
+            // Writing: each pass reads the token chosen last, and the helper's guesses after it
+            // where it's loaded, and the model chooses its next tokens as it would one at a time
+            // (`Speculation`), keeping the guesses it agrees with.
             let writing = clock.now
-            for _ in 0..<max(0, min(maxNew, left)) {
+            let most = max(0, min(maxNew, left))
+            let ends = { (token: llama_token) in llama_vocab_is_eog(model.vocab, token) }
+            // Its token at `row` of the last pass (-1: its last), forced by its thought's budget or sampled.
+            func choose(_ row: Int32) -> llama_token {
                 let token: llama_token
                 if let forced = budget?.forcedToken {
                     token = forced
                     llama_sampler_accept(sampler, token)
                 } else {
-                    token = llama_sampler_sample(sampler, model.context, -1)
+                    token = llama_sampler_sample(sampler, model.context, row)
                 }
-                let piece = model.piece(token)
-                budget?.accept(token, completesCharacter: ThinkingBudget.completes(piece))
-                if llama_vocab_is_eog(model.vocab, token) {
+                budget?.accept(token, completesCharacter: ThinkingBudget.completes(model.piece(token)))
+                return token
+            }
+            if model.helper != nil { run.guesses = GuessTally() }
+            var chosen = most > 0 ? [choose(-1)] : []
+            while true {
+                let kept = Speculation.Kept(chosen, limit: most - run.written, ends: ends)
+                model.cached[cache] += kept.written.prefix(kept.read)
+                for token in kept.written {
+                    onEvent(.token(token, model.piece(token)))
+                    run.written += 1
+                }
+                if kept.ended || run.written >= most {
                     run.writeSeconds = (clock.now - writing).seconds
+                    run.hitLimit = !kept.ended
                     return run
                 }
-                onEvent(.token(token, piece))
-                run.written += 1
-                guard !stop() else { throw Interrupted() }
-                try model.read([token], at: model.cached[cache].count, sequence: sequence)
-                model.cached[cache].append(token)
+                guard !stop(), let last = kept.written.last else { throw Interrupted() }
+                let at = model.cached[cache].count
+                // No guesses while its budget forces the end of its thought, which none foresees.
+                let room = min(most - run.written, model.maxContext - at, checkedRows) - 1
+                let guesses = budget?.forcedToken == nil
+                    ? model.helper?.guess(after: last, at: at, sequence: sequence, limit: room) ?? [] : []
+                try model.read([last] + guesses, at: at, sequence: sequence, everyRow: !guesses.isEmpty)
+                model.cached[cache].append(last)
+                chosen = Speculation.verify(guesses, choose: { choose(Int32($0)) }, ends: ends)
+                if !guesses.isEmpty {
+                    // The guesses it didn't keep go from both caches.
+                    try model.takeBack(sequence, from: at + chosen.count)
+                    run.guesses?.add(guessed: guesses.count, kept: chosen.count - 1)
+                }
             }
-            run.writeSeconds = (clock.now - writing).seconds
-            run.hitLimit = true
-            return run
         } catch {
             if !(error is Interrupted) { model.forget(sequence) }   // what its cache holds is no longer known
             throw error
@@ -791,6 +874,10 @@ private final class Engine: @unchecked Sendable {
         }
         return chain
     }
+
+    /// The most rows a pass reads with logits: the token chosen last and the helper's guesses
+    /// after it (seven for NVIDIA's, `Helper.most`).
+    private static let checkedRows = 8
 
     /// Room for a whole conversation, its tools' answers and its reply, in tokens (Kevin,
     /// 2026-11-25: "you WILL lift the limits"; 8,192 before): what each sequence has.
@@ -824,7 +911,8 @@ private final class Engine: @unchecked Sendable {
         context.n_ubatch = 512
         // Memory kept small for the 15 Pro (Kevin's phone gives the app about 3.4 GB): its
         // sliding-window layers keep only their window (168 MB of cache a sequence, not 448), and
-        // room is made for one token's output a sequence, the only one read (117 MB, not 590).
+        // room is made only for the outputs a pass reads, not a whole batch's (117 MB for one, not
+        // 590): one token's, or a token's and the helper's guesses after it (`checkedRows`).
         context.swa_full = false
         // Two sequences, the conversation's and filing's: filing after every reply reads its
         // prompt into a cache of its own, so the next reply still finds the conversation in its
@@ -834,7 +922,7 @@ private final class Engine: @unchecked Sendable {
         context.kv_unified = false
         context.n_ctx = 2 * sequenceRoom
         context.n_seq_max = 2
-        context.n_outputs_max = 2
+        context.n_outputs_max = UInt32(Self.checkedRows)
         var made = llama_init_from_model(model, context)
         // Not made, or too little memory left with it: the conversation's sequence alone, as
         // before there were two.
@@ -847,7 +935,6 @@ private final class Engine: @unchecked Sendable {
         if made == nil {
             context.n_ctx = sequenceRoom
             context.n_seq_max = 1
-            context.n_outputs_max = 1
             made = llama_init_from_model(model, context)
         }
         guard let ctx = made else {
@@ -866,6 +953,7 @@ private final class Engine: @unchecked Sendable {
                                   .count("context", loaded.maxContext), .count("sequences", alone ? 1 : 2),
                                   .seconds("made in", clock.now - opened), .gigabytes("memory left before", before),
                                   .gigabytes("after", os_proc_available_memory()))
+        loaded.attachHelper()
         return loaded
     }
 
