@@ -44,6 +44,15 @@ struct ConversationScreen: View {
                 if navigator.editing == nil, !navigator.focus, !finding { Box(about: about) }
             }
             .toolbar { bar }
+            // iOS's centred alert: it's asked from a menu, gone once tapped.
+            .alert("Start this page\u{2019}s conversation again?", isPresented: $clearing) {
+                Button("New Conversation", role: .destructive) {
+                    if case .page(let page) = about { companion.resetConversation(about: page, in: library) }
+                }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("What it put into the page stays in it.")
+            }
             .nameForBack(name)   // for iOS's list of the screens behind when Back is held
             // Find in Conversation: iOS's find bar, each match jumped to and marked, as the
             // sidebar's search opens a message (`Navigator.revealingMessage`).
@@ -94,26 +103,16 @@ struct ConversationScreen: View {
             Button("Find in Conversation", systemImage: Symbols.find) { finding = true }
                 .disabled(companion.conversation.turns.isEmpty)
         }
-        // New Conversation in the bar itself, as Claude's and ChatGPT's compose button is (Kevin,
-        // 2026-11-30, of it alone in a menu: "Why is this relegated to a menu item?").
+        // No New Conversation in a conversation (Kevin, 2026-12-01: "I don't want or need a new
+        // conversation button from within an existing one"): a new one of the world's is the
+        // sidebar's compose button. A page's one conversation is started over from its More,
+        // asking first.
         if case .page = about {
-            ToolbarItem(placement: .primaryAction) {
-                Button("New Conversation", systemImage: Symbols.newConversation) { clearing = true }
+            ToolbarItemGroup(placement: .secondaryAction) {
+                Button("New Conversation\u{2026}", systemImage: Symbols.newConversation) { clearing = true }
                     .disabled(companion.conversation.turns.isEmpty)
-                    // On the button, so iOS's dialog comes from it (Kevin, 2026-11-30, of it
-                    // pointing at the field: "This placement makes no sense").
-                    .confirmationDialog("Start this page\u{2019}s conversation again?", isPresented: $clearing, titleVisibility: .visible) {
-                        Button("New Conversation", role: .destructive) {
-                            if case .page(let page) = about { companion.resetConversation(about: page, in: library) }
-                        }
-                    } message: {
-                        Text("What it put into the page stays in it.")
-                    }
             }
         } else {
-            ToolbarItem(placement: .primaryAction) {
-                Button("New Conversation", systemImage: Symbols.newConversation) { navigator.open(.conversation(UUID())) }
-            }
             ToolbarItemGroup(placement: .secondaryAction) {
                 Toggle(isOn: Binding { companion.looksUp } set: { companion.looksUp = $0 }) {
                     Label("Look Things Up", systemImage: Symbols.lookUp)

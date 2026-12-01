@@ -136,10 +136,10 @@ One row at the foot of a conversation. It never moves, and it is never covered: 
 | Where | Control |
 |---|---|
 | The sidebar | the world's name (its menu); search; Pages, Connections; a conversation held or swiped: Rename…, Delete; Select; New Conversation |
-| A conversation's bar | More: Look Things Up, Changes, Instructions…, Share Conversation |
+| A conversation's bar | More: Find in Conversation, Look Things Up, Changes, Instructions…, Share Conversation; no New Conversation, which is the sidebar's (Kevin, 2026-12-01: "I don't want or need a new conversation button from within an existing one") |
 | Pages | the kinds' tabs (held: the kind's options); +: New Page; More: the chosen kind's options; a card held: Rename…, Delete… |
 | A page | Back; its conversation, alone; History and Delete Page (asking first) together; Find in Page at the foot's trailing corner; beside a conversation, only read: Close, Edit, and Find in Page at the foot; his words themselves (tap to edit; names to follow) |
-| A page's conversation | More: New Conversation |
+| A page's conversation | More: Find in Conversation, New Conversation… (its one conversation started over, asking first) |
 | Editing a page | Bold, Italic, lists in the bar over the keyboard (while the writing has it); Back, Focus (while the writing has the keyboard) and Done in the page's bar, and nothing else until he's done. The kind's line is a menu: the page's type, Add Field, the type's fields |
 | Focus mode | Exit Focus and Done, in iOS's bar (on the Duo, its side column under the clock, as every screen's buttons are), shown on entering and on a tap, then going (docs/focus-mode.md) |
 | What his words did | Undo |
