@@ -81,7 +81,8 @@ struct Box: View {
         MessageField(text: $message,
                      placeholder: textSize.isAccessibilitySize ? "Say anything" : "Say or ask anything",
                      pages: library.pagesAtRest,
-                     except: pageItself)
+                     except: pageItself,
+                     typing: { navigator.composing = $0 })
             .frame(minHeight: height)
     }
 

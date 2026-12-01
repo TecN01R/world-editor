@@ -81,7 +81,12 @@ struct ConversationScreen: View {
     }
 
     @ToolbarContentBuilder private var bar: some ToolbarContent {
-        DefaultToolbarItem(kind: .search, placement: .bottomBar)
+        // Not while he's typing a message: iOS lifts the foot's button over the keyboard, into
+        // the buttons above it, their glass running together (Kevin's screenshot, 2026-11-30:
+        // "What's this mutant sidebar").
+        if !navigator.composing {
+            DefaultToolbarItem(kind: .search, placement: .bottomBar)
+        }
         if matches.count > 1 {
             ToolbarItemGroup(placement: .primaryAction) {
                 Button("Previous Match", systemImage: Symbols.previousMatch) { step(-1) }
