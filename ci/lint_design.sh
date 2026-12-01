@@ -114,8 +114,8 @@ done < <(grep -rnE --include='*.swift' '\b(Library|Router|Companion|Swipe|AppMod
 # Search is at the foot of every screen that lists things (docs/design.md, Search; Kevin,
 # 2026-11-30: "Can we make it a rule search should always be on the bottom on every page it's
 # available on"): a screen that searches puts iOS's search button in the bottom bar and leaves
-# where its field goes to that button. (Finding within one conversation or page is in More, as
-# Notes' Find in Note is, and isn't a search of this kind.)
+# where its field goes to that button. (Find in Page, at a page's foot too, and Find in
+# Conversation, in its More menu, open iOS's find bar, and aren't searches of this kind.)
 while IFS= read -r file; do
   if grep -q '\.searchable(' "$file" && ! grep -q 'DefaultToolbarItem(kind: \.search, placement: \.bottomBar)' "$file"; then
     echo "error: $file searches without iOS's search button in the bottom bar"; failed=1

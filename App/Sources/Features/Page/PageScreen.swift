@@ -86,20 +86,20 @@ struct PageScreen: View {
 
     /// Beside a conversation the page is only read, as Claude's artifact: Close, Edit, which
     /// opens the page itself with the keyboard at the end of its writing (its history and its
-    /// conversation are there too), and Find (Kevin, 2026-12-01: "No history. Just expand which
-    /// actually brings you to the page to edit, and search (for now)"; then "Lets replace that
-    /// maximize button with an edit button"). Edit, not Expand: folded the page already fills
-    /// the display, and what opening it adds is writing in it.
+    /// conversation are there too), and Find at the foot (Kevin, 2026-12-01: "No history. Just
+    /// expand which actually brings you to the page to edit, and search (for now)"; then "Lets
+    /// replace that maximize button with an edit button"). Edit, not Expand: folded the page
+    /// already fills the display, and what opening it adds is writing in it.
     @ToolbarContentBuilder private var besideBar: some ToolbarContent {
         ToolbarItem(placement: .cancellationAction) {
             Button("Close", systemImage: Symbols.close) { navigator.closeBeside() }
         }
-        ToolbarItemGroup(placement: .primaryAction) {
+        ToolbarItem(placement: .primaryAction) {
             Button("Edit", systemImage: Symbols.edit) {
                 withAnimation(.smooth(duration: Motion.standard)) { navigator.editBeside() }
             }
-            Button("Find in Page", systemImage: Symbols.find) { PageFind.open(in: page) }
         }
+        findAtFoot
     }
 
     @ToolbarContentBuilder private var ownBar: some ToolbarContent {
@@ -123,23 +123,36 @@ struct PageScreen: View {
         }
     }
 
+    /// Its own buttons in the column rather than a More menu (Kevin, 2026-11-30: "Unnecessary
+    /// number of buttons collapsed into the ... menu"): its conversation alone under Back, then
+    /// History and More together (Kevin, 2026-12-01: "separate out the conversation to be by
+    /// itself right below the back, and then the other two actions below that joined
+    /// together"), More holding Delete Page, a step away ("it's dangerous to keep it here as a
+    /// main option"); and Find at the foot. No Edit: a tap on the page edits it where he tapped,
+    /// as Notes does, and VoiceOver has Edit as the page's action.
     @ToolbarContentBuilder private var readBar: some ToolbarContent {
-        ToolbarItem(placement: .primaryAction) {
-            Button("History", systemImage: Symbols.changes) { showingHistory = true }
-        }
         if navigator.navigation.talkingAbout != page {
             ToolbarItem(placement: .primaryAction) {
                 Button("Talk About This Page", systemImage: Symbols.talk) { navigator.talk(about: page) }
             }
+            ToolbarSpacer(.fixed, placement: .primaryAction)
         }
-        // Its own buttons in the column rather than a More menu (Kevin, 2026-11-30: "Unnecessary
-        // number of buttons collapsed into the ... menu"), all but Delete Page, which is in More,
-        // a step away ("it's dangerous to keep it here as a main option"). No Edit: a tap on the
-        // page edits it where he tapped, as Notes does, and VoiceOver has Edit as the page's action.
+        ToolbarItem(placement: .primaryAction) {
+            Button("History", systemImage: Symbols.changes) { showingHistory = true }
+        }
         ToolbarItemGroup(placement: .secondaryAction) {
-            // In More, as Notes' Find in Note is (docs/design.md, Search).
-            Button("Find in Page", systemImage: Symbols.find) { PageFind.open(in: page) }
             Button("Delete Page", systemImage: Symbols.delete, role: .destructive) { deleting = true }
+        }
+        findAtFoot
+    }
+
+    /// Find in Page in the foot's trailing corner, where a list's search is (Kevin, 2026-12-01:
+    /// "Can we put search back in the bottom corner"). iOS's find bar, not a search field: it
+    /// finds within the one page (`PageFind`).
+    @ToolbarContentBuilder private var findAtFoot: some ToolbarContent {
+        ToolbarSpacer(.flexible, placement: .bottomBar)
+        ToolbarItem(placement: .bottomBar) {
+            Button("Find in Page", systemImage: Symbols.find) { PageFind.open(in: page) }
         }
     }
 
