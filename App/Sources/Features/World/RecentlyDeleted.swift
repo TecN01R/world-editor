@@ -2,7 +2,7 @@ import SwiftUI
 import DesignTokens
 import WriterCore
 
-/// Recently Deleted (docs/design.md, Pages and a page), pushed from Pages' menu: the pages he
+/// Recently Deleted (docs/design.md, Pages and a page), opened from the sidebar: the pages he
 /// deleted, newest first, each kept for 30 days. Tapping one offers to recover it or delete it
 /// now, and so do holding it and swiping it.
 struct RecentlyDeleted: View {
@@ -22,6 +22,15 @@ struct RecentlyDeleted: View {
         }
         .contentsList()
         .navigationTitle("Recently Deleted")
+        // iOS's centred alert: a dialog on a list's row comes from the whole list, not the row.
+        .alert(Text(Typeset.printed(choosing?.displayTitle ?? "")),
+               isPresented: Binding { choosing != nil } set: { if !$0 { choosing = nil } }, presenting: choosing) { page in
+            Button("Recover Page") { library.recover(page.id) }
+            Button("Delete Now", role: .destructive) { library.deleteForGood(page.id) }
+            Button("Cancel", role: .cancel) {}
+        } message: { _ in
+            Text("Deleting it now can\u{2019}t be undone.")
+        }
         // The last of them recovered or gone: nothing to stay for, so back the way he came.
         .onChange(of: library.recentlyDeleted.isEmpty, initial: true) { _, empty in
             if empty, navigator.path.last == .recentlyDeleted { navigator.back() }
@@ -50,13 +59,6 @@ struct RecentlyDeleted: View {
         .contextMenu {
             Button("Recover", systemImage: Symbols.recover) { library.recover(page.id) }
             Button("Delete Now", systemImage: Symbols.delete, role: .destructive) { choosing = page }
-        }
-        .confirmationDialog(name, isPresented: Binding { choosing?.id == page.id } set: { if !$0 { choosing = nil } },
-                            titleVisibility: .visible) {
-            Button("Recover Page") { library.recover(page.id) }
-            Button("Delete Now", role: .destructive) { library.deleteForGood(page.id) }
-        } message: {
-            Text("Deleting it now can’t be undone.")
         }
     }
 }
