@@ -136,7 +136,7 @@ One row at the foot of a conversation. It never moves, and it is never covered: 
 | Where | Control |
 |---|---|
 | The sidebar | the world's name (its menu); search; Pages, Connections; a conversation held or swiped: Rename…, Delete; Select; New Conversation |
-| A conversation's bar | Back; Find in Conversation (Kevin, 2026-12-01: "Make it search as the other action"); More: Look Things Up, Changes, Instructions…, Share Conversation. No New Conversation, which is the sidebar's (Kevin, 2026-12-01: "I don't want or need a new conversation button from within an existing one") |
+| A conversation's bar | Back; Find in Conversation (Kevin, 2026-12-01: "Make it search as the other action"), each button its own island ("Can't they be discrete islands per function"); More: Look Things Up, Changes, Instructions…, Share Conversation. No New Conversation, which is the sidebar's (Kevin, 2026-12-01: "I don't want or need a new conversation button from within an existing one") |
 | Pages | the kinds' tabs (held: the kind's options); +: New Page; More: the chosen kind's options; a card held: Rename…, Delete… |
 | A page | Back; its conversation, alone; History and Delete Page (asking first) together; Find in Page at the foot's trailing corner; beside a conversation, only read: Close, Edit, and Find in Page at the foot; his words themselves (tap to edit; names to follow) |
 | A page's conversation | Back; Find in Conversation; Reset Conversation, asking first ("and reset conversation in a pages"); no More |

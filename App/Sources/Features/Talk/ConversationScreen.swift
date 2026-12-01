@@ -103,6 +103,9 @@ struct ConversationScreen: View {
             Button("Find in Conversation", systemImage: Symbols.find) { finding = true }
                 .disabled(companion.conversation.turns.isEmpty)
         }
+        // Each its own island, not joined to what follows (Kevin, 2026-12-01, of Find and More in
+        // one: "Can't they be discrete islands per function").
+        ToolbarSpacer(.fixed, placement: .primaryAction)
         // No New Conversation in a conversation (Kevin, 2026-12-01: "I don't want or need a new
         // conversation button from within an existing one"): a new one of the world's is the
         // sidebar's compose button. A page's one conversation is reset, asking first ("and reset
