@@ -61,7 +61,7 @@ struct Box: View {
             Text(unreadable ?? "")
         }
         .readingColumn()   // under the conversation's column
-        .atBarFoot(height: height + 2 * Spacing.tight)   // level with iOS's search button beside it
+        .padding(.vertical, Spacing.inset)
     }
 
     /// The model is on the phone.
@@ -81,8 +81,7 @@ struct Box: View {
         MessageField(text: $message,
                      placeholder: textSize.isAccessibilitySize ? "Say anything" : "Say or ask anything",
                      pages: library.pagesAtRest,
-                     except: pageItself,
-                     typing: { navigator.composing = $0 })
+                     except: pageItself)
             .frame(minHeight: height)
     }
 

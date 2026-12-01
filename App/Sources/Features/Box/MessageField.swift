@@ -15,8 +15,6 @@ struct MessageField: UIViewRepresentable {
     /// The pages whose names it finds, and the one it doesn't (a page's own conversation).
     let pages: [WriterCore.Document]
     let except: UUID
-    /// Told when the keyboard comes to the field and when it leaves.
-    var typing: (Bool) -> Void = { _ in }
 
     /// The most lines it grows to before it scrolls.
     static let mostLines: CGFloat = 8
@@ -62,9 +60,6 @@ struct MessageField: UIViewRepresentable {
         let names = NameLinking()
 
         init(_ parent: MessageField) { self.parent = parent }
-
-        func textViewDidBeginEditing(_ view: UITextView) { parent.typing(true) }
-        func textViewDidEndEditing(_ view: UITextView) { parent.typing(false) }
 
         func textViewDidChange(_ view: UITextView) {
             guard let view = view as? MessageTextView, !names.isCapitalising else { return }

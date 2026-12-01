@@ -27,8 +27,6 @@ final class Navigator {
         var id: String { rawValue }
     }
     var showing: Showing?
-    /// The message field has the keyboard.
-    var composing = false
     /// Counts messages sent, so the conversation comes to its end on each.
     var sent = 0
     /// A page opened at the words a message put there, to be brought into view once.

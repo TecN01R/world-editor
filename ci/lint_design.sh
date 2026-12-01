@@ -111,10 +111,11 @@ while IFS= read -r hit; do
 done < <(grep -rnE --include='*.swift' '\b(Library|Router|Companion|Swipe|AppModel|WorldSession|Navigator|PageModel)\b' "$SOURCES/DesignSystem" \
            | grep -vE '^[^:]+:[0-9]+:[[:space:]]*//' || true)
 
-# Search is always at the foot (docs/design.md, Search at the foot; Kevin, 2026-11-30: "Can we make
-# it a rule search should always be on the bottom on every page it's available on"): a screen that
-# searches puts iOS's search button in the bottom bar and leaves where its field goes to that
-# button; a Find button is in a bottom-bar item.
+# Search is at the foot of every screen that lists things (docs/design.md, Search; Kevin,
+# 2026-11-30: "Can we make it a rule search should always be on the bottom on every page it's
+# available on"): a screen that searches puts iOS's search button in the bottom bar and leaves
+# where its field goes to that button. (Finding within one conversation or page is in More, as
+# Notes' Find in Note is, and isn't a search of this kind.)
 while IFS= read -r file; do
   if grep -q '\.searchable(' "$file" && ! grep -q 'DefaultToolbarItem(kind: \.search, placement: \.bottomBar)' "$file"; then
     echo "error: $file searches without iOS's search button in the bottom bar"; failed=1
@@ -122,9 +123,6 @@ while IFS= read -r file; do
   while IFS= read -r hit; do
     [ -n "$hit" ] && { echo "error: $hit: search placed somewhere other than the foot"; failed=1; }
   done < <(grep -nE '\.searchable\([^)]*placement:' "$file" | sed "s|^|$file:|" || true)
-  while IFS= read -r hit; do
-    [ -n "$hit" ] && { echo "error: $file:$hit: a Find button not in the bottom bar"; failed=1; }
-  done < <(awk '/placement: *\.bottomBar/ { foot = NR } /Symbols\.find([^A-Za-z]|$)/ && !(NR - foot <= 2) { print NR ": " $0 }' "$file")
 done < <(find "$SOURCES" -name '*.swift' -not -path "$SOURCES/DesignSystem/*" -not -path "$SOURCES/Debug/*" | sort)
 
 # No file over LONGEST lines, but those listed in LENGTH_BASELINE, a list that only shrinks: a long

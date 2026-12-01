@@ -18,11 +18,6 @@ enum Layout {
     static let besideNarrowest: CGFloat = 320
     static let besideWidest: CGFloat = 640
 
-    /// How far over the bottom safe area the middle of iOS's button at the foot of a screen is
-    /// (the search button: 48 pt over the display's foot on the Duo, whose safe area is 34;
-    /// Kevin's screenshot, 2026-11-30). `atBarFoot` sets the app's own bars level with it.
-    static let footButtonMiddle: CGFloat = 14
-
     /// The one reading column in `width`: the page, read or edited, and the conversation with its
     /// message bar. The width less the margins, up to `measure`; centred.
     @MainActor static func column(_ width: CGFloat) -> CGFloat {

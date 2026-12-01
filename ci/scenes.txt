@@ -28,6 +28,7 @@ talk-download-offer  | full | closed open | default                | -scene talk
 talk-downloading     | full | closed open | default                | -scene talk-downloading
 talk-filing          | core | closed open | default large          | -scene talk-filing
 talk-composing       | core | closed open | default                | -scene talk-composing
+talk-find            | core | closed open | default                | -scene talk-find
 talk-long            | full | closed open | default                | -scene talk-long
 talk-to-page         | core | closed open | default                | -scene talk-failed | Map of the Coast
 page-beside          | core | closed open | default large          | -scene page-beside

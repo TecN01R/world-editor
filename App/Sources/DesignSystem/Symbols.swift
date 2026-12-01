@@ -70,9 +70,6 @@ enum Symbols {
     static let expand = "arrow.up.backward.and.arrow.down.forward"
     /// Find: in a page's writing, in a conversation.
     static let find = "magnifyingglass"
-    /// A match before, and after, the one found.
-    static let previousMatch = "chevron.up"
-    static let nextMatch = "chevron.down"
     /// A new conversation.
     static let newConversation = "square.and.pencil"
     /// A new page.

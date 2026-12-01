@@ -93,11 +93,9 @@ struct PageScreen: View {
         // a step away ("it's dangerous to keep it here as a main option"). No Edit: a tap on the
         // page edits it where he tapped, as Notes does, and VoiceOver has Edit as the page's action.
         ToolbarItemGroup(placement: .secondaryAction) {
-            Button("Delete Page", systemImage: Symbols.delete, role: .destructive) { deleting = true }
-        }
-        // At the foot, as search is on every screen (docs/design.md, Search at the foot).
-        ToolbarItem(placement: .bottomBar) {
+            // In More, as Notes' Find in Note is (docs/design.md, Search).
             Button("Find in Page", systemImage: Symbols.find) { PageFind.open(in: page) }
+            Button("Delete Page", systemImage: Symbols.delete, role: .destructive) { deleting = true }
         }
     }
 }
