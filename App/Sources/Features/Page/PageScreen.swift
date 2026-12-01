@@ -45,6 +45,10 @@ struct PageScreen: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        // Its name, for iOS's list of the screens behind when Back is held (it was a blank line:
+        // Kevin's screenshot, 2026-12-01), not drawn in the bar: the page shows its own title.
+        .navigationTitle(Text(verbatim: library.page(page)?.document.displayName ?? ""))
+        .toolbar(removing: .title)
         .toolbar { bar }
         .sheet(isPresented: $showingHistory) { PageHistoryView(page: page) }
         // Asked first (Kevin, 2026-11-30: "Deleting a page should require a confirmation I just

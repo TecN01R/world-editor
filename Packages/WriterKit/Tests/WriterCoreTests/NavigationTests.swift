@@ -87,6 +87,22 @@ final class NavigationTests: XCTestCase {
         XCTAssertEqual(chat.pageBeside, mara)
     }
 
+    /// A page already behind him is gone back to, not stacked again.
+    func testAPageIsNeverStackedTwice() {
+        var nav = Navigation(space: .conversation(talk))
+        nav.push(.page(mara))
+        nav.push(.page(tamsin))
+        nav.push(.page(tamsin))   // its link to itself
+        XCTAssertEqual(nav.path, [.page(mara), .page(tamsin)])
+        nav.push(.page(corwen))
+        nav.push(.page(mara))     // back to the first
+        XCTAssertEqual(nav.path, [.page(mara)])
+        nav.talk(about: mara)
+        nav.push(.page(tamsin))
+        nav.talk(about: mara)     // back to its conversation
+        XCTAssertEqual(nav.path, [.page(mara), .talk(about: mara)])
+    }
+
     func testTrailsAreCapped() {
         var nav = Navigation(space: .pages)
         for _ in 0..<(Navigation.longestTrail + 5) { nav.push(.page(UUID())) }

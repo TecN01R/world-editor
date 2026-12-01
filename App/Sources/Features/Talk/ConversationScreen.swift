@@ -44,6 +44,9 @@ struct ConversationScreen: View {
                 if navigator.editing == nil, !navigator.focus, !finding { Box(about: about) }
             }
             .toolbar { bar }
+            // Its name, for iOS's list of the screens behind when Back is held, not drawn in the bar.
+            .navigationTitle(Text(verbatim: name))
+            .toolbar(removing: .title)
             // Find in Conversation: iOS's find bar, each match jumped to and marked, as the
             // sidebar's search opens a message (`Navigator.revealingMessage`).
             .overlay {
@@ -65,6 +68,17 @@ struct ConversationScreen: View {
             .onChange(of: navigator.navigation.pageBeside, initial: true) { _, page in
                 if about.isWorld { companion.inView = page }
             }
+    }
+
+    /// What the conversation is called: the name he gave it or his first words, as the sidebar
+    /// lists it; a page's own, by its page.
+    private var name: String {
+        switch about {
+        case .world(let id):
+            companion.worldConversations.first { $0.page == id }?.title ?? "New Conversation"
+        case .page(let id):
+            "Talk about \(library.page(id)?.document.displayName ?? "")"
+        }
     }
 
     /// The messages where `query` is said, his or the companion's, oldest first.

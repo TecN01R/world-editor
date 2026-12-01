@@ -85,9 +85,15 @@ public struct Navigation: Equatable, Sendable {
     }
 
     /// Pushes a screen over the space: a card's page, Recently Deleted, or a page a name in a
-    /// page leads to. Not when it's the screen in front already (a page's link to itself).
+    /// page leads to. A screen already behind him is gone back to, not opened a second time, so
+    /// two pages that name each other never grow the trail (Kevin, 2026-12-01: "I could be like
+    /// 40 nested and I could see it be annoying"); the one in front already (a page's link to
+    /// itself) stays as it is.
     public mutating func push(_ route: Route) {
-        guard path.last != route else { return }
+        if let behind = path.firstIndex(of: route) {
+            path.removeSubrange((behind + 1)...)
+            return
+        }
         path.append(route)
         if path.count > Self.longestTrail { path.removeFirst(path.count - Self.longestTrail) }
     }
