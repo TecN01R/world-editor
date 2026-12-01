@@ -110,16 +110,20 @@ struct PageScreen: View {
 /// Folded, it's in a full-screen cover, in a stack of the cover's own (`AppShell`).
 struct PageBeside: View {
     @Environment(Navigator.self) private var navigator
-    /// The page shown, kept while it goes: closed, it leaves showing the page, not empty
+    /// The page last shown, kept while it goes: closed, it leaves showing the page, not empty
     /// (Kevin's screenshot, 2026-11-30: a blank sheet as he pulled it down).
-    @State private var shown: UUID?
+    @State private var last: UUID?
 
     var body: some View {
+        // The page beside itself, read straight from where he is: kept only in `last`, a view
+        // with nothing in it never ran its onChange, and the cover opened black, with no Close
+        // (Kevin's screenshot, 2026-11-30 20:44).
+        let page = navigator.navigation.pageBeside ?? last
         Group {
-            if let shown { PageScreen(page: shown, beside: true).id(shown) }
+            if let page { PageScreen(page: page, beside: true).id(page) }
         }
         .onChange(of: navigator.navigation.pageBeside, initial: true) { _, page in
-            if let page { shown = page }
+            if let page { last = page }
         }
     }
 }
