@@ -87,6 +87,9 @@ off until a paid team; ChatGPTExport stays (Install 3 reads his export).
       Edit opens it full with the keyboard up; Pages, each kind's tab, its search; a page's bubble: talk about only that
       page, then New Conversation; Connections, Recently Deleted, switching worlds from the title,
       Edit and Focus
+- [ ] Why iOS shows the inspector empty on his phone (launch unfolded, a new conversation; never in CI): read
+      `INSPECTOR EMPTY` in the phone's log once he has used the build of 2026-12-02 (`InspectorWatch`
+      closes it meanwhile), and fix the cause
 - [ ] Connections, made a good view of its own (Kevin, 2026-11-30: "currently a neglected view")
 - [ ] M4, the save format with a version, and its migration with a backup first (install D, alone)
 - [ ] M5, the companion's engine (install E): nothing scanned on the main thread before a reply,
