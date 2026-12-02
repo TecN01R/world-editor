@@ -146,9 +146,7 @@ struct PageScreen: View {
                     Text("It stays in Recently Deleted for 30 days.")
                 }
         }
-        // Not while its conversation is beside it: that one's Find is in the corner then, as a
-        // page's is beside a conversation.
-        if navigator.navigation.talkBeside != page { findAtFoot }
+        findAtFoot
     }
 
     /// Find in Page in the foot's trailing corner, where a list's search is (Kevin, 2026-12-01:

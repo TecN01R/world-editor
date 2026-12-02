@@ -92,7 +92,7 @@ struct ConversationScreen: View {
         // Find in the foot's trailing corner, as a page's is (Kevin, 2026-12-01: "Search can't be
         // at the bottom here?"; docs/design.md, The shell). Not while a page is beside it unfolded:
         // the page's own Find is in that corner, and the two were side by side (CI's render).
-        if beside || navigator.folded || !navigator.besideShown {
+        if !beside, navigator.folded || !navigator.besideShown {
             ToolbarSpacer(.flexible, placement: .bottomBar)
             ToolbarItem(placement: .bottomBar) {
                 Button("Find in Conversation", systemImage: Symbols.find) { finding = true }
@@ -104,10 +104,17 @@ struct ConversationScreen: View {
         // sidebar's compose button. A page's one conversation is reset, asking first ("and reset
         // conversation in a pages"); it has nothing else, so no More.
         if beside {
-            // Beside its page it's put away, as the page beside a conversation is.
+            // Beside its page it's put away, as the page beside a conversation is; and Find is in
+            // its bar, an island of its own: at the inspector's foot it lay over the field's
+            // Send (CI's render, 2026-12-02).
             ToolbarItem(placement: .cancellationAction) {
                 Button("Close", systemImage: Symbols.close) { navigator.closeBeside() }
             }
+            ToolbarItem(placement: .primaryAction) {
+                Button("Find in Conversation", systemImage: Symbols.find) { finding = true }
+                    .disabled(companion.conversation.turns.isEmpty)
+            }
+            ToolbarSpacer(.fixed, placement: .primaryAction)
         }
         if case .page = about {
             ToolbarItem(placement: .primaryAction) {
