@@ -192,7 +192,7 @@ His words are New York wherever they show; the app's own words are San Francisco
 | `ui.note` | San Francisco 13/18, `ink2` | notes under replies: what was filed, looked up, thought |
 
 - List headers, menus, alerts and bar titles are iOS's own.
-- **A question before something is undone or deleted** grows out of the button that asked it, iOS's dialog anchored to that button, in its glass (Kevin, 2026-12-01, of Reset Conversation: "Can't this be one of those dynamic Liquid Glass button dialogs"; of Delete Page: "Yes obviously we want consistency everywhere"): Delete Page, Reset Conversation, Undo in Changes. One asked from a row's swipe or a held menu, where nothing stays on screen to grow from, is iOS's centred alert (Kevin, 2026-11-30, of a dialog from a list's bottom row: "It's the same thing here").
+- **A question before something he chose to do** (delete, undo, start over, a download) is iOS's action sheet, never an alert, as Apple's guidelines have it: an alert is for what he didn't expect, an error or a problem (Kevin, 2026-12-02: "Ok please do the preferred design everywhere"). It grows out of what asked it, in its glass: the button (Delete Page, Reset Conversation, Undo in Changes) or the row swiped or held (a conversation, a card, a page in Recently Deleted); asked from a menu that has closed (Delete World, a kind's Delete), from the screen. Alerts are left for what went wrong and for typing a name (New Type, Rename).
 - No upper case, no letter-spacing, no other sizes.
 - Icons are SF Symbols, outline, one colour, one symbol per meaning (`Symbols`).
 

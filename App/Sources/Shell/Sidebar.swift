@@ -102,16 +102,6 @@ struct Sidebar: View {
         .renameAlert("Rename Conversation", presenting: $renaming, name: $newName) { talk, name in
             companion.renameWorldConversation(talk.page, to: name, in: library)
         }
-        // iOS's centred alert, as Claude's and ChatGPT's "Delete chat?": it's asked from a swipe
-        // or a menu, gone once tapped, and a dialog in a list's row comes from the list instead
-        // (Kevin, 2026-11-30: "It's the same thing here (I was deleting the bottom row)").
-        .alert("Delete Conversation?", isPresented: Binding { deleting != nil } set: { if !$0 { deleting = nil } },
-               presenting: deleting) { talk in
-            Button("Delete", role: .destructive) { delete(talk) }
-            Button("Cancel", role: .cancel) {}
-        } message: { _ in
-            Text("What it put into your pages stays in them.")
-        }
     }
 
     /// A conversation: the name he gave it, or else his first words; when it was last added to.
@@ -125,6 +115,14 @@ struct Sidebar: View {
         .tag(Navigation.Space.conversation(talk.page))
         .swipeActions {
             DeleteAction { deleting = talk }
+        }
+        // Asked first in iOS's action sheet, growing from the row, as Apple's guidelines have a
+        // delete he chose confirmed (an alert is for what he didn't expect; Kevin, 2026-12-02: \"Ok please do the preferred design everywhere\").
+        .confirmationDialog("Delete Conversation?", isPresented: Binding { deleting?.page == talk.page } set: { if !$0 { deleting = nil } },
+                            titleVisibility: .visible) {
+            Button("Delete", role: .destructive) { delete(talk) }
+        } message: {
+            Text("What it put into your pages stays in them.")
         }
         .contextMenu {
             Button("Rename\u{2026}", systemImage: Symbols.rename) {

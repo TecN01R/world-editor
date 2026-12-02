@@ -172,9 +172,10 @@ struct Box: View {
             }
             .ignoresSafeArea()
         }
-        .alert("See Pictures?", isPresented: $offeringEyes) {
+        // iOS's action sheet: a choice about something he chose to do, not news he didn't expect
+        // (Kevin, 2026-12-02: "Ok please do the preferred design everywhere").
+        .confirmationDialog("See Pictures?", isPresented: $offeringEyes, titleVisibility: .visible) {
             Button("Download") { companion.downloadPictures() }
-            Button("Cancel", role: .cancel) {}
         } message: {
             Text("To see pictures, the companion needs a one-time download of "
                  + "\((companion.picturesDownloadSize ?? 0).formatted(.byteCount(style: .file))), over Wi\u{2011}Fi. "

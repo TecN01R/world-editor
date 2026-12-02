@@ -54,24 +54,17 @@ struct PagesSpace: View {
             let name = typed.trimmingCharacters(in: .whitespaces)
             if !name.isEmpty { library.renameType(kind.id, to: name) }
         }
-        // iOS's centred alert: it's asked from a menu, gone once tapped.
-        .alert("Delete \u{201C}\(deleting?.name ?? "")\u{201D}?",
-               isPresented: Binding { deleting != nil } set: { if !$0 { deleting = nil } }, presenting: deleting) { kind in
+        // Asked first in iOS's action sheet, as Apple's guidelines have a delete he chose confirmed
+        // (Kevin, 2026-12-02: "Ok please do the preferred design everywhere"). From a menu, gone once tapped: from the screen.
+        .confirmationDialog("Delete \u{201C}\(deleting?.name ?? "")\u{201D}?",
+                            isPresented: Binding { deleting != nil } set: { if !$0 { deleting = nil } },
+                            titleVisibility: .visible, presenting: deleting) { kind in
             Button("Delete", role: .destructive) {
                 navigator.kind = nil
                 library.deleteType(kind.id)
             }
-            Button("Cancel", role: .cancel) {}
         } message: { kind in
             Text(Self.deletingTypeMessage(pages: library.pageCount(ofType: kind.id)))
-        }
-        // A page, asked first, as on the page itself.
-        .alert("Delete \u{201C}\(deletingPage?.displayName ?? "")\u{201D}?",
-               isPresented: Binding { deletingPage != nil } set: { if !$0 { deletingPage = nil } }, presenting: deletingPage) { page in
-            Button("Delete", role: .destructive) { library.delete(page.id) }
-            Button("Cancel", role: .cancel) {}
-        } message: { _ in
-            Text("It stays in Recently Deleted for 30 days.")
         }
         .sheet(item: $editingFields) { TypeFieldsSheet(type: $0.id) }
         .renameAlert("Rename Page", presenting: $renamingPage, name: $pageName, field: "Title") { page, title in
@@ -154,6 +147,14 @@ struct PagesSpace: View {
                 renamingPage = page
             }
             Button("Delete\u{2026}", systemImage: Symbols.delete, role: .destructive) { deletingPage = page }
+        }
+        // Asked first, growing from its card, as on the page itself.
+        .confirmationDialog("Delete \u{201C}\(page.displayName)\u{201D}?",
+                            isPresented: Binding { deletingPage?.id == page.id } set: { if !$0 { deletingPage = nil } },
+                            titleVisibility: .visible) {
+            Button("Delete", role: .destructive) { library.delete(page.id) }
+        } message: {
+            Text("It stays in Recently Deleted for 30 days.")
         }
     }
 

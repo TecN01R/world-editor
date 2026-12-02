@@ -22,15 +22,6 @@ struct RecentlyDeleted: View {
         }
         .contentsList()
         .navigationTitle("Recently Deleted")
-        // iOS's centred alert: a dialog on a list's row comes from the whole list, not the row.
-        .alert(Text(Typeset.printed(choosing?.displayTitle ?? "")),
-               isPresented: Binding { choosing != nil } set: { if !$0 { choosing = nil } }, presenting: choosing) { page in
-            Button("Recover Page") { library.recover(page.id) }
-            Button("Delete Now", role: .destructive) { library.deleteForGood(page.id) }
-            Button("Cancel", role: .cancel) {}
-        } message: { _ in
-            Text("Deleting it now can\u{2019}t be undone.")
-        }
         // The last of them recovered or gone: nothing to stay for, so back the way he came.
         .onChange(of: library.recentlyDeleted.isEmpty, initial: true) { _, empty in
             if empty, navigator.path.last == .recentlyDeleted { navigator.back() }
@@ -59,6 +50,15 @@ struct RecentlyDeleted: View {
         .contextMenu {
             Button("Recover", systemImage: Symbols.recover) { library.recover(page.id) }
             Button("Delete Now", systemImage: Symbols.delete, role: .destructive) { choosing = page }
+        }
+        // iOS's action sheet, growing from the row, as Apple's guidelines have a choice he made
+        // confirmed (Kevin, 2026-12-02: "Ok please do the preferred design everywhere").
+        .confirmationDialog(Text(name), isPresented: Binding { choosing?.id == page.id } set: { if !$0 { choosing = nil } },
+                            titleVisibility: .visible) {
+            Button("Recover Page") { library.recover(page.id) }
+            Button("Delete Now", role: .destructive) { library.deleteForGood(page.id) }
+        } message: {
+            Text("Deleting it now can\u{2019}t be undone.")
         }
     }
 }
