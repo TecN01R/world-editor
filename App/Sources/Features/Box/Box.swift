@@ -63,10 +63,11 @@ struct Box: View {
             Text(unreadable ?? "")
         }
         .readingColumn()   // under the conversation's column
-        // Room above it from the conversation; below it, on the home indicator's strip, as
-        // Messages' field sits (Kevin, 2026-12-01: "What's with all the space below the input?").
+        // Room above it from the conversation; below, on the line of the bottom bar's buttons,
+        // as Messages' field sits with its own (Kevin, 2026-12-01: "What's with all the space
+        // below the input?").
         .padding(.top, Spacing.inset)
-        .padding(.bottom, Spacing.tight)
+        .onBottomBarLine(height: height + 2 * Spacing.tight)
     }
 
     /// The model is on the phone.
