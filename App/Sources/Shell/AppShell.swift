@@ -1,13 +1,12 @@
 import CoreSpotlight
 import SwiftUI
 import WidgetKit   // NSUserActivityTypeLiveActivity
-import DesignTokens
 import WriterCore
 
 /// The whole app (docs/design.md, The shell), as the Claude and ChatGPT apps are on the Duo, in
 /// iOS's own parts (Kevin, 2026-11-30: "Completely stock, Liquid Glass"): a split view, the
 /// sidebar beside what's open (a conversation, Pages or Connections, with the screens pushed over
-/// it: a page, a page's own conversation); beside a conversation, in the other half, the page it
+/// it: a page, a page's own conversation); beside a conversation, in the inspector, the page it
 /// opened, as Claude opens an artifact beside its chat. Folded, iOS makes the split view one stack,
 /// the sidebar a screen of its own, and a page opened from a conversation covers it, as Claude's
 /// artifact takes the display folded. iOS owns the split view's layout: the app writes only its two
@@ -23,6 +22,11 @@ struct AppShell: View {
     /// the sidebar. The split view's own state, as Apple's examples keep it (read through a
     /// computed binding, a change to it never reached the split view).
     @State private var compactColumn = NavigationSplitViewColumn.detail
+    /// Unfolded, whether the inspector with the page beside shows: the split view's own state,
+    /// kept in step with where he is both ways (`besideWanted`). Read through a computed binding,
+    /// iOS's own showing of it went unnoticed, and it stood open with nothing in it (Kevin's
+    /// screenshot, 2026-12-01: "what is this blank area here").
+    @State private var inspector = false
     /// The page in Edit as it was when he began, to keep what he changed in its history.
     @State private var editBegan: WriterCore.Document?
 
@@ -35,40 +39,39 @@ struct AppShell: View {
         NavigationSplitView(columnVisibility: $columns, preferredCompactColumn: $compactColumn) {
             Sidebar(open: navigator.space)
         } detail: {
-            HStack(spacing: 0) {
-                NavigationStack(path: $navigator.path) {
-                    // The page beside belongs to the conversation in front: the world's, at the
-                    // stack's root, or a page's own, pushed. (On the stack itself it showed only
-                    // beside the root: render of 2026-11-30.)
-                    withBeside(space, when: navigator.path.isEmpty)
-                        .navigationDestination(for: Navigation.Route.self, destination: screen)
-                }
-                // Made afresh for each place chosen in the sidebar: folded, a stack kept from one
-                // to the next lost its screen's bar buttons (Kevin's screenshots, 2026-11-30: Pages
-                // with no + or More, a conversation with no New Conversation).
-                .id(navigator.space)
-                // Unfolded, the page beside a conversation: the other half of what's open, in a
-                // stack of its own for its bar, as Claude's artifact panel has, there only while a
-                // page is beside. It was iOS's inspector, which iOS showed again by itself with
-                // nothing in it, at launch and on a new conversation, whatever the app's state
-                // said (Kevin's screenshots, 2026-12-01 and 12-02: "Useless screen on the side").
-                if besideWanted {
-                    Divider()
-                    NavigationStack { PageBeside() }
-                        .transition(.move(edge: .trailing))
-                }
+            NavigationStack(path: $navigator.path) {
+                // The page beside belongs to the conversation in front: the world's, at the
+                // stack's root, or a page's own, pushed. (On the stack itself it showed only
+                // beside the root: render of 2026-11-30.)
+                withBeside(space, when: navigator.path.isEmpty)
+                    .navigationDestination(for: Navigation.Route.self, destination: screen)
             }
-            .animation(.smooth(duration: Motion.standard), value: besideWanted)
+            // Made afresh for each place chosen in the sidebar: folded, a stack kept from one to the
+            // next lost its screen's bar buttons (Kevin's screenshots, 2026-11-30: Pages with no +
+            // or More, a conversation with no New Conversation).
+            .id(navigator.space)
         }
         .navigationSplitViewStyle(.balanced)
+        // Unfolded, the page beside a conversation: iOS's inspector, on the split view itself and
+        // not on a screen in it, where even closed it took that screen's bar buttons (Kevin,
+        // 2026-11-30: "Where are any of the buttons for this chat??? Unfolded???"; CI's renders
+        // of the two ways tried). The page has a bar of its own across its top, in a stack of its
+        // own, as Claude's artifact panel has.
+        .inspector(isPresented: $inspector) {
+            NavigationStack { PageBeside() }.besideWidth()
+        }
+        .onChange(of: besideWanted, initial: true) { _, wanted in inspector = wanted }
+        .onChange(of: inspector) { _, shown in
+            if !shown, besideWanted { navigator.closeBeside() }   // put away by iOS's own gesture
+            else if shown, !besideWanted { inspector = false }    // shown by iOS with nothing to show
+        }
         .onChange(of: navigator.sidebarInFront, initial: true) { _, inFront in compactColumn = inFront ? .sidebar : .detail }
         .onChange(of: compactColumn) { _, column in navigator.sidebarInFront = column == .sidebar }
         .onChange(of: width, initial: true) { _, width in navigator.folded = width == .compact }
-        // Unfolded, the sidebar steps out of the way while a page is beside, as Claude's does for
-        // an artifact, and comes back when it goes: three columns left the conversation no room.
-        .onChange(of: besideWanted) { _, shown in
-            withAnimation(.smooth(duration: Motion.standard)) { columns = shown ? .detailOnly : .automatic }
-        }
+        // The columns are iOS's to lay out around the page beside: the app hid the sidebar as
+        // the inspector opened and brought it back as it closed, in the same moment, and the
+        // split view then showed the inspector again of its own accord, empty (Kevin's
+        // screenshots, 2026-12-01, both with the sidebar hidden or slid over).
         // Focus mode takes the whole display, over everything.
         .fullScreenCover(isPresented: $navigator.focus) {
             FocusScreen()
@@ -203,10 +206,9 @@ struct AppShell: View {
     /// `conversation` with the page opened from it: folded, over the whole display, its buttons
     /// in the Duo's side column, as Claude's artifact (Kevin, 2026-11-30: "Here's how an artifact
     /// opens in Claude, consuming the screen with buttons like close on the side"); unfolded,
-    /// nothing here, the page being beside the whole stack (`body`). (An inspector on the screen
-    /// itself, even closed, took every bar button but Back from it, folded and unfolded: CI's
-    /// renders of 2026-11-30, the shell's parts left out one by one.) Folding makes the screen
-    /// again.
+    /// nothing here, the split view's inspector holding it. (An inspector on the screen itself,
+    /// even closed, took every bar button but Back from it, folded and unfolded: CI's renders of
+    /// 2026-11-30, the shell's parts left out one by one.) Folding makes the screen again.
     @ViewBuilder private func withBeside(_ conversation: some View, when inFront: Bool) -> some View {
         if width == .compact {
             conversation.fullScreenCover(isPresented: beside(when: inFront)) {
