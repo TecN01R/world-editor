@@ -39,10 +39,6 @@ public enum Sizing {
     /// Past it a bar's buttons are held, so the bar keeps its room, and pressed and held they
     /// show large (iOS's Large Content Viewer).
     public static let largestBarButton = minimumTarget * 1.25
-    /// How far above the display's foot iOS centres its bottom bar's buttons on the Duo, folded
-    /// and unfolded (measured on Kevin's screenshots, 2026-12-01): what sits beside them, the
-    /// message field, is centred on the same line.
-    public static let bottomBarLine = 48.0
     /// Across the dot on what's new.
     public static let dot = 8.0
     /// How thick a rule or border is drawn.
