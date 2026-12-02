@@ -58,7 +58,7 @@ struct AppShell: View {
         // of the two ways tried). The page has a bar of its own across its top, in a stack of its
         // own, as Claude's artifact panel has.
         .inspector(isPresented: $inspector) {
-            NavigationStack { PageBeside() }.besideWidth()
+            NavigationStack { Beside() }.besideWidth()
                 // Shown by iOS with no page to show, it's closed again (`InspectorWatch`).
                 .background(InspectorWatch(wanted: besideWanted) { inspector = true })   // set back by the change below
         }
@@ -193,16 +193,19 @@ struct AppShell: View {
         switch route {
         case .page(let id): PageScreen(page: id)
         case .recentlyDeleted: RecentlyDeleted()
-        case .talk(let page): withBeside(ConversationScreen(about: .page(page)), when: navigator.navigation.talkingAbout == page)
+        case .talk(let page): withBeside(ConversationScreen(about: .page(page)), when: navigator.navigation.talkInFront == page)
         }
     }
 
-    /// Unfolded, a page is beside the conversation in front.
-    private var besideWanted: Bool { width == .regular && conversationInFront && navigator.besideShown }
+    /// Unfolded, something is beside what's in front: the page a conversation opened, or a
+    /// page's own conversation.
+    private var besideWanted: Bool {
+        width == .regular && (navigator.navigation.talkBeside != nil || conversationInFront && navigator.besideShown)
+    }
 
-    /// A conversation is the screen in front: one of the world's, or a page's own.
+    /// A conversation is the screen in front: one of the world's, or a page's own (folded).
     private var conversationInFront: Bool {
-        navigator.path.isEmpty ? navigator.conversation != nil : navigator.navigation.talkingAbout != nil
+        navigator.path.isEmpty ? navigator.conversation != nil : navigator.navigation.talkInFront != nil
     }
 
     /// `conversation` with the page opened from it: folded, over the whole display, its buttons

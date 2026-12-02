@@ -27,6 +27,8 @@ struct ConversationScreen: View {
     @Environment(Companion.self) private var companion
     @Environment(Navigator.self) private var navigator
     let about: Talk
+    /// Beside its page (the inspector, unfolded), not the screen in front.
+    var beside = false
     @State private var clearing = false
     /// Find in Conversation's bar is up, and the messages saying what's typed in it, oldest first.
     @State private var finding = false
@@ -43,7 +45,7 @@ struct ConversationScreen: View {
                 if navigator.editing == nil, !navigator.focus, !finding { Box(about: about) }
             }
             .toolbar { bar }
-            .nameForBack(name)   // for iOS's list of the screens behind when Back is held
+            .nameForBack(beside ? "" : name)   // for iOS's list of the screens behind when Back is held; beside, nothing's behind
             // Find in Conversation: iOS's find bar, each match jumped to and marked, as the
             // sidebar's search opens a message (`Navigator.revealingMessage`).
             .overlay {
@@ -90,7 +92,7 @@ struct ConversationScreen: View {
         // Find in the foot's trailing corner, as a page's is (Kevin, 2026-12-01: "Search can't be
         // at the bottom here?"; docs/design.md, The shell). Not while a page is beside it unfolded:
         // the page's own Find is in that corner, and the two were side by side (CI's render).
-        if navigator.folded || !navigator.besideShown {
+        if beside || navigator.folded || !navigator.besideShown {
             ToolbarSpacer(.flexible, placement: .bottomBar)
             ToolbarItem(placement: .bottomBar) {
                 Button("Find in Conversation", systemImage: Symbols.find) { finding = true }
@@ -101,6 +103,12 @@ struct ConversationScreen: View {
         // conversation button from within an existing one"): a new one of the world's is the
         // sidebar's compose button. A page's one conversation is reset, asking first ("and reset
         // conversation in a pages"); it has nothing else, so no More.
+        if beside {
+            // Beside its page it's put away, as the page beside a conversation is.
+            ToolbarItem(placement: .cancellationAction) {
+                Button("Close", systemImage: Symbols.close) { navigator.closeBeside() }
+            }
+        }
         if case .page = about {
             ToolbarItem(placement: .primaryAction) {
                 Button("Reset Conversation", systemImage: Symbols.resetConversation, role: .destructive) { clearing = true }

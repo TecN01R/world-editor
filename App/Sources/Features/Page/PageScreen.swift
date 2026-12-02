@@ -146,7 +146,9 @@ struct PageScreen: View {
                     Text("It stays in Recently Deleted for 30 days.")
                 }
         }
-        findAtFoot
+        // Not while its conversation is beside it: that one's Find is in the corner then, as a
+        // page's is beside a conversation.
+        if navigator.navigation.talkBeside != page { findAtFoot }
     }
 
     /// Find in Page in the foot's trailing corner, where a list's search is (Kevin, 2026-12-01:
@@ -168,6 +170,34 @@ struct PageScreen: View {
     private func doneEditing() {
         UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
         navigator.editing = nil
+    }
+}
+
+/// What's beside, unfolded, in iOS's inspector: the page a conversation opened, or a page's own
+/// conversation, the page it's about staying in front (Kevin, 2026-12-02: "The primary content
+/// should always be on the left ... on the page the page is primary and the conversation is the
+/// sheet"). The last shown is kept while it goes, so the inspector closes showing it, not empty.
+struct Beside: View {
+    @Environment(Navigator.self) private var navigator
+    private enum Shown: Equatable { case page(UUID), talk(UUID) }
+    @State private var last: Shown?
+
+    private var now: Shown? {
+        if let page = navigator.navigation.talkBeside { return .talk(page) }
+        return navigator.navigation.pageBeside.map(Shown.page)
+    }
+
+    var body: some View {
+        Group {
+            switch now ?? last {
+            case .talk(let page)?: ConversationScreen(about: .page(page), beside: true).id(page)
+            case .page(let page)?: PageScreen(page: page, beside: true).id(page)
+            case nil: EmptyView()
+            }
+        }
+        .onChange(of: now, initial: true) { _, now in
+            if let now { last = now }
+        }
     }
 }
 

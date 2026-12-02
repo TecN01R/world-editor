@@ -43,10 +43,11 @@ final class Navigator {
     var revealing: UUID?
     /// Folded, the sidebar is in front (the split view's own compact column).
     var sidebarInFront = false
-    /// The Duo is folded, where the page beside a page's own conversation goes, leaving the
-    /// conversation (`Navigation.fold`; set by `AppShell`).
+    /// The Duo is folded, where there's no room beside: a page's conversation beside it becomes
+    /// the screen over it, and beside it again unfolded (`Navigation.fold`, `unfold`; set by
+    /// `AppShell`).
     var folded = false {
-        didSet { if folded { navigation.fold() } }
+        didSet { if folded { navigation.fold() } else { navigation.unfold() } }
     }
     /// A message the search found, to be brought into view and marked once its conversation
     /// opens (Kevin, 2026-11-30: "Jump to message?").
@@ -133,8 +134,11 @@ final class Navigator {
     /// A page named in the conversation, opened beside it; at the words a message put there.
     func show(page: UUID, atWords: Bool = false) {
         if page != self.page { editing = nil }
-        navigation.openBeside(page: page)
-        if folded { navigation.fold() }
+        if navigation.talkBeside != nil {
+            navigation.follow(to: page)   // from a page's conversation beside it: on to that page, in front
+        } else {
+            navigation.openBeside(page: page)
+        }
         if atWords { revealing = page }
     }
 
@@ -166,12 +170,11 @@ final class Navigator {
         editsAsItOpens = page
     }
 
-    /// The page's own conversation, pushed, with the page beside it; folded, alone, Back
-    /// returning to the page.
+    /// The page's own conversation: unfolded, beside the page, which stays in front; folded,
+    /// pushed over it, Back returning to the page.
     func talk(about page: UUID) {
         editing = nil
-        navigation.talk(about: page)
-        if folded { navigation.fold() }
+        navigation.talk(about: page, beside: !folded)
     }
 
     func closeBeside() {
@@ -195,7 +198,7 @@ final class Navigator {
         entered = id
         now.prune(hasPage: hasPage, hasConversation: hasConversation)
         if now.space == nil { now.space = .conversation(conversation) }
-        if folded { now.fold() }
+        if folded { now.fold() } else { now.unfold() }
         navigation = now
         if let editing, editing != page { self.editing = nil }
     }
