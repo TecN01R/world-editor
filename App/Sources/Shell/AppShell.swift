@@ -32,10 +32,10 @@ struct AppShell: View {
 
     var body: some View {
         @Bindable var navigator = navigator
-        NavigationSplitView(columnVisibility: $columns, preferredCompactColumn: $compactColumn) {
-            Sidebar(open: navigator.space)
-        } detail: {
-            HStack(spacing: 0) {
+        HStack(spacing: 0) {
+            NavigationSplitView(columnVisibility: $columns, preferredCompactColumn: $compactColumn) {
+                Sidebar(open: navigator.space)
+            } detail: {
                 NavigationStack(path: $navigator.path) {
                     // The page beside belongs to the conversation in front: the world's, at the
                     // stack's root, or a page's own, pushed. (On the stack itself it showed only
@@ -47,20 +47,22 @@ struct AppShell: View {
                 // to the next lost its screen's bar buttons (Kevin's screenshots, 2026-11-30: Pages
                 // with no + or More, a conversation with no New Conversation).
                 .id(navigator.space)
-                // Unfolded, the page beside a conversation: the other half of what's open, in a
-                // stack of its own for its bar, as Claude's artifact panel has, there only while a
-                // page is beside. It was iOS's inspector, which iOS showed again by itself with
-                // nothing in it, at launch and on a new conversation, whatever the app's state
-                // said (Kevin's screenshots, 2026-12-01 and 12-02: "Useless screen on the side").
-                if besideWanted {
-                    Divider()
-                    NavigationStack { PageBeside() }
-                        .transition(.move(edge: .trailing))
-                }
             }
-            .animation(.smooth(duration: Motion.standard), value: besideWanted)
+            .navigationSplitViewStyle(.balanced)
+            // Unfolded, the page beside a conversation: the other half of the display, in a stack
+            // of its own for its bar, as Claude's artifact panel has, there only while a page is
+            // beside. It was iOS's inspector, which iOS showed again by itself with nothing in
+            // it, at launch and on a new conversation, whatever the app's state said (Kevin's
+            // screenshots, 2026-12-01 and 12-02: "Useless screen on the side"). Beside the split
+            // view, not inside its detail, whose stack is its root as iOS expects: inside, a
+            // page's own conversation opened without its page (CI's render, 2026-12-02).
+            if besideWanted {
+                Divider()
+                NavigationStack { PageBeside() }
+                    .transition(.move(edge: .trailing))
+            }
         }
-        .navigationSplitViewStyle(.balanced)
+        .animation(.smooth(duration: Motion.standard), value: besideWanted)
         .onChange(of: navigator.sidebarInFront, initial: true) { _, inFront in compactColumn = inFront ? .sidebar : .detail }
         .onChange(of: compactColumn) { _, column in navigator.sidebarInFront = column == .sidebar }
         .onChange(of: width, initial: true) { _, width in navigator.folded = width == .compact }

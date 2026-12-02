@@ -86,6 +86,8 @@ struct PageScreen: View {
         ToolbarItem(placement: .cancellationAction) {
             Button("Close", systemImage: Symbols.close) { navigator.closeBeside() }
         }
+        // Its own island, not joined to the conversation's More in the column beside it.
+        ToolbarSpacer(.fixed, placement: .primaryAction)
         ToolbarItem(placement: .primaryAction) {
             Button("Edit", systemImage: Symbols.edit) {
                 withAnimation(.smooth(duration: Motion.standard)) { navigator.editBeside() }
