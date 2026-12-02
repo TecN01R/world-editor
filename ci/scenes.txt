@@ -78,4 +78,7 @@ sheet-field-timeline | full | closed open | default                | -scene shee
 # place with the keyboard up, and Back from a page's own conversation (a second stack once crashed here).
 beside-edit          | core | open        | default                | -scene page-beside | Edit
 beside-close         | core | open        | default                | -scene page-beside | Close
+# The sidebar's own button, unfolded: the sidebar comes, and nothing else. (On Kevin's phone an
+# empty inspector stood beside the conversation whenever the sidebar had been opened with it.)
+sidebar-shown        | core | open        | default                | -scene talk-long | Show Sidebar
 page-talk-back       | core | open        | default                | -scene page-talk | Back
