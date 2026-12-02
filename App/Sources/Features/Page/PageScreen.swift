@@ -11,7 +11,7 @@ struct PageScreen: View {
     @Environment(Library.self) private var library
     @Environment(Navigator.self) private var navigator
     let page: UUID
-    /// Beside a conversation (the inspector), not pushed over a space.
+    /// Beside a conversation, not pushed over a space.
     var beside = false
     /// How far down the page he is, the same read and edited.
     @State private var scroll = PageScroll()
@@ -172,7 +172,7 @@ struct PageScreen: View {
 }
 
 /// The page beside a conversation: one page, as Claude's artifact panel shows one, a name
-/// followed there taking its place. Unfolded it's in the split view's inspector, folded in a
+/// followed there taking its place. Unfolded it's the other half of what's open, folded in a
 /// full-screen cover, each in a plain stack of its own for its bar (`AppShell`). Never a stack
 /// with a path of its own: one of page ids, in the split view's column, crashed SwiftUI whenever
 /// a page or its conversation opened (`AnyNavigationPath.Error.comparisonTypeMismatch`, the

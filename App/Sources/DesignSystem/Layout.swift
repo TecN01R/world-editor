@@ -12,12 +12,6 @@ enum Layout {
     /// characters a line.
     @MainActor static var measure: CGFloat { Reading.measureCap * Role.writing.font.pointSize }
 
-    /// The page beside a conversation (`besideWidth`): half the unfolded Duo's 951 pt, at
-    /// least iOS's own sidebar's width, at most a reading column and its margins.
-    static let besideIdeal: CGFloat = 475
-    static let besideNarrowest: CGFloat = 320
-    static let besideWidest: CGFloat = 640
-
     /// The one reading column in `width`: the page, read or edited, and the conversation with its
     /// message bar. The width less the margins, up to `measure`; centred.
     @MainActor static func column(_ width: CGFloat) -> CGFloat {

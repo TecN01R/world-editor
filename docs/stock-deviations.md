@@ -32,6 +32,7 @@ deviation.
 | **One reading column and one margin** (docs/design.md): the page read and edited, and the conversation with its message bar, at most 30 em of the page font, about 63 characters a line, with 20 pt at the sides (`Look.column`, `Look.margin`); the page's writing set by the reading rules (`ReadingType`): lines an exact height that grows with their length (1.40 times the type size folded, 1.47 unfolded), hyphenated only where a line would be left well short, a lone last word pushed out | iOS's readable content guide; text views that don't hyphenate | One measure everywhere, set by the page font, so replies don't run across the unfolded screen and a long read stays comfortable (Kevin, 2026-11-27: "easy to read chapter upon chapter of text with ease"). |
 | **Pasting and dropping as plain text** | Rich paste | Other apps' fonts and colours (black text, unreadable in dark mode) never get in. Through iOS's paste delegate. |
 
+| **The page beside a conversation, unfolded**: the conversation and the page as two halves, each iOS's own navigation stack with its own bar, laid side by side by the app | iOS's inspector | iOS showed its inspector again by itself, empty, at launch and on a new conversation, whatever the app's state said (Kevin, 2026-12-01: "what is this blank area here"; 12-02: "Useless screen on the side"); keeping its state in step and leaving the columns to iOS didn't stop it, and CI's simulator never showed it. The halves are there only while a page is beside. |
 | **Pages as a gallery of cards** (Kevin, 2026-11-30: "The pages are like artifacts, cards that can later show the art but presently just have to show a preview of each of the page contents"): each card its name in New York, its kind, the first lines of his writing, on iOS's raised grey | A list | As Claude's Artifacts and ChatGPT's Space. A stock lazy grid, stock buttons and context menus; the tabs are a stock segmented picker; the search field is iOS's own. |
 
 ## Made stock on 2026-11-30 (the shell as Claude's and ChatGPT's)
@@ -52,7 +53,7 @@ every screen and its page-finding, the leaves turned by a swipe, both sliding dr
 buttons in the Duo's column, the hand-made Back in glass, the front page as a book's contents.
 In their place, iOS's own: a split view's sidebar (folded, iOS's single stack), its list with
 swipe to delete and Select, the title menu, navigation stacks with Back and the edge swipe,
-toolbars, `.searchable`, and the inspector for a page beside a conversation.
+toolbars and `.searchable`. (The page beside a conversation was iOS's inspector until 2026-12-02; see the table.)
 
 ## Made stock on 2026-11-24 (the audit)
 
