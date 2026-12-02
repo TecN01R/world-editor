@@ -57,10 +57,7 @@ struct AppShell: View {
             // view, not inside its detail, whose stack is its root as iOS expects: inside, a
             // page's own conversation opened without its page (CI's render, 2026-12-02).
             if besideWanted {
-                // From the display's top to its foot, as the two halves run (Kevin, 2026-12-02,
-                // of it stopping short of both: "Is it normal they don't extend all the way to
-                // the top?").
-                Divider().ignoresSafeArea(.container, edges: .vertical)
+                Divider()
                 NavigationStack { PageBeside() }
                     .transition(.move(edge: .trailing))
             }
