@@ -10,6 +10,8 @@ struct RecentlyDeleted: View {
     @Environment(Navigator.self) private var navigator
     /// The page whose choices (recover, delete now) are showing.
     @State private var choosing: WriterCore.Document?
+    /// Delete Now asked from a row's swipe: its own question, out of the swipe's button.
+    @State private var swiped: WriterCore.Document?
 
     var body: some View {
         List {
@@ -44,7 +46,14 @@ struct RecentlyDeleted: View {
         .contentsRow()
         // Held or swiped, the same two (Kevin, 2026-11-29: "there's no long press").
         .swipeActions {
-            DeleteAction("Delete Now") { choosing = page }
+            // Out of the swipe's own button, the row staying swiped, as Messages asks.
+            DeleteAction("Delete Now") { swiped = page }
+                .confirmationDialog(Text(name), isPresented: Binding { swiped?.id == page.id } set: { if !$0 { swiped = nil } },
+                                    titleVisibility: .visible) {
+                    Button("Delete Now", role: .destructive) { library.deleteForGood(page.id) }
+                } message: {
+                    Text("Deleting it now can\u{2019}t be undone.")
+                }
             Button("Recover", systemImage: Symbols.recover) { library.recover(page.id) }
         }
         .contextMenu {

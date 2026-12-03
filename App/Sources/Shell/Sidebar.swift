@@ -22,6 +22,8 @@ struct Sidebar: View {
     @State private var renamingWorld = false
     /// A conversation being deleted, asked first (it can't be got back).
     @State private var deleting: Conversation?
+    /// The same, asked from the row's swipe: its own question, out of the swipe's button.
+    @State private var swiped: Conversation?
     @State private var deletingWorld = false
     @State private var worldName = ""
     @State private var worldError: String?
@@ -115,7 +117,16 @@ struct Sidebar: View {
         }
         .tag(Navigation.Space.conversation(talk.page))
         .swipeActions {
-            DeleteAction { deleting = talk }
+            // The question comes out of the swipe's own button, the row staying swiped under it,
+            // as Messages asks of a conversation (Kevin's screenshot of it, 2026-12-03: "See how
+            // the conversation stays swiped and then this type of dialog pops up?").
+            DeleteAction { swiped = talk }
+                .confirmationDialog("Delete Conversation?", isPresented: Binding { swiped?.page == talk.page } set: { if !$0 { swiped = nil } },
+                                    titleVisibility: .visible) {
+                    Button("Delete", role: .destructive) { delete(talk) }
+                } message: {
+                    Text("It can\u{2019}t be got back. What it put into your pages stays in them.")
+                }
         }
         .contextMenu {
             Button("Rename\u{2026}", systemImage: Symbols.rename) {
@@ -124,9 +135,7 @@ struct Sidebar: View {
             }
             Button("Delete\u{2026}", systemImage: Symbols.delete, role: .destructive) { deleting = talk }
         }
-        // Asked at once in iOS's action sheet, out of the row itself, which stays in place: the
-        // swipe's Delete isn't the destructive kind that takes the row away (Kevin, 2026-12-02:
-        // "can you try one more time to anchor it; the row is still there now").
+        // From the held menu, which has closed: out of the row.
         .confirmationDialog("Delete Conversation?", isPresented: Binding { deleting?.page == talk.page } set: { if !$0 { deleting = nil } },
                             titleVisibility: .visible) {
             Button("Delete", role: .destructive) { delete(talk) }
