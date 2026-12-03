@@ -66,6 +66,14 @@ struct PagesSpace: View {
         } message: { kind in
             Text(Self.deletingTypeMessage(pages: library.pageCount(ofType: kind.id)))
         }
+        // A page, asked first, as on the page itself; from the screen, not the card: the row's swipe or menu closes as Delete is tapped, and a sheet anchored to the row closed with it (Kevin, 2026-12-02: "The sheet immediately cancels out and the row that was swiped reappears").
+        .confirmationDialog("Delete \u{201C}\(deletingPage?.displayName ?? "")\u{201D}?",
+                            isPresented: Binding { deletingPage != nil } set: { if !$0 { deletingPage = nil } },
+                            titleVisibility: .visible, presenting: deletingPage) { page in
+            Button("Delete", role: .destructive) { library.delete(page.id) }
+        } message: { _ in
+            Text("It stays in Recently Deleted for 30 days.")
+        }
         .sheet(item: $editingFields) { TypeFieldsSheet(type: $0.id) }
         .renameAlert("Rename Page", presenting: $renamingPage, name: $pageName, field: "Title") { page, title in
             library.rename(page: page.id, to: title)
@@ -147,14 +155,6 @@ struct PagesSpace: View {
                 renamingPage = page
             }
             Button("Delete\u{2026}", systemImage: Symbols.delete, role: .destructive) { deletingPage = page }
-        }
-        // Asked first, growing from its card, as on the page itself.
-        .confirmationDialog("Delete \u{201C}\(page.displayName)\u{201D}?",
-                            isPresented: Binding { deletingPage?.id == page.id } set: { if !$0 { deletingPage = nil } },
-                            titleVisibility: .visible) {
-            Button("Delete", role: .destructive) { library.delete(page.id) }
-        } message: {
-            Text("It stays in Recently Deleted for 30 days.")
         }
     }
 
