@@ -501,6 +501,8 @@ final class Companion {
         guard replyDue, conversation.page == page.id, !needsDownload else { return }
         if let reason = await model.unavailableReason { state = .unavailable(reason); return }
         seesPictures = model.seesPictures   // a damaged file is removed, and its download offered again
+        // Try Again (after a reply or a failure): the message it answers was read already.
+        let askedAgain = conversation.turns.last?.filed != nil
         await fileFirst(in: library)
         // Dropped meanwhile (another page opened, or asked again): whoever dropped it asks.
         guard !Task.isCancelled, replyDue, conversation.page == page.id else { return }
@@ -555,8 +557,13 @@ final class Companion {
         if !reply.reasoning.isEmpty { thoughts[reply.reply] = reply.reasoning }
         save()
         state = .idle
-        // Try Again's reply: what the author said is read once more if nothing came of it the first time.
-        if let answered = conversation.turns.dropLast().last, answered.filed?.filedNothing == true { readAgain = answered.id }
+        // Try Again's reply, and only that: what the author said is read once more if nothing came
+        // of it the first time. Any other reply's message was read just before it (`fileFirst`):
+        // reading it again only repeated that reading (a second or two of the phone's model for
+        // each message, in its log of 2026-12-02).
+        if askedAgain, let answered = conversation.turns.dropLast().last, answered.filed?.filedNothing == true {
+            readAgain = answered.id
+        }
         // Replied: what the author said is filed now, after every reply (approved by Kevin,
         // 2026-11-27). It used to wait for two minutes of quiet (his call, 2026-11-24, when
         // filing cost the next reply the whole conversation read again), and whatever was still
