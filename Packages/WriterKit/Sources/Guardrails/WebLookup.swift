@@ -282,14 +282,16 @@ public enum WebLookup {
 
 /// The tools the companion has while writing one reply, and their answers: `search_pages` (with
 /// `pages`), `list_pages` (with them, when listing), `search_document` (with `documents`),
-/// `look_up` (when looking up is on) and `add_instruction` (when instructing), as many as the
-/// model calls (`replyWithTools` stops a runaway loop). It never fails: what goes wrong is told
-/// to the model in a sentence.
+/// `look_up` (when looking up is on), `add_instruction` (when instructing) and `add_to_pages`
+/// (with `filing`), as many as the model calls (`replyWithTools` stops a runaway loop). It never
+/// fails: what goes wrong is told to the model in a sentence.
 public struct ReplyTools: Sendable {
     /// What the model is offered, in the order the prompt declares them.
     public let offered: [GemmaChat.Tool]
     private let pages: PageLookup?
     private let documents: Documents.Lookup?
+    /// Reads the writer's last message into their pages and says what went in (`PagesTool`).
+    private let filing: (@Sendable () async -> String)?
     /// Their names, which a look-up never sends.
     private let names: [String]
     /// What it looked up, and found, in order: what was sent to Wikipedia.
@@ -303,14 +305,19 @@ public struct ReplyTools: Sendable {
     ///   offered with them.
     /// - Parameter theirNames: what a look-up never sends (`WebLookup.theirNames`; by default
     ///   their pages' names and the names they wrote, none taken as words of the language).
+    /// - Parameter filing: reads the writer's last message into their pages and answers with
+    ///   what went in; `add_to_pages` is offered with it.
     public init(pages: PageLookup?, lookingUp: Bool, listing: Bool = false, instructing: Bool = false,
-                documents: Documents.Lookup? = nil, theirNames: [String]? = nil) {
+                documents: Documents.Lookup? = nil, theirNames: [String]? = nil,
+                filing: (@Sendable () async -> String)? = nil) {
         self.pages = pages
         self.documents = documents
+        self.filing = filing
         names = theirNames ?? WebLookup.theirNames(pages: pages)
         offered = (pages == nil ? [] : (listing ? [GemmaChat.listPages] : []) + [GemmaChat.searchPages])
             + (documents == nil ? [] : [GemmaChat.searchDocument])
             + (lookingUp ? [GemmaChat.lookUp] : []) + (instructing ? [GemmaChat.addInstruction] : [])
+            + (filing == nil ? [] : [GemmaChat.addToPages])
     }
 
     /// The answer to the model's call of `tool` with `query`. `lookUp` asks Wikipedia
@@ -321,6 +328,7 @@ public struct ReplyTools: Sendable {
         guard offered.contains(where: { $0.name == tool }) else { return notFound }
         if tool == PageLookup.listToolName { return pages?.list(query) ?? notFound }
         if tool == Instructions.toolName { return addInstruction(query) }
+        if tool == PagesTool.toolName { return await filing?() ?? notFound }
         if tool == Documents.toolName { return documents?.results(for: query ?? "") ?? notFound }
         guard tool == WebLookup.toolName else { return pages?.answer(tool, query: query) ?? notFound }
         let query = (query ?? "").trimmingCharacters(in: .whitespacesAndNewlines)

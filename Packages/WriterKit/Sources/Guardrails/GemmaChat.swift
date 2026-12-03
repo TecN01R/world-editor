@@ -12,26 +12,29 @@ import Foundation
 /// `PageLookup.results`, so typed control tokens stay words.
 public enum GemmaChat {
     /// A tool the model is offered, with one argument (`query`, unless it says otherwise), which
-    /// isn't required.
+    /// isn't required, or none (`argument` nil).
     public struct Tool: Equatable, Sendable {
         public var name: String
         public var description: String
         /// The guide of its argument.
         public var queryGuide: String
-        /// Its argument's name.
-        public var argument: String
+        /// Its argument's name; nil when it takes none.
+        public var argument: String?
 
-        public init(name: String, description: String, queryGuide: String, argument: String = "query") {
+        public init(name: String, description: String, queryGuide: String = "", argument: String? = "query") {
             self.name = name
             self.description = description
             self.queryGuide = queryGuide
             self.argument = argument
         }
 
-        /// It as the template declares it.
+        /// It as the template declares it: with no argument, its parameters are an empty object.
         var declaration: String {
-            "declaration:\(name){description:" + quoted(description) + ",parameters:{properties:{\(argument):{description:"
-                + quoted(queryGuide) + ",type:" + quoted("STRING") + "}},type:" + quoted("OBJECT") + "}}"
+            let properties = argument.map {
+                "properties:{\($0):{description:" + quoted(queryGuide) + ",type:" + quoted("STRING") + "}},"
+            } ?? ""
+            return "declaration:\(name){description:" + quoted(description) + ",parameters:{" + properties
+                + "type:" + quoted("OBJECT") + "}}"
         }
     }
 
@@ -50,6 +53,8 @@ public enum GemmaChat {
     /// Adds to the writer's standing instructions (`Instructions`).
     public static let addInstruction = Tool(name: Instructions.toolName, description: Instructions.toolDescription,
                                             queryGuide: Instructions.argumentGuide, argument: Instructions.argument)
+    /// Puts the writer's last message into their pages (`PagesTool`); it takes no argument.
+    public static let addToPages = Tool(name: PagesTool.toolName, description: PagesTool.toolDescription, argument: nil)
 
     /// A call the model made while writing the reply: what it thought and said before it,
     /// which tool it called and with what, and what came back. Replayed in the prompt for the
@@ -97,7 +102,8 @@ public enum GemmaChat {
         guard let last = searches.last else { return text }
         for search in searches {
             if !search.thought.isEmpty { text += "<|channel>thought\n" + search.thought + "\n<channel|>" }
-            let argument = tools.first { $0.name == search.tool }?.argument ?? "query"
+            // An undeclared tool's argument is `query`; a declared one's may be none (nil).
+            let argument = tools.first { $0.name == search.tool }.map(\.argument) ?? "query"
             text += withoutThoughts(search.said) + call(search.tool, argument, search.query)
                 + "<|tool_response>response:\(search.tool){value:" + quoted(search.found) + "}<tool_response|>"
         }
@@ -115,8 +121,11 @@ public enum GemmaChat {
     /// The model's thought channel opened: the end of a prompt where it goes on thinking.
     public static let thoughtOpened = "<|channel>thought\n"
 
-    private static func call(_ tool: String, _ argument: String, _ query: String?) -> String {
-        "<|tool_call>call:\(tool){" + (query.map { argument + ":" + quoted($0) } ?? "") + "}<tool_call|>"
+    /// The call as the template replays it: a tool with no argument is called with none, whatever
+    /// the model gave.
+    private static func call(_ tool: String, _ argument: String?, _ query: String?) -> String {
+        let given = if let argument, let query { argument + ":" + quoted(query) } else { "" }
+        return "<|tool_call>call:\(tool){" + given + "}<tool_call|>"
     }
 
     /// The chat format's quotation mark, around every string it holds.

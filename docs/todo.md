@@ -185,7 +185,7 @@ pages first today; this makes the conversation the place he writes and the pages
 
 ## Try on purpose: a 10-minute walkthrough of the companion
 - [ ] 1 Open a page you've written on and ask what it thinks of something on it: it answers without searching first (it's given the open page)
-- [ ] 2 Tell it something new about that page ("she trained at the Iron Abbey"): after the reply, your sentence is in the page, highlighted, after your paragraph about the same thing, with Undo under the reply
+- [ ] 2 Tell it something new about that page ("she trained at the Iron Abbey"): the companion puts it in itself before it replies ("Put what you said into your pages" in its thinking, and "Adding to your pages…" under your message), your sentence is in the page, highlighted, after your paragraph about the same thing, with Undo under your message, and the reply says what it put in, never asking first (Kevin, 2026-12-03: "it needs tools for creating its own based on our conversations"). Start something new too ("I want to create a race of Androids that…"): its pages are made the same way
 - [ ] 3 Ask how this page connects to another one: it searches your pages ("Searched your pages" in its thinking)
 - [ ] 4 Ask a real-world question ("how did old lighthouses keep the flame lit?"): it looks it up on Wikipedia ("Searched Wikipedia for …" under the reply)
 - [ ] 5 + beside the message field → Scan Documents, Choose File or a photo (pictures first ask for a one-time 990 MB download), then ask about it. How well it sees pictures is yours to judge: NVIDIA trained it on words only

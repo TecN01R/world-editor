@@ -75,6 +75,7 @@ extension Reasoned {
             case PageLookup.listToolName: thoughts.append(query.isEmpty ? "Listed your pages." : "Listed your pages: \u{201C}\(query)\u{201D}.")
             case Instructions.toolName: thoughts.append("Added to your instructions: \u{201C}\(query)\u{201D}.")
             case Documents.toolName: thoughts.append("Searched your documents for \u{201C}\(query)\u{201D}.")
+            case PagesTool.toolName: thoughts.append("Put what you said into your pages.")
             default: thoughts.append("Searched your pages for \u{201C}\(query)\u{201D}.")
             }
             said.append(call.said)
@@ -138,12 +139,12 @@ struct PassDone {
 
 /// A reply with tools, as the companion's model writes one, in its own chat template:
 /// each pass of the model reads the prompt with the calls made so far and writes until it ends
-/// its turn or calls a tool (list_pages, search_pages, look_up, add_instruction), whose answer goes
-/// in the next pass's prompt, as many as it calls (Kevin, 2026-11-25: "you WILL lift the limits"):
-/// only a runaway loop, `maxCalls`, or a reply with nothing said, is asked once more without the
-/// tools. `pass` runs a pass of the model on `text` (`inThought`: the prompt opened its thought),
-/// showing what it has written so far and, while it reads, how much of the prompt it has read
-/// (0 to 1). `state`: the memory and heat, for the log.
+/// its turn or calls a tool (list_pages, search_pages, search_document, look_up, add_instruction,
+/// add_to_pages), whose answer goes in the next pass's prompt, as many as it calls (Kevin,
+/// 2026-11-25: "you WILL lift the limits"): only a runaway loop, `maxCalls`, or a reply with
+/// nothing said, is asked once more without the tools. `pass` runs a pass of the model on `text`
+/// (`inThought`: the prompt opened its thought), showing what it has written so far and, while it
+/// reads, how much of the prompt it has read (0 to 1). `state`: the memory and heat, for the log.
 func replyWithTools(_ prompt: CompanionPrompt, tools: ReplyTools, thinking: Bool,
                     state: @autoclosure () -> [DiagnosticLog.Part],
                     to continuation: AsyncThrowingStream<ReplySoFar, Error>.Continuation,

@@ -377,7 +377,22 @@ final class Companion {
                           documents: model.canSearch ? Documents.Lookup(conversation) : nil,
                           theirNames: WebLookup.theirNames(pages: world ? pageLookup : PageLookup(pages: library.pages, schema: library.schema),
                                                            said: conversation.turns.compactMap(\.answer),
-                                                           known: Self.dictionary()))
+                                                           known: Self.dictionary()),
+                          filing: model.canSearch ? { [weak self] in await self?.fileForReply(in: library) ?? PagesTool.nothing } : nil)
+    }
+
+    /// The companion's `add_to_pages` (`PagesTool`): what the author just said, read into their
+    /// pages now, while it replies (`file`, their words only), and what went in, in words for it.
+    /// A message already read answers with what it put in then.
+    private func fileForReply(in library: Library) async -> String {
+        guard let said = conversation.turns.last, let message = said.answer else { return PagesTool.nothing }
+        if said.filed == nil, Filer.states(message), !skipped.contains(said.id) {
+            _ = await file(said, of: conversation, in: library)
+        }
+        guard let record = conversation.turns.first(where: { $0.id == said.id })?.filed else { return PagesTool.nothing }
+        return PagesTool.answer(library.describe(record).map {
+            PagesTool.Line(page: $0.page, isNew: $0.isNew, type: $0.type, detail: $0.detail)
+        })
     }
 
     /// The model isn't on the phone (never downloaded, or its files failed their check
@@ -476,20 +491,6 @@ final class Companion {
         askNow(about: page, in: library)
     }
 
-    /// Reads what he last said into his pages before its reply is asked for, when it states
-    /// anything and hasn't been read: the world answers first (docs/design.md, Talk; on the Duo
-    /// a statement is read in two to four seconds, before a reply's first words would have
-    /// come). That message only: anything older still waiting is read after the reply, with
-    /// the rest. A question is answered at once, as every message was before 2026-11-28.
-    /// Skipped while the model isn't on the phone, and dropped with the reply it leads.
-    private func fileFirst(in library: Library) async {
-        guard let said = conversation.turns.last, said.filed == nil, !skipped.contains(said.id),
-              said.answer.map(Filer.states) == true else { return }
-        await filing?.value   // one stopped for this message, winding up
-        guard !Task.isCancelled, model.isInstalled, !needsDownload, download == nil else { return }
-        _ = await file(said, of: conversation, in: library)
-    }
-
     /// Drops whatever was being prepared and asks now.
     private func askNow(about page: WriterCore.Document, in library: Library) {
         preparing?.cancel()
@@ -501,11 +502,8 @@ final class Companion {
         guard replyDue, conversation.page == page.id, !needsDownload else { return }
         if let reason = await model.unavailableReason { state = .unavailable(reason); return }
         seesPictures = model.seesPictures   // a damaged file is removed, and its download offered again
-        // Try Again (after a reply or a failure): the message it answers was read already.
+        // Try Again: the message it answers was read already (after the earlier reply, or by its add_to_pages).
         let askedAgain = conversation.turns.last?.filed != nil
-        await fileFirst(in: library)
-        // Dropped meanwhile (another page opened, or asked again): whoever dropped it asks.
-        guard !Task.isCancelled, replyDue, conversation.page == page.id else { return }
         state = .thinking
         // The reply as it's written is this ask's until a newer one takes over: an ask
         // dropped for another (asking again, another page) leaves the newer one's alone.
@@ -558,9 +556,9 @@ final class Companion {
         save()
         state = .idle
         // Try Again's reply, and only that: what the author said is read once more if nothing came
-        // of it the first time. Any other reply's message was read just before it (`fileFirst`):
-        // reading it again only repeated that reading (a second or two of the phone's model for
-        // each message, in its log of 2026-12-02).
+        // of it the first time. Any other reply's message is read once: by the companion's
+        // add_to_pages while it replied, or else after it, with the rest (reading it twice only
+        // repeated the reading, in the phone's log of 2026-12-02).
         if askedAgain, let answered = conversation.turns.dropLast().last, answered.filed?.filedNothing == true {
             readAgain = answered.id
         }
