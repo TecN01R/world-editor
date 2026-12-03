@@ -113,6 +113,10 @@ struct Sidebar: View {
                 Text(active.formatted(.relative(presentation: .named))).role(.label)
             }
         }
+        // The whole row's width, so Delete's question grows out of the row and not out of its
+        // words (Kevin, 2026-12-03: "The delete centers on the text and the length of the text
+        // rather than the whole row?").
+        .frame(maxWidth: .infinity, alignment: .leading)
         .tag(Navigation.Space.conversation(talk.page))
         .swipeActions {
             DeleteAction { deleting = talk }
