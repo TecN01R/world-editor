@@ -61,6 +61,7 @@ struct EditorView: View {
                     if !name.isEmpty { library.addType(named: name) }
                     typeName = ""
                 }
+                .keyboardShortcut(.defaultAction)   // the main action, filled, as Rename's (`renameAlert`)
             } message: {
                 Text("Pages of a type share its fields.")
             }
@@ -75,6 +76,7 @@ struct EditorView: View {
                     }
                     pageName = ""
                 }
+                .keyboardShortcut(.defaultAction)
             } message: { field in
                 Text("It becomes this page’s \(field.name).")
             }
