@@ -234,7 +234,10 @@ extension SampleWorld {
             ("Not even Tamsin?", "especially not her. Tamsin would take it apart to see how it works"),
             ("Would she put it back together?", "better than before, probably. that's the scary part"),
             ("Anything else before you stop?", "no that's me done. good one tonight"),
-            ("It was. The tide being the real clock is the one I'd hold on to.", nil),
+            // In Markdown, as the models write: a list and bold (the reply's layout, `MarkdownText`).
+            ("It was. The ones I'd hold on to:\n\n1. **The tide is the real clock.** The guild checks it against the tables.\n"
+             + "2. **The funeral bell:** one stroke for each year, and the whole town counts.\n"
+             + "   - Captain Hale counts for the ones nobody knew.\n3. **Jory** took over his friend's work.", nil),
         ]
         // A reply every 36 seconds, and the answer to it 20 seconds after (at once where the
         // author began).

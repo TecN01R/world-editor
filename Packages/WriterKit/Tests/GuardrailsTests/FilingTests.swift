@@ -149,6 +149,42 @@ final class FilingTests: XCTestCase {
         XCTAssertEqual(pages.first { $0.title == "Lady Corvina" }?.paragraphs.map(\.text), [""])
     }
 
+    /// Kevin's conversation of 2026-12-02: the Androids named only in an unsure sentence, the
+    /// next one stating what they are. The page is made, with what was stated; the model's
+    /// reading of it, replayed greedily.
+    func testAPageNamedInAnUnsureSentenceIsMadeWhenTheNextStatesAFactAboutIt() throws {
+        var pages = [Document](), schema = Schema()
+        let message = "I\u{2019}m not sure, I guess start with the Androids. They were built by Unu to teach the human "
+            + "inhabitants who live on the surface of the sphere and enlighten them"
+        _ = Filer.file(Filings(facts: [.init(page: "Androids", field: "Built by", value: "Unu"),
+                                       .init(page: "Androids", field: "Purpose", value: "teach human inhabitants")],
+                               pages: [.init(title: "Androids", type: "Character", about: "a race"),
+                                       .init(title: "Unu", type: "Character", about: "a builder")]),
+                       message: message, open: UUID(), pages: &pages, schema: &schema)
+        XCTAssertEqual(Set(pages.map(\.title)), ["Androids", "Unu"])
+        let androids = try XCTUnwrap(pages.first { $0.title == "Androids" })
+        XCTAssertEqual(schema.fields.map(\.name), ["Built by"])
+        XCTAssertEqual(androids.paragraphs.map(\.text).last,
+                       "They were built by Unu to teach the human inhabitants who live on the surface of the sphere and enlighten them.")
+
+        // Named only where they weren't sure, with nothing stated about it: no page.
+        var none = [Document]()
+        _ = Filer.file(Filings(pages: [.init(title: "Vell", type: "Place")]),
+                       message: "Maybe there's a city called Vell. The north is cold.", open: UUID(), pages: &none, schema: &schema)
+        XCTAssertEqual(none.map(\.title), [])
+    }
+
+    /// What a new page is, cut off mid-phrase by the model ("the surface of the" for the Dyson
+    /// Sphere, replayed from Kevin's conversation of 2026-12-02), isn't put on it.
+    func testANewPagesTextCutOffMidPhraseIsLeftOut() {
+        var pages = [Document](), schema = Schema()
+        _ = Filer.file(Filings(pages: [.init(title: "Dyson Sphere", type: "Place", about: "the surface of the")]),
+                       message: "Now scattered around the surface of the Dyson Sphere, wandering.",
+                       open: UUID(), pages: &pages, schema: &schema)
+        XCTAssertEqual(pages.first?.title, "Dyson Sphere")
+        XCTAssertEqual(pages.first?.paragraphs.map(\.text), [""])
+    }
+
     func testAValueThatOnlyRepeatsItsFieldSaysNothing() {
         var pages = [casperica], schema = Schema()
         let record = file(Filings(facts: [.init(page: "she", field: "Grandmother", value: "grandmother"),

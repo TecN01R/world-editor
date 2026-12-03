@@ -108,6 +108,10 @@ public struct FilingPrompt: Equatable, Sendable {
         exactly; leave it out only when the message just names it. type: what kind of thing it is \
         (one of the world's types only if it is one; a ship is not a Place).
         When a fact's value is a name, give just the name, and list it under pages too.
+        Making up their world, they state it by describing what they're making: "I want to create \
+        a race of Androids that live for millennia" states that the Androids are a race and live \
+        for millennia. A sentence without a subject of its own ("Destroyed by Nulo.") goes on \
+        about the one before it.
 
         Example. The open page: "Bram" (no type yet). Their message: "He trained at the Iron \
         Abbey, a monastery in the hills, under Sister Maud, an old healer. He comes from the \
@@ -271,13 +275,14 @@ public enum Filer {
         var record = FilingRecord()
         // Only questions or musing: nothing is stated, so nothing is filed (not even a type).
         guard states(message) else { return record }
-        /// `phrase` as the author wrote it, as whole words; whether it's a name (capitalised
+        /// `phrase` as the author wrote it, as whole words, in the first sentence that states
+        /// something (or the first of any, `hedgedToo`); whether it's a name (capitalised
         /// mid-sentence, as "the Treaty of Gull Rock", not just at its start); whether
         /// it's said as a correction (`Statement.corrects`); and which sentence says it.
-        func found(_ phrase: String) -> (words: String, isName: Bool, corrects: Bool, sentence: Int)? {
+        func found(_ phrase: String, hedgedToo: Bool = false) -> (words: String, isName: Bool, corrects: Bool, sentence: Int)? {
             let wanted = Statement.collapsed(phrase).trimmingCharacters(in: Statement.edges)
             guard !wanted.isEmpty else { return nil }
-            for (n, s) in sentences.enumerated() where !s.hedged {
+            for (n, s) in sentences.enumerated() where hedgedToo || !s.hedged {
                 guard let r = Statement.wholeWords(wanted, in: s.text) else { continue }
                 let words = String(s.text[r])
                 let previous = n > 0 ? sentences[n - 1].text : nil
@@ -359,19 +364,31 @@ public enum Filer {
             }
         }
 
+        /// A new page's name as the author wrote it: in a sentence that states something, or in
+        /// any sentence of the message when one that does states a fact about it ("I'm not sure,
+        /// I guess start with the Androids. They were built by Unu": Kevin's conversation of
+        /// 2026-12-02, where the Androids were never made and both facts about them were lost).
+        func newTitle(_ name: String) -> String? {
+            if let words = words(name) { return words }
+            guard filings.facts.contains(where: { key($0.page) == key(name) && found($0.value) != nil }) else { return nil }
+            return found(name, hedgedToo: true)?.words
+        }
+
         for page in filings.pages {
             var i = meant(by: page.title)?.index
             // A new page needs a name, as the author wrote one: capitalised ("Myriddea", not
             // "grandmother"), and never the "She" a sentence begins with: a page called that
             // would be who every "she" after it meant.
-            if i == nil, makes, let title = words(page.title), title.contains(where: \.isUppercase),
+            if i == nil, makes, let title = newTitle(page.title), title.contains(where: \.isUppercase),
                !Self.pronouns.contains(Self.key(title)) {
                 // Its text says what it is: not part of its name ("Lady" for Lady Corvina), nor what
-                // it isn't ("not Port Vell").
+                // it isn't ("not Port Vell"), nor words cut off mid-phrase ("the surface of the").
                 let named = Set(key(title).split(separator: " "))
-                let about = words(page.about).flatMap {
-                    Set(key($0).split(separator: " ")).isSubset(of: named) || key($0).hasPrefix("not ")
-                        ? nil : $0.prefix(1).uppercased() + $0.dropFirst()
+                let about = words(page.about).flatMap { text -> String? in
+                    let said = key(text)
+                    guard !Set(said.split(separator: " ")).isSubset(of: named), !said.hasPrefix("not "),
+                          !Self.unfinished(said) else { return nil }
+                    return text.prefix(1).uppercased() + text.dropFirst()
                 }
                 i = make(title, about: about)
             }
@@ -496,6 +513,13 @@ public enum Filer {
     /// Who the author means without naming them: the open page, or in the world's
     /// conversation the subject in focus.
     static let pronouns: Set = ["she", "he", "it", "they", "her", "him", "them"]
+
+    /// Whether `words` (a `key`) stop mid-phrase, on a word that leads into more: "the surface
+    /// of the" for the Dyson Sphere (Kevin's conversation of 2026-12-02, replayed).
+    static func unfinished(_ words: String) -> Bool {
+        guard let last = words.split(separator: " ").last else { return false }
+        return ["the", "a", "an", "of", "to", "in", "on", "at", "and", "or", "from", "with", "by"].contains(last)
+    }
 
     /// What the model may call the open page instead of its title (an untitled one has
     /// none), as `key` gives it: "the open page" is "open page".

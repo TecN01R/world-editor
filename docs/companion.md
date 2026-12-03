@@ -433,6 +433,16 @@ last exchange shows by being two sentences: run together with a comma ("…71
 not 61, does that change anything?") it is one sentence and a question, so
 none of it is filed.
 
+Kevin's conversation of 2026-12-02 (a race of Androids, their island utopia, Nulo, the
+Dyson Sphere) filed nothing, replayed greedily on the same model to see why. "I want to
+create a race of Androids that are long lived" read as a wish, not as stating anything, so
+the prompt now says that describing what they're making states it, and that a sentence with
+no subject of its own ("Destroyed via orbital Rod from God by Nulo.") goes on about the one
+before. And "I'm not sure, I guess start with the Androids. They were built by Unu…" lost
+the Androids, named only in the unsure sentence: a new page's name may now come from any
+sentence when a stated one says something about it. A new page's text cut off mid-phrase
+("the surface of the") is left out.
+
 Kevin's try on the phone (2026-11-24) filed the facts but left Myriddea blank:
 the model rarely gave a new page its text, so the prompt now asks for it
 ("about") right after each new page's title, and on every new page in its

@@ -134,7 +134,7 @@ struct CompanionPanel: View {
     /// `ui.reply`, 17 on 24 lines), which it never had until the rebuild (it took the body text's
     /// 22), in ink, brighter with Increase Contrast as a page's words are.
     private func words(_ text: String) -> some View {
-        Text(linkingNames(Self.markdown(text)))
+        MarkdownText(linkingNames(Self.markdown(text)))
             .role(.reply)
             .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -232,11 +232,12 @@ struct CompanionPanel: View {
         }
     }
 
-    /// The models write Markdown: bold, italics, code and links show as such
-    /// (SwiftUI's own inline Markdown), line breaks kept. Half-written Markdown
-    /// while a reply streams shows as typed until it closes.
+    /// The models write Markdown, all of it: lists, headings, quotes and code as well as bold,
+    /// italics and links, laid out by `MarkdownText` (read inline only, a list showed its "*   "
+    /// and a rule its "***": Kevin, 2026-12-03, "the formatting is wrongly rendered").
+    /// Half-written Markdown while a reply streams shows as typed until it closes.
     static func markdown(_ text: String) -> AttributedString {
-        (try? AttributedString(markdown: text, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace)))
+        (try? AttributedString(markdown: text, options: .init(interpretedSyntax: .full)))
             ?? AttributedString(text)
     }
 
