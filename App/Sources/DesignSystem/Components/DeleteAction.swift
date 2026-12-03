@@ -1,7 +1,10 @@
 import SwiftUI
 
 /// A row's swipe to delete, as iOS draws it, in its red (Kevin, 2026-11-30, of it covered by the
-/// app's own controls: "This action should go back to stock Liquid Glass").
+/// app's own controls: "This action should go back to stock Liquid Glass"). It asks first, so it
+/// isn't the destructive role, which has iOS take the row away at once: the row went, came back
+/// as nothing was deleted, and took the question with it before it could be answered (Kevin,
+/// 2026-12-02: "Never even got to tap delete bud"). The question waits for the swipe to close.
 struct DeleteAction: View {
     let title: LocalizedStringKey
     let action: () -> Void
@@ -12,6 +15,9 @@ struct DeleteAction: View {
     }
 
     var body: some View {
-        Button(title, systemImage: Symbols.delete, role: .destructive, action: action)
+        Button(title, systemImage: Symbols.delete) {
+            DispatchQueue.main.async(execute: action)
+        }
+        .tint(Color(uiColor: .systemRed))
     }
 }
