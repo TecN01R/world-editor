@@ -10,34 +10,62 @@ struct Sidebar: View {
     @Environment(Companion.self) private var companion
     @Environment(Navigator.self) private var navigator
     @State private var query = ""
+    /// The row chosen in the list, the list's own, as in Apple's examples of a split view: a tap
+    /// sets it, and folded, iOS clears it when he goes back to the list. (It was read straight
+    /// from what's open, and that clearing was thrown away, so the row stayed chosen after Back
+    /// and iOS's list does nothing when its chosen row is tapped: Kevin, 2026-12-01, "Sometimes I
+    /// tap an item in the conversation list and it doesn't open"; "please make sure this
+    /// selection is as vanilla as possible".)
+    @State private var chosen: Navigation.Space?
     @State private var renaming: Conversation?
     @State private var newName = ""
     @State private var renamingWorld = false
+    /// A conversation being deleted, asked first (it can't be got back).
+    @State private var deleting: Conversation?
     @State private var deletingWorld = false
     @State private var worldName = ""
     @State private var worldError: String?
 
+    /// Starts on what's open, so the list's choice doesn't change as the app opens: a change
+    /// there makes iOS set the detail afresh, and a page opened at launch was dropped (CI's
+    /// renders of 2026-12-01: a page's scene opened on Pages).
+    init(open: Navigation.Space?) {
+        _chosen = State(initialValue: open)
+    }
+
     var body: some View {
-        Group {
+        List(selection: $chosen) {
             if query.isEmpty {
-                SidebarList(
-                    conversations: companion.worldConversations.map {
-                        .init(id: $0.page, title: $0.title ?? "New Conversation", lastActive: $0.lastActive)
-                    },
+                Section {
+                    Label("Pages", systemImage: Symbols.pages).tag(Navigation.Space.pages)
+                    Label("Connections", systemImage: Symbols.connections).tag(Navigation.Space.connections)
                     // While something's in it, as Notes and Photos list theirs (Kevin, 2026-11-30,
                     // having deleted a page by mistake: "shouldn't this screen have a recently
                     // deleted section or side bar button").
-                    recentlyDeleted: !library.recentlyDeleted.isEmpty,
-                    chosen: navigator.space, folded: navigator.folded,
-                    choose: choose, openRecentlyDeleted: navigator.openRecentlyDeleted,
-                    rename: rename, delete: delete)
-                .ignoresSafeArea()
+                    if !library.recentlyDeleted.isEmpty {
+                        Button { navigator.openRecentlyDeleted() } label: {
+                            Label("Recently Deleted", systemImage: Symbols.delete)
+                        }
+                    }
+                }
+                Section("Conversations") {
+                    ForEach(companion.worldConversations, id: \.page) { row($0) }
+                }
             } else {
-                List { found }
-                    .listStyle(.sidebar)
-                    .scrollEdgeEffectHidden(true, for: .bottom)   // as `SidebarList`'s
+                found
             }
         }
+        .listStyle(.sidebar)
+        // No frosted band at its foot under the search field floating over the keyboard, as
+        // Messages' sidebar has none (Kevin's screenshots of both, 2026-12-01: "ours draws a
+        // strange blur behind it in the drawer").
+        .scrollEdgeEffectHidden(true, for: .bottom)
+        // A row tapped: what it names opens.
+        .onChange(of: chosen) { _, space in
+            if let space, space != navigator.space { navigator.open(space) }
+        }
+        // Opened some other way (New Conversation, a search's result, launch): its row.
+        .onChange(of: navigator.space) { _, space in chosen = space }
         .navigationTitle(library.world.name)
         .menuTitle()
         .toolbarTitleMenu {
@@ -74,6 +102,38 @@ struct Sidebar: View {
                                worldName: $worldName, worldError: $worldError))
         .renameAlert("Rename Conversation", presenting: $renaming, name: $newName) { talk, name in
             companion.renameWorldConversation(talk.page, to: name, in: library)
+        }
+    }
+
+    /// A conversation: the name he gave it, or else his first words; when it was last added to.
+    private func row(_ talk: Conversation) -> some View {
+        VStack(alignment: .leading, spacing: Spacing.tight) {
+            Text(Typeset.printed(talk.title ?? "New Conversation")).lineLimit(1)
+            if let active = talk.lastActive {
+                Text(active.formatted(.relative(presentation: .named))).role(.label)
+            }
+        }
+        .tag(Navigation.Space.conversation(talk.page))
+        .swipeActions {
+            DeleteAction { deleting = talk }
+        }
+        .contextMenu {
+            Button("Rename\u{2026}", systemImage: Symbols.rename) {
+                newName = talk.name ?? ""
+                renaming = talk
+            }
+            Button("Delete\u{2026}", systemImage: Symbols.delete, role: .destructive) { deleting = talk }
+        }
+        // Asked at once in iOS's action sheet, out of the row itself, as Apple's examples ask from
+        // a swipe: the swipe's Delete isn't the destructive kind, so the row stays under it (Kevin,
+        // 2026-12-03: "use the newest toolkit please just get me modern dialogs"). SwiftUI closes
+        // the swipe as its button is tapped, so the row can't stay swiped open as in Messages,
+        // whose list is UIKit's.
+        .confirmationDialog("Delete Conversation?", isPresented: Binding { deleting?.page == talk.page } set: { if !$0 { deleting = nil } },
+                            titleVisibility: .visible) {
+            Button("Delete", role: .destructive) { delete(talk) }
+        } message: {
+            Text("It can\u{2019}t be got back. What it put into your pages stays in them.")
         }
     }
 
@@ -186,22 +246,9 @@ struct Sidebar: View {
         return (from == text.startIndex ? "" : "\u{2026}") + line
     }
 
-    /// A row tapped: what it names opens, in front when folded (iOS's list moved the split view
-    /// itself; the one open, chosen again, moved nothing).
-    private func choose(_ space: Navigation.Space) {
-        if space != navigator.space { navigator.open(space) }
-        navigator.sidebarInFront = false
-    }
-
-    private func rename(_ page: UUID) {
-        guard let talk = companion.worldConversations.first(where: { $0.page == page }) else { return }
-        newName = talk.name ?? ""
-        renaming = talk
-    }
-
-    private func delete(_ page: UUID) {
-        let wasOpen = page == navigator.conversation
-        companion.deleteWorldConversation(page, in: library)
+    private func delete(_ talk: Conversation) {
+        let wasOpen = talk.page == navigator.conversation
+        companion.deleteWorldConversation(talk.page, in: library)
         // The one open gone: the next one, or a new one.
         if wasOpen { navigator.open(.conversation(companion.worldConversations.first?.page ?? UUID())) }
     }
