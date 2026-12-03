@@ -18,6 +18,8 @@ struct CompanionPanel: View {
     @State private var position = ScrollPosition(edge: .bottom)
     /// The arrows beside "2 of 3": the HIG's minimum touch size, growing with Dynamic Type.
     @ScaledMetric(relativeTo: .body) private var arrowSize: CGFloat = 44
+    /// A reply's version being deleted, asked first.
+    @State private var deletingVersion: String?
     /// Which conversation: one of the world's, or a page's own.
     let about: Talk
 
@@ -181,10 +183,19 @@ struct CompanionPanel: View {
                         Button("Try Again", systemImage: Symbols.tryAgain, action: retry)
                     }
                     if versions.count > 1 {
-                        Button("Delete This Version", systemImage: Symbols.delete, role: .destructive) {
-                            companion.delete(turn.question, in: turn.id)
+                        Button("Delete This Version\u{2026}", systemImage: Symbols.delete, role: .destructive) {
+                            deletingVersion = turn.question
                         }
                     }
+                }
+                // Asked first, out of the reply, as every delete is (Kevin, 2026-12-03: "I always
+                // prefer a confirm").
+                .confirmationDialog("Delete This Version?",
+                                    isPresented: Binding { deletingVersion == turn.question } set: { if !$0 { deletingVersion = nil } },
+                                    titleVisibility: .visible) {
+                    Button("Delete", role: .destructive) { companion.delete(turn.question, in: turn.id) }
+                } message: {
+                    Text("The other versions of this reply stay.")
                 }
             // What it looked up for this reply, under it, and the instructions it added (opening them).
             ForEach(Array((turn.lookups?[turn.question] ?? []).enumerated()), id: \.offset) { _, lookup in

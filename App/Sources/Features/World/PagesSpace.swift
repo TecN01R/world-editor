@@ -15,6 +15,8 @@ struct PagesSpace: View {
     @State private var newName = ""
     @State private var editingFields: PageType?
     @State private var renamingPage: WriterCore.Document?
+    /// A card's page being deleted, asked first.
+    @State private var deletingPage: WriterCore.Document?
     @State private var pageName = ""
 
     var body: some View {
@@ -145,8 +147,17 @@ struct PagesSpace: View {
                 pageName = page.title
                 renamingPage = page
             }
-            // At once, as Notes' and Photos' Delete: it stays in Recently Deleted for 30 days.
-            Button("Delete", systemImage: Symbols.delete, role: .destructive) { library.delete(page.id) }
+            Button("Delete\u{2026}", systemImage: Symbols.delete, role: .destructive) { deletingPage = page }
+        }
+        // Asked first, out of the card, though it stays in Recently Deleted (Kevin, 2026-12-03:
+        // "I know it goes to the recently deleted but I always prefer a confirm"), as Delete Page
+        // asks on the page.
+        .confirmationDialog("Delete \u{201C}\(page.displayName)\u{201D}?",
+                            isPresented: Binding { deletingPage?.id == page.id } set: { if !$0 { deletingPage = nil } },
+                            titleVisibility: .visible) {
+            Button("Delete", role: .destructive) { library.delete(page.id) }
+        } message: {
+            Text("It stays in Recently Deleted for 30 days.")
         }
     }
 
