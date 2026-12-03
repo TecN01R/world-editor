@@ -58,6 +58,11 @@ struct SidebarList: UIViewControllerRepresentable {
             super.viewDidLoad()
             let layout = UICollectionViewCompositionalLayout { [weak self] section, environment in
                 var configuration = UICollectionLayoutListConfiguration(appearance: .sidebar)
+                // Nothing painted of its own: the column's shows through, Liquid Glass unfolded and
+                // the screen's own background folded, as under SwiftUI's sidebar list. (UIKit's
+                // sidebar list paints a flat grey: Kevin, 2026-12-03, "Doesn't look Liquid Glass
+                // anymore".)
+                configuration.backgroundColor = .clear
                 configuration.headerMode = section == 1 ? .supplementary : .none
                 configuration.trailingSwipeActionsConfigurationProvider = { self?.swipe(at: $0) }
                 return .list(using: configuration, layoutEnvironment: environment)
