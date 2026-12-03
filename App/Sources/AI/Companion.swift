@@ -371,10 +371,18 @@ final class Companion {
         let reach = world ? library.pages : library.pages.filter { $0.id == page.id }
         let pageLookup = model.canSearch ? PageLookup(pages: reach, schema: library.schema, conversations: talks) : nil
         var filing: (@Sendable () async -> String)?
+        var making: (@Sendable (String) async -> String)?
         if model.canSearch {
             filing = { @MainActor [weak self] in
                 guard let self else { return PagesTool.nothing }
                 return await self.fileForReply(in: library)
+            }
+            // Only about the whole world: a page's own conversation fills that page alone.
+            if world {
+                making = { @MainActor [weak self] name in
+                    guard let self else { return PagesTool.nothing }
+                    return await self.makePage(named: name, in: library)
+                }
             }
         }
         // A look-up never sends their names: their pages', and those they wrote, unless the
@@ -385,7 +393,39 @@ final class Companion {
                           theirNames: WebLookup.theirNames(pages: world ? pageLookup : PageLookup(pages: library.pages, schema: library.schema),
                                                            said: conversation.turns.compactMap(\.answer),
                                                            known: Self.dictionary()),
-                          filing: filing)
+                          filing: filing, making: making)
+    }
+
+    /// The companion's `make_page` (`PagesTool`): a page for a name the author wrote in a
+    /// sentence of this conversation that states something (`Filer.turn(naming:in:)`), titled in
+    /// their words and filed from that message, so it shows under it with its Undo. That message
+    /// is read first if it hasn't been, as `add_to_pages` would.
+    private func makePage(named name: String, in library: Library) async -> String {
+        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty else { return PagesTool.needsName }
+        func hasPage() -> Bool {
+            library.pages.contains {
+                $0.title.trimmingCharacters(in: .whitespaces).localizedCaseInsensitiveCompare(name) == .orderedSame
+            }
+        }
+        guard !hasPage() else { return PagesTool.already(name) }
+        guard var turn = Filer.turn(naming: name, in: conversation), let message = turn.answer else {
+            return PagesTool.notTheirs(name)
+        }
+        if Filer.unread(turn), !skipped.contains(turn.id) {
+            // Stopped: a newer message.
+            guard await file(turn, of: conversation, in: library) else { return PagesTool.nothing }
+            if hasPage() { return PagesTool.made(name) }
+            turn = conversation.turns.first { $0.id == turn.id } ?? turn
+        }
+        let made = library.file(Filings(facts: [], pages: [.init(title: name)]), message: message,
+                                on: conversation.page, late: true, source: (conversation.page, turn.id))
+        guard !made.isEmpty else { return hasPage() ? PagesTool.already(name) : PagesTool.notTheirs(name) }
+        // Kept with what the message did already, so it shows under it with the rest.
+        var record = turn.filed ?? made
+        if turn.filed != nil { record.entries += made.entries }
+        setFiled(record, turn: turn.id, page: conversation.page)
+        return PagesTool.made(name)
     }
 
     /// The companion's `add_to_pages` (`PagesTool`): what the author has said in this

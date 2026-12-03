@@ -53,8 +53,11 @@ public enum GemmaChat {
     /// Adds to the writer's standing instructions (`Instructions`).
     public static let addInstruction = Tool(name: Instructions.toolName, description: Instructions.toolDescription,
                                             queryGuide: Instructions.argumentGuide, argument: Instructions.argument)
-    /// Puts the writer's last message into their pages (`PagesTool`); it takes no argument.
+    /// Puts what the writer said that isn't in their pages into them (`PagesTool`); it takes no argument.
     public static let addToPages = Tool(name: PagesTool.toolName, description: PagesTool.toolDescription, argument: nil)
+    /// Makes a page for a name the writer used (`PagesTool`).
+    public static let makePage = Tool(name: PagesTool.makeToolName, description: PagesTool.makeToolDescription,
+                                      queryGuide: PagesTool.makeArgumentGuide, argument: PagesTool.makeArgument)
 
     /// A call the model made while writing the reply: what it thought and said before it,
     /// which tool it called and with what, and what came back. Replayed in the prompt for the

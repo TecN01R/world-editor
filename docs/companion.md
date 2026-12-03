@@ -81,6 +81,18 @@ anyway (Kevin, 2026-12-03: "Fail"). A message it doesn't call it for is read
 after the reply, as before, so he never has to ask. In a page's own conversation
 it fills that page only.
 
+**And makes a page for a name filing left out.** A sixth tool, `make_page`
+(argument `name`), about the whole world only: a page titled with a name the
+writer wrote in a sentence of this conversation that states something
+(`Filer.turn(naming:in:)`; any other name is refused, and the companion told not
+to say it was made), filed from that message so it shows under it with its Undo.
+Filing read his Androids message on the phone and made Androids, Dyson Sphere
+and Unu but kept "by Nulo" off the page, and the companion then listed Nulo and
+Island Utopia as made (2026-12-03): `add_to_pages` now answers that only what it
+lists went in, that a missing name can have its page with `make_page`, and that
+the writer sees pages, not tool names (it had told him "You can confirm this by
+asking me to `list_pages`").
+
 **What older filing missed is read once more.** Each filing record keeps which
 rules read it (`FilingRecord.rules`, a number that changes with the filing
 instructions' words). A message that older rules found nothing in, and that he

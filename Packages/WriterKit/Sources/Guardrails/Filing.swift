@@ -584,6 +584,18 @@ extension Filer {
         return record.filedNothing && record.rules != FilingPrompt.rules
     }
 
+    /// The author's latest message in `conversation` that has `name` as whole words in a sentence
+    /// stating something, as a new page's title is found (`file`): where `make_page` takes a
+    /// page's name from, so it's always theirs. Nil when no sentence of theirs says it.
+    public static func turn(naming name: String, in conversation: Conversation) -> Conversation.Turn? {
+        let wanted = Statement.collapsed(name).trimmingCharacters(in: Statement.edges)
+        guard !wanted.isEmpty else { return nil }
+        return conversation.turns.last { turn in
+            guard let message = turn.answer else { return false }
+            return Statement.split(message).contains { !$0.hedged && Statement.wholeWords(wanted, in: $0.text) != nil }
+        }
+    }
+
     /// The messages still to be read across `conversations` (`pending(in:)`), each with its
     /// conversation, the oldest first, and only those sent since `date`: what a pass over a
     /// world's other conversations reads. A message with no time kept (from before it was) is
