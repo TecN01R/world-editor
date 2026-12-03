@@ -22,13 +22,14 @@ struct RecentlyDeleted: View {
         }
         .contentsList()
         .navigationTitle("Recently Deleted")
-        // A tap, a swipe or a held menu: Recover or Delete Now, asked at once from the list (a
-        // sheet anchored to a swiped row went with the swipe).
-        .confirmationDialog(Text(Typeset.printed(choosing?.displayTitle ?? "")),
-                            isPresented: Binding { choosing != nil } set: { if !$0 { choosing = nil } },
-                            titleVisibility: .visible, presenting: choosing) { page in
+        // A tap, a swipe or a held menu: Recover or Delete Now, asked at once in iOS's centred
+        // alert, as the sidebar asks of a conversation (an action sheet has no row to grow from
+        // once the swipe closes).
+        .alert(Text(Typeset.printed(choosing?.displayTitle ?? "")),
+               isPresented: Binding { choosing != nil } set: { if !$0 { choosing = nil } }, presenting: choosing) { page in
             Button("Recover Page") { library.recover(page.id) }
             Button("Delete Now", role: .destructive) { library.deleteForGood(page.id) }
+            Button("Cancel", role: .cancel) {}
         } message: { _ in
             Text("Deleting it now can\u{2019}t be undone.")
         }

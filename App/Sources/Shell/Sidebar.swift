@@ -103,12 +103,15 @@ struct Sidebar: View {
         .renameAlert("Rename Conversation", presenting: $renaming, name: $newName) { talk, name in
             companion.renameWorldConversation(talk.page, to: name, in: library)
         }
-        // Asked at once, from the list, as Apple's own code confirms a swipe's delete: it can't
-        // be got back (Kevin, 2026-12-02: "What about a confirmation"). From the row it could only
-        // come once the swipe had closed, late ("slow and unnatural").
-        .confirmationDialog("Delete Conversation?", isPresented: Binding { deleting != nil } set: { if !$0 { deleting = nil } },
-                            titleVisibility: .visible, presenting: deleting) { talk in
+        // Asked at once in iOS's centred alert, as Messages asks of a conversation swiped away:
+        // it can't be got back (Kevin, 2026-12-02: "What about a confirmation"). An action sheet
+        // grows out of what it's on: on the row it went with the row's swipe, or came late once
+        // that had closed ("slow and unnatural"); on the list it pointed at the list's middle
+        // ("I tried deleting the bottom conversation but the delete popover shows from the top").
+        .alert("Delete Conversation?", isPresented: Binding { deleting != nil } set: { if !$0 { deleting = nil } },
+               presenting: deleting) { talk in
             Button("Delete", role: .destructive) { delete(talk) }
+            Button("Cancel", role: .cancel) {}
         } message: { _ in
             Text("It can\u{2019}t be got back. What it put into your pages stays in them.")
         }
