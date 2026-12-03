@@ -370,6 +370,13 @@ final class Companion {
         let talks = world ? (settled?.all() ?? []).filter { $0.page != page.id } : []
         let reach = world ? library.pages : library.pages.filter { $0.id == page.id }
         let pageLookup = model.canSearch ? PageLookup(pages: reach, schema: library.schema, conversations: talks) : nil
+        var filing: (@Sendable () async -> String)?
+        if model.canSearch {
+            filing = { @MainActor [weak self] in
+                guard let self else { return PagesTool.nothing }
+                return await self.fileForReply(in: library)
+            }
+        }
         // A look-up never sends their names: their pages', and those they wrote, unless the
         // phone's dictionary knows the word (a real place's name).
         return ReplyTools(pages: pageLookup, lookingUp: looksUp && pageLookup != nil, listing: world,
@@ -378,7 +385,7 @@ final class Companion {
                           theirNames: WebLookup.theirNames(pages: world ? pageLookup : PageLookup(pages: library.pages, schema: library.schema),
                                                            said: conversation.turns.compactMap(\.answer),
                                                            known: Self.dictionary()),
-                          filing: model.canSearch ? { [weak self] in await self?.fileForReply(in: library) ?? PagesTool.nothing } : nil)
+                          filing: filing)
     }
 
     /// The companion's `add_to_pages` (`PagesTool`): what the author just said, read into their
