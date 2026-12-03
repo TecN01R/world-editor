@@ -22,6 +22,16 @@ struct RecentlyDeleted: View {
         }
         .contentsList()
         .navigationTitle("Recently Deleted")
+        // A tap, a swipe or a held menu: Recover or Delete Now, asked at once from the list (a
+        // sheet anchored to a swiped row went with the swipe).
+        .confirmationDialog(Text(Typeset.printed(choosing?.displayTitle ?? "")),
+                            isPresented: Binding { choosing != nil } set: { if !$0 { choosing = nil } },
+                            titleVisibility: .visible, presenting: choosing) { page in
+            Button("Recover Page") { library.recover(page.id) }
+            Button("Delete Now", role: .destructive) { library.deleteForGood(page.id) }
+        } message: { _ in
+            Text("Deleting it now can\u{2019}t be undone.")
+        }
         // The last of them recovered or gone: nothing to stay for, so back the way he came.
         .onChange(of: library.recentlyDeleted.isEmpty, initial: true) { _, empty in
             if empty, navigator.path.last == .recentlyDeleted { navigator.back() }
@@ -44,20 +54,12 @@ struct RecentlyDeleted: View {
         .contentsRow()
         // Held or swiped, the same two (Kevin, 2026-11-29: "there's no long press").
         .swipeActions {
-            DeleteAction("Delete Now") { library.deleteForGood(page.id) }
+            DeleteAction("Delete Now") { choosing = page }
             Button("Recover", systemImage: Symbols.recover) { library.recover(page.id) }
         }
         .contextMenu {
             Button("Recover", systemImage: Symbols.recover) { library.recover(page.id) }
-            Button("Delete Now", systemImage: Symbols.delete, role: .destructive) { library.deleteForGood(page.id) }
-        }
-        // A tap on the row: iOS's action sheet out of it, Recover or Delete Now.
-        .confirmationDialog(Text(name), isPresented: Binding { choosing?.id == page.id } set: { if !$0 { choosing = nil } },
-                            titleVisibility: .visible) {
-            Button("Recover Page") { library.recover(page.id) }
-            Button("Delete Now", role: .destructive) { library.deleteForGood(page.id) }
-        } message: {
-            Text("Deleting it now can\u{2019}t be undone.")
+            Button("Delete Now\u{2026}", systemImage: Symbols.delete, role: .destructive) { choosing = page }
         }
     }
 }

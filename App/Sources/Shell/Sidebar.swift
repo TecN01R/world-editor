@@ -20,6 +20,8 @@ struct Sidebar: View {
     @State private var renaming: Conversation?
     @State private var newName = ""
     @State private var renamingWorld = false
+    /// A conversation being deleted, asked first (it can't be got back).
+    @State private var deleting: Conversation?
     @State private var deletingWorld = false
     @State private var worldName = ""
     @State private var worldError: String?
@@ -101,6 +103,15 @@ struct Sidebar: View {
         .renameAlert("Rename Conversation", presenting: $renaming, name: $newName) { talk, name in
             companion.renameWorldConversation(talk.page, to: name, in: library)
         }
+        // Asked at once, from the list, as Apple's own code confirms a swipe's delete: it can't
+        // be got back (Kevin, 2026-12-02: "What about a confirmation"). From the row it could only
+        // come once the swipe had closed, late ("slow and unnatural").
+        .confirmationDialog("Delete Conversation?", isPresented: Binding { deleting != nil } set: { if !$0 { deleting = nil } },
+                            titleVisibility: .visible, presenting: deleting) { talk in
+            Button("Delete", role: .destructive) { delete(talk) }
+        } message: { _ in
+            Text("It can\u{2019}t be got back. What it put into your pages stays in them.")
+        }
     }
 
     /// A conversation: the name he gave it, or else his first words; when it was last added to.
@@ -113,14 +124,14 @@ struct Sidebar: View {
         }
         .tag(Navigation.Space.conversation(talk.page))
         .swipeActions {
-            DeleteAction { delete(talk) }
+            DeleteAction { deleting = talk }
         }
         .contextMenu {
             Button("Rename\u{2026}", systemImage: Symbols.rename) {
                 newName = talk.name ?? ""
                 renaming = talk
             }
-            Button("Delete", systemImage: Symbols.delete, role: .destructive) { delete(talk) }
+            Button("Delete\u{2026}", systemImage: Symbols.delete, role: .destructive) { deleting = talk }
         }
     }
 
