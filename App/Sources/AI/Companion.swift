@@ -388,19 +388,24 @@ final class Companion {
                           filing: filing)
     }
 
-    /// The companion's `add_to_pages` (`PagesTool`): what the author just said, read into their
-    /// pages now, while it replies (`file`, their words only), and what went in, in words for it.
-    /// A message already read answers with what it put in then.
+    /// The companion's `add_to_pages` (`PagesTool`): what the author has said in this
+    /// conversation that isn't in their pages yet (`Filer.unread`), the latest few, read into
+    /// them now, while it replies (`file`, their words only), and what went in, in words for it.
+    /// Any more are read after the reply, with the rest.
     private func fileForReply(in library: Library) async -> String {
-        guard let said = conversation.turns.last, let message = said.answer else { return PagesTool.nothing }
-        if said.filed == nil, Filer.states(message), !skipped.contains(said.id) {
-            _ = await file(said, of: conversation, in: library)
+        var lines: [PagesTool.Line] = []
+        for turn in waiting(in: conversation).suffix(Self.readWhileReplying) {
+            guard await file(turn, of: conversation, in: library) else { break }   // stopped: a newer message
+            guard let record = conversation.turns.first(where: { $0.id == turn.id })?.filed else { continue }
+            lines += library.describe(record).map {
+                PagesTool.Line(page: $0.page, isNew: $0.isNew, type: $0.type, detail: $0.detail)
+            }
         }
-        guard let record = conversation.turns.first(where: { $0.id == said.id })?.filed else { return PagesTool.nothing }
-        return PagesTool.answer(library.describe(record).map {
-            PagesTool.Line(page: $0.page, isNew: $0.isNew, type: $0.type, detail: $0.detail)
-        })
+        return PagesTool.answer(lines)
     }
+
+    /// The most messages `add_to_pages` reads while the reply waits on it (a second or two each).
+    private static let readWhileReplying = 6
 
     /// The model isn't on the phone (never downloaded, or its files failed their check
     /// and were removed): the download is offered, never started unasked.

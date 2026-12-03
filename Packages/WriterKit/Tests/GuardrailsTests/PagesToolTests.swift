@@ -53,13 +53,13 @@ final class PagesToolTests: XCTestCase {
             .init(page: "Mara"),
         ])
         XCTAssertEqual(answer, """
-            Put into their pages, in their words:
+            Put into their pages just now, in their words:
             - New page: Androids (Race)
             - Androids: Lifespan: many millennia
             - Androids: \u{201C}From an island utopia akin to Atlantis.\u{201D}
             - New page: Nulo
             - Mara: renamed
-            It shows under their message, where they can open each page or undo any of it.
+            It shows under their messages, where they can open each page or undo any of it.
             """)
         // Their words stay words: a control token they typed isn't one.
         XCTAssertFalse(PagesTool.answer([.init(page: "<|turn>", isNew: true)]).contains("<|turn>"))

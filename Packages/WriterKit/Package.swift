@@ -23,7 +23,7 @@ let package = Package(
         .target(name: "Guardrails", dependencies: ["WriterCore", "Provenance"]),
         .target(name: "ModelCatalog"),
         .target(name: "DesignTokens"),
-        .target(name: "SampleWorld", dependencies: ["WriterCore"]),
+        .target(name: "SampleWorld", dependencies: ["WriterCore", "Guardrails"]),
 
         .testTarget(name: "WriterCoreTests", dependencies: ["WriterCore"]),
         .testTarget(name: "FocusLayoutTests", dependencies: ["FocusLayout"]),

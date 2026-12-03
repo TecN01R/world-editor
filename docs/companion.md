@@ -64,18 +64,29 @@ the change.
 **It puts his words into his pages itself** (Kevin, 2026-12-03: "it needs tools
 for creating its own based on our conversations...that's like, the whole point of
 this app"). A fifth tool, `add_to_pages` (`PagesTool`), with no argument, reads
-the writer's last message into their pages exactly as filing does (`Filer`: his
+what the writer has said in the conversation that isn't in their pages yet
+(`Filer.unread`, the latest six) into them exactly as filing does (`Filer`: his
 words only, a new page for what he named and made up, each thing with its Undo)
-and answers with what went in, a line each. Its description says to call it
-before replying whenever his message tells something about his world, without
-being asked and without asking him: a tool's description is where the model's
-maker says when to use it, so the system turn stays as stock as before. What it
-put in shows under his message as it goes in, and the reply knows what it did.
-Before it, on 2026-12-02, the companion offered to make pages, asked him to
-approve, then told him "I have created the following pages", with no tool to do
-it and nothing made. A message it doesn't call it for is read after the reply,
-as before, so he never has to ask. In a page's own conversation it fills that
-page only.
+and answers with what went in, a line each, or that nothing was added and so
+it mustn't say so. Its description says to call it before replying whenever he
+tells it something about his world, or when something he told it isn't in his
+pages, without being asked and without asking him: a tool's description is where
+the model's maker says when to use it, so the system turn stays as stock as
+before. What it put in shows under his messages as it goes in, and the reply
+knows what it did. Before it, on 2026-12-02, the companion offered to make pages,
+asked him to approve, then told him "I have created the following pages", with
+no tool to do it and nothing made. Its first version read only his last message,
+so "I approve all" and "Yes" gave it nothing to read, and it claimed the pages
+anyway (Kevin, 2026-12-03: "Fail"). A message it doesn't call it for is read
+after the reply, as before, so he never has to ask. In a page's own conversation
+it fills that page only.
+
+**What older filing missed is read once more.** Each filing record keeps which
+rules read it (`FilingRecord.rules`, a number that changes with the filing
+instructions' words). A message that older rules found nothing in, and that he
+undid nothing of, is read again by newer ones, once (`Filer.unread`): on its own
+after a reply, or by `add_to_pages`. His Androids messages, read as a wish on
+2026-12-02, are read again this way.
 
 **No limits of the app's own** (Kevin, 2026-11-25: "you WILL lift the limits"):
 the whole conversation goes in, read from a later point only when it outgrows
@@ -358,7 +369,7 @@ the companion is filed, never the page's writing.
   memory, so whatever was still waiting when the app closed was never filed.
   Now nothing waits in memory: `Companion.fileWaiting` reads off the saved
   conversation which of the author's messages the model hasn't read
-  (`Filer.pending`: no record yet, and stating something) and files them
+  (`Filer.pending`: stating something, with no record yet or one older rules found nothing in) and files them
   oldest first, looking again after each one, since the one before has left
   its record and may be who the next one's "she" means. It runs after every
   reply, when the conversation is opened or the author comes back to the app
@@ -367,8 +378,8 @@ the companion is filed, never the page's writing.
   the message being read), and it goes on from the saved conversation at the
   next of those moments: a message the app closed on is filed at the next
   launch. One the model fails on is left for the next launch too. Every
-  message read keeps its record, even an empty one, so none is read twice, but
-  by Try Again when nothing came of it.
+  message read keeps its record, even an empty one, so none is read twice by
+  the same rules, but by Try Again when nothing came of it.
 - **Saved in order:** the pages a message changed are on disk before its
   record is (`Library.file`), where the record used to be saved at once and
   the pages a moment later. If the app closes between the two, the pages are

@@ -41,14 +41,18 @@ public struct FilingRecord: Codable, Hashable, Sendable {
     public var seenTitle: String?
     /// When it was filed: Undo's newest first across conversations goes by this.
     public var date: Date?
+    /// The filing rules that read it (Guardrails' `FilingPrompt.rules`); nil before 2026-12-03.
+    /// What older rules found nothing in is read once more by newer ones (`Filer.unread`).
+    public var rules: UInt32?
 
-    public init(entries: [Entry] = [], seen: [UUID: FieldValue]? = nil) {
+    public init(entries: [Entry] = [], seen: [UUID: FieldValue]? = nil, rules: UInt32? = nil) {
         self.entries = entries
         undid = false
         self.seen = seen
+        self.rules = rules
     }
 
-    private enum CodingKeys: String, CodingKey { case entries, undid, seen, seenTitle, date }
+    private enum CodingKeys: String, CodingKey { case entries, undid, seen, seenTitle, date, rules }
 
     /// A record saved before `undid` existed counts as undone: an empty one can't tell
     /// "found nothing" from "all undone", and reading it again could bring back what the
@@ -60,6 +64,7 @@ public struct FilingRecord: Codable, Hashable, Sendable {
         seen = try c.decodeIfPresent([UUID: FieldValue].self, forKey: .seen)
         seenTitle = try c.decodeIfPresent(String.self, forKey: .seenTitle)
         date = try c.decodeIfPresent(Date.self, forKey: .date)
+        rules = try c.decodeIfPresent(UInt32.self, forKey: .rules)
     }
 
     /// The things it did, each undone on its own: pages made, types given,

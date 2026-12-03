@@ -1,4 +1,5 @@
 import Foundation
+import Guardrails
 import WriterCore
 
 /// The world's four conversations. The author thinks out loud, in any order and without
@@ -267,9 +268,10 @@ extension SampleWorld {
     }
 
     /// A record as the app leaves one filed from a conversation about the whole world: with
-    /// no page open, it saw no page's fields or title.
+    /// no page open, it saw no page's fields or title; read by today's rules, so one that
+    /// found nothing isn't read again (`Filer.unread`).
     private static func record(_ entries: [FilingRecord.Entry], filed date: Date) -> FilingRecord {
-        var record = FilingRecord(entries: entries, seen: [:])
+        var record = FilingRecord(entries: entries, seen: [:], rules: FilingPrompt.rules)
         record.date = date
         return record
     }

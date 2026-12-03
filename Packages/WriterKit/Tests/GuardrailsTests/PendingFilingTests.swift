@@ -36,13 +36,34 @@ final class PendingFilingTests: XCTestCase {
         XCTAssertEqual(pending(said("Old Tamsin is a clockmaker.")), ["Old Tamsin is a clockmaker."])
     }
 
-    /// Read, with nothing found: it has its record, and isn't read again on its own (Try
-    /// Again still may: `Turn.needsFiling`).
+    /// Read by these rules, with nothing found: it has its record, and isn't read again on its
+    /// own (Try Again still may: `Turn.needsFiling`).
     func testAMessageReadWithNothingFoundIsNotPending() {
-        let read = said("Old Tamsin is a clockmaker.", filed: FilingRecord())
+        let read = said("Old Tamsin is a clockmaker.", filed: FilingRecord(rules: FilingPrompt.rules))
         XCTAssertEqual(pending(read), [])
         XCTAssertTrue(read.needsFiling)
         XCTAssertEqual(pending(said("Old Tamsin is a clockmaker.", filed: something)), [])
+    }
+
+    /// Older rules found nothing in it (Kevin's "I want to create a race of Androids…", read as
+    /// a wish on 2026-12-02): these read it once more, and then it's read. What older rules
+    /// did find stays as it is.
+    func testAMessageOlderRulesFoundNothingInIsReadOnceMore() {
+        let message = "I want to create a race of Androids that are long lived."
+        XCTAssertEqual(pending(said(message, filed: FilingRecord())), [message])   // from before rules were kept
+        XCTAssertEqual(pending(said(message, filed: FilingRecord(rules: FilingPrompt.rules &+ 1))), [message])
+        XCTAssertEqual(pending(said(message, filed: FilingRecord(rules: FilingPrompt.rules))), [])
+        XCTAssertEqual(pending(said(message, filed: something)), [])
+    }
+
+    /// The number changes with the rules' words, and every record filing makes carries it.
+    func testEveryRecordKeepsTheRulesThatMadeIt() throws {
+        XCTAssertNotEqual(FilingPrompt.rules, 0)
+        var pages: [Document] = [], schema = Schema()
+        let record = Filer.file(Filings(), message: "Is she a clockmaker?", open: UUID(), pages: &pages, schema: &schema)
+        XCTAssertEqual(record.rules, FilingPrompt.rules)
+        let saved = try JSONDecoder().decode(FilingRecord.self, from: JSONEncoder().encode(record))
+        XCTAssertEqual(saved.rules, FilingPrompt.rules)
     }
 
     /// Everything filed from it was undone: reading it again would bring back what they took back.

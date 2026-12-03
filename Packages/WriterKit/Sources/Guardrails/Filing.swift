@@ -91,6 +91,10 @@ public struct FilingPrompt: Equatable, Sendable {
     public var system: String
     public var message: String
 
+    /// These rules as a number that changes whenever `instructions` do (FNV-1a), kept on each
+    /// record they make (`FilingRecord.rules`).
+    public static let rules: UInt32 = instructions.utf8.reduce(2_166_136_261) { ($0 ^ UInt32($1)) &* 16_777_619 }
+
     public static let instructions = """
         You keep a writer's pages in order. Each page is about one thing: a person, a place, a \
         group, an object, an event. A page has a type (Character, Place...) and fields (Origin, \
@@ -272,7 +276,7 @@ public enum Filer {
                             renames: Bool = true, late: Bool = false, focus: [UUID] = [],
                             makes: Bool = true) -> FilingRecord {
         let sentences = Statement.split(message)
-        var record = FilingRecord()
+        var record = FilingRecord(rules: FilingPrompt.rules)
         // Only questions or musing: nothing is stated, so nothing is filed (not even a type).
         guard states(message) else { return record }
         /// `phrase` as the author wrote it, as whole words, in the first sentence that states
@@ -560,13 +564,24 @@ public enum Filer {
 /// Which of the author's messages are still to be read, which are read late, and who
 /// they were last talking about in the world's conversation.
 extension Filer {
-    /// The author's messages in `conversation` still to be read a first time, oldest first:
-    /// answers that state something (`states`) and have no record. Every message the model
-    /// has read has one, even an empty one, so none is read twice, and one still waiting
-    /// when the app closed is found again when it opens. (`Turn.needsFiling` is for Try
-    /// Again: it's also true of a message read with nothing found.)
+    /// The author's messages in `conversation` still to be read, oldest first (`unread`). Every
+    /// message the model has read has a record, even an empty one, so none is read twice by the
+    /// same rules, and one still waiting when the app closed is found again when it opens.
+    /// (`Turn.needsFiling` is for Try Again: it's also true of a message these rules found
+    /// nothing in.)
     public static func pending(in conversation: Conversation) -> [Conversation.Turn] {
-        conversation.turns.filter { $0.filed == nil && $0.answer.map(states) == true }
+        conversation.turns.filter(unread)
+    }
+
+    /// Whether `turn`'s message is still to be read into the pages: it states something
+    /// (`states`), and it was never read, or rules older than these (`FilingPrompt.rules`) found
+    /// nothing in it and nothing was undone. So a message older filing missed is read once more
+    /// (Kevin's "I want to create a race of Androids…", read as a wish on 2026-12-02 and never
+    /// again, so asking the companion to make its pages brought nothing).
+    public static func unread(_ turn: Conversation.Turn) -> Bool {
+        guard let message = turn.answer, states(message) else { return false }
+        guard let record = turn.filed else { return true }
+        return record.filedNothing && record.rules != FilingPrompt.rules
     }
 
     /// The messages still to be read across `conversations` (`pending(in:)`), each with its
