@@ -44,15 +44,14 @@ struct RecentlyDeleted: View {
         .contentsRow()
         // Held or swiped, the same two (Kevin, 2026-11-29: "there's no long press").
         .swipeActions {
-            DeleteAction("Delete Now") { choosing = page }
+            DeleteAction("Delete Now") { library.deleteForGood(page.id) }
             Button("Recover", systemImage: Symbols.recover) { library.recover(page.id) }
         }
         .contextMenu {
             Button("Recover", systemImage: Symbols.recover) { library.recover(page.id) }
-            Button("Delete Now", systemImage: Symbols.delete, role: .destructive) { askOnceClosed { choosing = page } }
+            Button("Delete Now", systemImage: Symbols.delete, role: .destructive) { library.deleteForGood(page.id) }
         }
-        // iOS's action sheet, growing out of the row once its swipe or menu has closed, as
-        // Apple's guidelines have a choice he made confirmed.
+        // A tap on the row: iOS's action sheet out of it, Recover or Delete Now.
         .confirmationDialog(Text(name), isPresented: Binding { choosing?.id == page.id } set: { if !$0 { choosing = nil } },
                             titleVisibility: .visible) {
             Button("Recover Page") { library.recover(page.id) }

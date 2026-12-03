@@ -16,7 +16,6 @@ struct PagesSpace: View {
     @State private var editingFields: PageType?
     @State private var renamingPage: WriterCore.Document?
     @State private var pageName = ""
-    @State private var deletingPage: WriterCore.Document?
 
     var body: some View {
         let contents = WorldContents(pages: library.pagesAtRest, schema: library.schema, grown: grown)
@@ -146,15 +145,8 @@ struct PagesSpace: View {
                 pageName = page.title
                 renamingPage = page
             }
-            Button("Delete\u{2026}", systemImage: Symbols.delete, role: .destructive) { askOnceClosed { deletingPage = page } }
-        }
-        // Asked first, growing out of its card once the menu has closed, as on the page itself.
-        .confirmationDialog("Delete \u{201C}\(page.displayName)\u{201D}?",
-                            isPresented: Binding { deletingPage?.id == page.id } set: { if !$0 { deletingPage = nil } },
-                            titleVisibility: .visible) {
-            Button("Delete", role: .destructive) { library.delete(page.id) }
-        } message: {
-            Text("It stays in Recently Deleted for 30 days.")
+            // At once, as Notes' and Photos' Delete: it stays in Recently Deleted for 30 days.
+            Button("Delete", systemImage: Symbols.delete, role: .destructive) { library.delete(page.id) }
         }
     }
 

@@ -19,7 +19,6 @@ struct Sidebar: View {
     @State private var chosen: Navigation.Space?
     @State private var renaming: Conversation?
     @State private var newName = ""
-    @State private var deleting: Conversation?
     @State private var renamingWorld = false
     @State private var deletingWorld = false
     @State private var worldName = ""
@@ -114,22 +113,14 @@ struct Sidebar: View {
         }
         .tag(Navigation.Space.conversation(talk.page))
         .swipeActions {
-            DeleteAction { deleting = talk }
+            DeleteAction { delete(talk) }
         }
         .contextMenu {
             Button("Rename\u{2026}", systemImage: Symbols.rename) {
                 newName = talk.name ?? ""
                 renaming = talk
             }
-            Button("Delete\u{2026}", systemImage: Symbols.delete, role: .destructive) { askOnceClosed { deleting = talk } }
-        }
-        // Asked first in iOS's action sheet, growing out of the row once its swipe or menu has
-        // closed (`askOnceClosed`), as Apple's guidelines have a delete he chose confirmed.
-        .confirmationDialog("Delete Conversation?", isPresented: Binding { deleting?.page == talk.page } set: { if !$0 { deleting = nil } },
-                            titleVisibility: .visible) {
-            Button("Delete", role: .destructive) { delete(talk) }
-        } message: {
-            Text("What it put into your pages stays in them.")
+            Button("Delete", systemImage: Symbols.delete, role: .destructive) { delete(talk) }
         }
     }
 
