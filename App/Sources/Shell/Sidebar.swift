@@ -22,8 +22,6 @@ struct Sidebar: View {
     @State private var renamingWorld = false
     /// A conversation being deleted, asked first (it can't be got back).
     @State private var deleting: Conversation?
-    /// The same, asked from the row's swipe: its own question, out of the swipe's button.
-    @State private var swiped: Conversation?
     @State private var deletingWorld = false
     @State private var worldName = ""
     @State private var worldError: String?
@@ -105,6 +103,19 @@ struct Sidebar: View {
         .renameAlert("Rename Conversation", presenting: $renaming, name: $newName) { talk, name in
             companion.renameWorldConversation(talk.page, to: name, in: library)
         }
+        // Asked at once in iOS's centred alert: it can't be got back. Messages' way, the row held
+        // open with a sheet out of its red button, is UIKit's (a swipe action that waits for its
+        // answer); SwiftUI closes the swipe as its button is tapped, and a sheet on the button or
+        // the row went with it or came late, and on the list pointed at the list's middle (Kevin,
+        // 2026-12-02 and 12-03: "The sheet immediately cancels out", "slow and unnatural", "shows
+        // from the top", "the row immediately unswipes. Nothing pops up").
+        .alert("Delete Conversation?", isPresented: Binding { deleting != nil } set: { if !$0 { deleting = nil } },
+               presenting: deleting) { talk in
+            Button("Delete", role: .destructive) { delete(talk) }
+            Button("Cancel", role: .cancel) {}
+        } message: { _ in
+            Text("It can\u{2019}t be got back. What it put into your pages stays in them.")
+        }
     }
 
     /// A conversation: the name he gave it, or else his first words; when it was last added to.
@@ -117,16 +128,7 @@ struct Sidebar: View {
         }
         .tag(Navigation.Space.conversation(talk.page))
         .swipeActions {
-            // The question comes out of the swipe's own button, the row staying swiped under it,
-            // as Messages asks of a conversation (Kevin's screenshot of it, 2026-12-03: "See how
-            // the conversation stays swiped and then this type of dialog pops up?").
-            DeleteAction { swiped = talk }
-                .confirmationDialog("Delete Conversation?", isPresented: Binding { swiped?.page == talk.page } set: { if !$0 { swiped = nil } },
-                                    titleVisibility: .visible) {
-                    Button("Delete", role: .destructive) { delete(talk) }
-                } message: {
-                    Text("It can\u{2019}t be got back. What it put into your pages stays in them.")
-                }
+            DeleteAction { deleting = talk }
         }
         .contextMenu {
             Button("Rename\u{2026}", systemImage: Symbols.rename) {
@@ -134,13 +136,6 @@ struct Sidebar: View {
                 renaming = talk
             }
             Button("Delete\u{2026}", systemImage: Symbols.delete, role: .destructive) { deleting = talk }
-        }
-        // From the held menu, which has closed: out of the row.
-        .confirmationDialog("Delete Conversation?", isPresented: Binding { deleting?.page == talk.page } set: { if !$0 { deleting = nil } },
-                            titleVisibility: .visible) {
-            Button("Delete", role: .destructive) { delete(talk) }
-        } message: {
-            Text("It can\u{2019}t be got back. What it put into your pages stays in them.")
         }
     }
 

@@ -10,8 +10,6 @@ struct RecentlyDeleted: View {
     @Environment(Navigator.self) private var navigator
     /// The page whose choices (recover, delete now) are showing.
     @State private var choosing: WriterCore.Document?
-    /// Delete Now asked from a row's swipe: its own question, out of the swipe's button.
-    @State private var swiped: WriterCore.Document?
 
     var body: some View {
         List {
@@ -24,6 +22,16 @@ struct RecentlyDeleted: View {
         }
         .contentsList()
         .navigationTitle("Recently Deleted")
+        // A tap, a swipe or a held menu: Recover or Delete Now, in iOS's centred alert, as the
+        // sidebar asks of a conversation (`Sidebar`, for why not a sheet).
+        .alert(Text(Typeset.printed(choosing?.displayTitle ?? "")),
+               isPresented: Binding { choosing != nil } set: { if !$0 { choosing = nil } }, presenting: choosing) { page in
+            Button("Recover Page") { library.recover(page.id) }
+            Button("Delete Now", role: .destructive) { library.deleteForGood(page.id) }
+            Button("Cancel", role: .cancel) {}
+        } message: { _ in
+            Text("Deleting it now can\u{2019}t be undone.")
+        }
         // The last of them recovered or gone: nothing to stay for, so back the way he came.
         .onChange(of: library.recentlyDeleted.isEmpty, initial: true) { _, empty in
             if empty, navigator.path.last == .recentlyDeleted { navigator.back() }
@@ -46,28 +54,12 @@ struct RecentlyDeleted: View {
         .contentsRow()
         // Held or swiped, the same two (Kevin, 2026-11-29: "there's no long press").
         .swipeActions {
-            // Out of the swipe's own button, the row staying swiped, as Messages asks.
-            DeleteAction("Delete Now") { swiped = page }
-                .confirmationDialog(Text(name), isPresented: Binding { swiped?.id == page.id } set: { if !$0 { swiped = nil } },
-                                    titleVisibility: .visible) {
-                    Button("Delete Now", role: .destructive) { library.deleteForGood(page.id) }
-                } message: {
-                    Text("Deleting it now can\u{2019}t be undone.")
-                }
+            DeleteAction("Delete Now") { choosing = page }
             Button("Recover", systemImage: Symbols.recover) { library.recover(page.id) }
         }
         .contextMenu {
             Button("Recover", systemImage: Symbols.recover) { library.recover(page.id) }
             Button("Delete Now\u{2026}", systemImage: Symbols.delete, role: .destructive) { choosing = page }
-        }
-        // A tap, a swipe or a held menu: Recover or Delete Now, in iOS's action sheet out of the
-        // row, which stays in place (as the sidebar's conversations).
-        .confirmationDialog(Text(name), isPresented: Binding { choosing?.id == page.id } set: { if !$0 { choosing = nil } },
-                            titleVisibility: .visible) {
-            Button("Recover Page") { library.recover(page.id) }
-            Button("Delete Now", role: .destructive) { library.deleteForGood(page.id) }
-        } message: {
-            Text("Deleting it now can\u{2019}t be undone.")
         }
     }
 }
