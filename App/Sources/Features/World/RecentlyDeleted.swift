@@ -22,16 +22,6 @@ struct RecentlyDeleted: View {
         }
         .contentsList()
         .navigationTitle("Recently Deleted")
-        // iOS's action sheet, as Apple's guidelines have a choice he made confirmed; from the
-        // list, not the row: the row's swipe or menu closes as Delete is tapped, and a sheet anchored to the row closed with it (Kevin, 2026-12-02: "The sheet immediately cancels out and the row that was swiped reappears").
-        .confirmationDialog(Text(Typeset.printed(choosing?.displayTitle ?? "")),
-                            isPresented: Binding { choosing != nil } set: { if !$0 { choosing = nil } },
-                            titleVisibility: .visible, presenting: choosing) { page in
-            Button("Recover Page") { library.recover(page.id) }
-            Button("Delete Now", role: .destructive) { library.deleteForGood(page.id) }
-        } message: { _ in
-            Text("Deleting it now can\u{2019}t be undone.")
-        }
         // The last of them recovered or gone: nothing to stay for, so back the way he came.
         .onChange(of: library.recentlyDeleted.isEmpty, initial: true) { _, empty in
             if empty, navigator.path.last == .recentlyDeleted { navigator.back() }
@@ -59,7 +49,16 @@ struct RecentlyDeleted: View {
         }
         .contextMenu {
             Button("Recover", systemImage: Symbols.recover) { library.recover(page.id) }
-            Button("Delete Now", systemImage: Symbols.delete, role: .destructive) { choosing = page }
+            Button("Delete Now", systemImage: Symbols.delete, role: .destructive) { askOnceClosed { choosing = page } }
+        }
+        // iOS's action sheet, growing out of the row once its swipe or menu has closed, as
+        // Apple's guidelines have a choice he made confirmed.
+        .confirmationDialog(Text(name), isPresented: Binding { choosing?.id == page.id } set: { if !$0 { choosing = nil } },
+                            titleVisibility: .visible) {
+            Button("Recover Page") { library.recover(page.id) }
+            Button("Delete Now", role: .destructive) { library.deleteForGood(page.id) }
+        } message: {
+            Text("Deleting it now can\u{2019}t be undone.")
         }
     }
 }

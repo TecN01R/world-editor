@@ -102,14 +102,6 @@ struct Sidebar: View {
         .renameAlert("Rename Conversation", presenting: $renaming, name: $newName) { talk, name in
             companion.renameWorldConversation(talk.page, to: name, in: library)
         }
-        // Asked first in iOS's action sheet, as Apple's guidelines have a delete he chose
-        // confirmed; from the list, not the row: the row's swipe or menu closes as Delete is tapped, and a sheet anchored to the row closed with it (Kevin, 2026-12-02: "The sheet immediately cancels out and the row that was swiped reappears").
-        .confirmationDialog("Delete Conversation?", isPresented: Binding { deleting != nil } set: { if !$0 { deleting = nil } },
-                            titleVisibility: .visible, presenting: deleting) { talk in
-            Button("Delete", role: .destructive) { delete(talk) }
-        } message: { _ in
-            Text("What it put into your pages stays in them.")
-        }
     }
 
     /// A conversation: the name he gave it, or else his first words; when it was last added to.
@@ -129,7 +121,15 @@ struct Sidebar: View {
                 newName = talk.name ?? ""
                 renaming = talk
             }
-            Button("Delete\u{2026}", systemImage: Symbols.delete, role: .destructive) { deleting = talk }
+            Button("Delete\u{2026}", systemImage: Symbols.delete, role: .destructive) { askOnceClosed { deleting = talk } }
+        }
+        // Asked first in iOS's action sheet, growing out of the row once its swipe or menu has
+        // closed (`askOnceClosed`), as Apple's guidelines have a delete he chose confirmed.
+        .confirmationDialog("Delete Conversation?", isPresented: Binding { deleting?.page == talk.page } set: { if !$0 { deleting = nil } },
+                            titleVisibility: .visible) {
+            Button("Delete", role: .destructive) { delete(talk) }
+        } message: {
+            Text("What it put into your pages stays in them.")
         }
     }
 

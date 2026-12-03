@@ -1,4 +1,5 @@
 import SwiftUI
+import DesignTokens
 
 /// A row's swipe to delete, as iOS draws it, in its red (Kevin, 2026-11-30, of it covered by the
 /// app's own controls: "This action should go back to stock Liquid Glass"). It asks first, so it
@@ -15,9 +16,15 @@ struct DeleteAction: View {
     }
 
     var body: some View {
-        Button(title, systemImage: Symbols.delete) {
-            DispatchQueue.main.async(execute: action)
-        }
-        .tint(Color(uiColor: .systemRed))
+        Button(title, systemImage: Symbols.delete) { askOnceClosed(action) }
+            .tint(Color(uiColor: .systemRed))
     }
+}
+
+/// Runs `ask` once a row's swipe or held menu has finished closing, so the action sheet it
+/// raises can grow out of the row: raised while the row was still moving, the sheet went with it
+/// (Kevin, 2026-12-02: "The sheet immediately cancels out"), and raised from the list instead it
+/// didn't come from the row ("this popover ... does not emanate from it").
+@MainActor func askOnceClosed(_ ask: @escaping () -> Void) {
+    DispatchQueue.main.asyncAfter(deadline: .now() + Motion.standard + Motion.quick, execute: ask)
 }
