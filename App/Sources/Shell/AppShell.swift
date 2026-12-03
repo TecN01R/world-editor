@@ -59,8 +59,6 @@ struct AppShell: View {
         // own, as Claude's artifact panel has.
         .inspector(isPresented: $inspector) {
             NavigationStack { Beside() }.besideWidth()
-                // Shown by iOS with no page to show, it's closed again (`InspectorWatch`).
-                .background(InspectorWatch(wanted: besideWanted) { inspector = true })   // set back by the change below
         }
         .onChange(of: besideWanted, initial: true) { _, wanted in inspector = wanted }
         .onChange(of: inspector) { _, shown in
