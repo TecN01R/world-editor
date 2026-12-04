@@ -1,0 +1,10 @@
+closed/talk-filing-large: rule 9: Button “Thought” is 342×42, under 44 pt, at 20,299 size 342×42
+closed/talk-filing: rule 9: Button “Thought” is 342×26, under 44 pt, at 20,447 size 342×26
+closed/talk-filing: rule 9: PopUpButton “Attach” is 36×36, under 44 pt, at 24,612 size 36×36
+closed/talk-long: rule 9: PopUpButton “Attach” is 36×36, under 44 pt, at 24,612 size 36×36
+open/talk-filing-large: rule 9: Button “Thought” is 827×42, under 44 pt, at 20,378 size 827×42
+open/talk-filing: rule 9: Button “Thought” is 570×26, under 44 pt, at 149,438 size 570×26
+open/talk-filing: rule 9: PopUpButton “Attach” is 36×36, under 44 pt, at 153,603 size 36×36
+open/talk-long: rule 9: PopUpButton “Attach” is 36×36, under 44 pt, at 153,603 size 36×36
+8 findings in 6 screens
+(checks reported problems)
